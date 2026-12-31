@@ -83,8 +83,9 @@ impl App {
         (self.license.open, self.license.width) = (i, 0);
         self.to_top();
     }
+    pub(super) fn licenses_title(&self) -> &'static str { self.license.open.map_or("Open source licenses", |i| self.license.list[i].name) }
     pub(super) fn licenses_head(&mut self, ui: &mut Ui, r: Rect) {
-        ui.text(r.x + 24.0, r.y + 16.0, st::PAGE, col::TEXT, self.license.open.map_or("Open source licenses", |i| self.license.list[i].name));
+        ui.text(r.x + 24.0, r.y + 16.0, st::PAGE, col::TEXT, self.licenses_title());
         if ui.button_right(r.right() - 25.0, r.y + 15.0, "Back", Kind::Plain, true).0 { if self.license.open.is_some() { self.open_license(None) } else { self.go(Page::Settings) } }
     }
 }

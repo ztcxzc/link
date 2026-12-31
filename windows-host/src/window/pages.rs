@@ -1389,6 +1389,34 @@ mod tests {
             client: ClientStats { rtt_us: 4200, jitter_us: 700, packets: 3000, frames: 60, network_us: 3900, decode_us: 12_600, display_us: 20_000 + (i % 5) as u32 * 800, total_us: 43_000, ..Default::default() } }
     }
 
+    #[test]
+    fn the_licenses_open_and_close_with_clicks() {
+        let mut ui = Ui::new(Canvas::new(1280, 800, 1.0).unwrap());
+        let mut app = App::new(Post::nowhere());
+        app.news(News::Agent(ToWindow::State(Box::new(sample(0)))));
+        fn click(app: &mut App, ui: &mut Ui, on: impl Fn(&Rect) -> bool) {
+            app.frame(ui);
+            let r = ui.hot.iter().copied().filter(on).max_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+            let at = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+            ui.click = Some((at, at));
+            app.frame(ui);
+            app.frame(ui);
+        }
+        let back = |r: &Rect| r.h == 30.0 && r.y < TITLE + HEAD;
+        app.go(Page::Settings);
+        app.frame(&mut ui);
+        app.scroll(2000.0);
+        click(&mut app, &mut ui, |r| r.h == 30.0 && r.y < 770.0);
+        assert!(app.page == Page::Licenses);
+        assert_eq!(app.licenses_title(), "Open source licenses");
+        click(&mut app, &mut ui, |r| r.h == 37.0 && r.y < 250.0);
+        assert!(app.licenses_title().starts_with("AMD AMF"), "{}", app.licenses_title());
+        click(&mut app, &mut ui, back);
+        assert_eq!(app.licenses_title(), "Open source licenses");
+        click(&mut app, &mut ui, back);
+        assert!(app.page == Page::Settings);
+    }
+
     /// Draws every page in every state. With OUT set to a folder, the pictures are kept there.
     #[test]
     fn every_page_draws_in_every_state() {
