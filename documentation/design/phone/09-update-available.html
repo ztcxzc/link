@@ -1,0 +1,136 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN Remote, update available</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0E0F11',
+        'surface-raised': '#1A1C20',
+        'surface-elevated': '#24272C',
+        'surface-selected': '#32363D',
+        'on-surface': '#F4F5F6',
+        'on-surface-muted': '#A3A8B0',
+        'accent': '#5EB1FF',
+        'on-accent': '#0E0F11',
+        'status-on': '#5BD08B',
+        'status-leave': '#FF6B61',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'button': '12px',
+        'panel': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Schibsted Grotesk"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-lg-medium': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex items-start justify-center">
+  <div class="w-[390px] min-h-[850px] relative overflow-hidden bg-surface flex flex-col justify-between">
+
+    <!-- Underlying PC Screen -->
+    <header class="h-11 px-margin flex items-center justify-between text-on-surface shrink-0">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">9:41</span>
+      <div class="flex items-center gap-sm">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+        <svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="7" width="16" height="10" rx="2"></rect>
+          <line x1="22" y1="11" x2="22" y2="13"></line>
+        </svg>
+      </div>
+    </header>
+
+    <main class="px-margin pt-base pb-lg flex-1 flex flex-col">
+      <div class="w-full aspect-[16/10] rounded-panel overflow-hidden bg-surface-raised">
+        <img src="desktop-placeholder.svg" alt="Living room PC Windows 11 desktop" class="w-full h-full object-cover">
+      </div>
+      <div class="mt-lg flex items-center gap-sm">
+        <span class="w-2.5 h-2.5 rounded-full bg-status-on shrink-0" aria-hidden="true"></span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">On, same network</span>
+      </div>
+      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface mt-sm">Living room PC</h1>
+      <button type="button" class="mt-lg w-full h-[52px] px-lg bg-accent text-on-accent rounded-button inline-flex items-center justify-center">
+        <span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium">Open desktop</span>
+      </button>
+    </main>
+
+    <!-- Flat 60% Black Scrim -->
+    <div class="absolute inset-0 bg-scrim/60" aria-hidden="true"></div>
+
+    <!-- Flat #1A1C20 Bottom Sheet (16dp top corners) -->
+    <section role="dialog" aria-modal="true" aria-labelledby="update-title" class="absolute inset-x-0 bottom-0 bg-surface-raised rounded-t-panel px-margin pt-lg pb-xl flex flex-col">
+      <h2 id="update-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Version 0.4.0 is ready</h2>
+      <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted mt-md text-pretty">
+        Faster on busy Wi-Fi.<br>
+        Fits phones as well as tablets.
+      </p>
+
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="mt-lg w-full h-[52px] px-lg bg-accent text-on-accent rounded-button inline-flex items-center justify-center transition-opacity duration-state-change ease-state-change hover:opacity-90">
+        <span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium">Update now</span>
+      </button>
+
+      <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="mt-sm w-full h-[52px] px-base bg-transparent text-on-surface-muted rounded-button inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:text-on-surface">
+        <span data-design-text-token="label-md" class="font-label text-label-md">Later</span>
+      </button>
+    </section>
+
+  </div>
+
+
+</body></html>

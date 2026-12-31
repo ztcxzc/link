@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN Remote, code landscape</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0E0F11',
+        'surface-raised': '#1A1C20',
+        'surface-elevated': '#24272C',
+        'surface-selected': '#32363D',
+        'on-surface': '#F4F5F6',
+        'on-surface-muted': '#A3A8B0',
+        'accent': '#5EB1FF',
+        'on-accent': '#0E0F11',
+        'status-on': '#5BD08B',
+        'status-leave': '#FF6B61',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'button': '12px',
+        'panel': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Schibsted Grotesk"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-lg-medium': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex items-start justify-center">
+  <div class="w-[850px] min-h-[390px] bg-surface px-margin py-lg grid grid-cols-2 gap-xl items-center">
+
+    <!-- Left Column: Back, Title, Prompt, 6 Digit Boxes -->
+    <div class="flex flex-col justify-center">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back" class="w-12 h-12 -ml-md rounded-full bg-transparent text-on-surface inline-flex items-center justify-center hover:bg-surface-raised transition-colors duration-state-change ease-state-change">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+
+      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface mt-xs">Type the code</h1>
+      <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted mt-xs">Living room PC shows six digits.</p>
+
+      <div class="mt-lg flex items-center gap-sm" aria-label="6-digit pairing code">
+        <div class="w-12 h-[60px] rounded-button bg-surface-raised flex items-center justify-center">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">4</span>
+        </div>
+        <div class="w-12 h-[60px] rounded-button bg-surface-raised flex items-center justify-center">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">8</span>
+        </div>
+        <div class="w-12 h-[60px] rounded-button bg-surface-raised flex items-center justify-center">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">2</span>
+        </div>
+        <div class="w-12 h-[60px] rounded-button bg-surface-raised border-2 border-accent flex items-center justify-center" aria-label="Current digit"></div>
+        <div class="w-12 h-[60px] rounded-button bg-surface-raised flex items-center justify-center"></div>
+        <div class="w-12 h-[60px] rounded-button bg-surface-raised flex items-center justify-center"></div>
+      </div>
+    </div>
+
+    <!-- Right Column: Number Pad (64dp round keys) -->
+    <div class="flex items-center justify-center">
+      <div class="grid grid-cols-3 gap-md w-fit" role="group" aria-label="Number pad">
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">1</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">2</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">3</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">4</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">5</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">6</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">7</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">8</span>
+        </button>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">9</span>
+        </button>
+        <div class="w-16 h-16" aria-hidden="true"></div>
+        <button type="button" class="w-16 h-16 rounded-full bg-surface-raised text-on-surface flex items-center justify-center hover:bg-surface-elevated transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">0</span>
+        </button>
+        <button type="button" aria-label="Delete digit" class="w-16 h-16 rounded-full bg-transparent text-on-surface flex items-center justify-center hover:bg-surface-raised transition-colors duration-state-change ease-state-change">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+            <line x1="18" y1="9" x2="12" y2="15"></line>
+            <line x1="12" y1="9" x2="18" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+
+</body></html>

@@ -1,0 +1,121 @@
+HONOR Pad 9, HEVC and H.264 streams made by the Ally encoder. Frames 0-29 of each run excluded.
+"rendered" timing lines were removed: the firmware reports the frame timestamp there, not the display time.
+
+RUN 1
+display 60.0 Hz, thermal status 0
+columns: min p50 p95 p99 max, in ms
+
+c2.qti.hevc.decoder.low_latency 1920x1080 @120 hard_hevc_1920x1080_120_30.bin oprate=120 ll=1, stream 30.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 119.9 fps, first frame 29.6 ms
+  due -> decoded         6.31    8.71   11.54   13.95   19.87   over one frame interval: 272
+  queued -> decoded      6.27    8.51   10.99   13.01   19.69
+
+c2.qti.hevc.decoder.low_latency 1920x1200 @120 hard_hevc_1920x1200_120_40.bin oprate=120 ll=1, stream 40.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 120.0 fps, first frame 26.5 ms
+  due -> decoded         6.83    7.75    9.85   11.63   14.90   over one frame interval: 115
+  queued -> decoded      6.71    7.64    9.62   11.54   14.84
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @60 hard_hevc_2560x1440_60_60.bin oprate=60 ll=1, stream 60.1 Mbps at 60 fps
+  fed 240, decoded 240, rendered 239, output rate 60.1 fps, first frame 43.9 ms
+  due -> decoded         9.92   11.96   14.76   15.63   16.90   over one frame interval: 1
+  queued -> decoded      9.73   11.74   14.41   15.32   16.70
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @90 hard_hevc_2560x1440_90_60.bin oprate=90 ll=1, stream 60.1 Mbps at 90 fps
+  fed 360, decoded 360, rendered 359, output rate 90.0 fps, first frame 30.8 ms
+  due -> decoded         9.65   10.93   13.20   14.72   15.23   over one frame interval: 150
+  queued -> decoded      9.61   10.73   12.69   14.02   14.80
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @120 hard_hevc_2560x1440_120_30.bin oprate=120 ll=1, stream 30.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 120.0 fps, first frame 35.7 ms
+  due -> decoded         9.71   10.71   12.82   15.03   17.44   over one frame interval: 450
+  queued -> decoded      9.66   10.53   12.58   14.90   16.06
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @120 hard_hevc_2560x1440_120_60.bin oprate=120 ll=1, stream 60.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 119.9 fps, first frame 27.7 ms
+  due -> decoded        10.13   11.42   14.34   19.07   21.49   over one frame interval: 450
+  queued -> decoded      9.77   11.20   14.00   18.72   21.09
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @120 hevc_2560x1440_120_60.bin oprate=120 ll=1, stream 25.2 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 119.9 fps, first frame 30.9 ms
+  due -> decoded         9.80   11.31   13.85   16.91   19.85   over one frame interval: 450
+  queued -> decoded      9.68   11.15   13.69   16.19   19.22
+
+c2.qti.hevc.decoder.low_latency 2560x1600 @120 hard_hevc_2560x1600_120_60.bin oprate=120 ll=1, stream 60.2 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 120.3 fps, first frame 34.0 ms
+  due -> decoded        10.77   12.40   19.00   23.03   28.08   over one frame interval: 450
+  queued -> decoded     10.49   12.14   18.57   22.87   27.93
+
+c2.qti.hevc.decoder 2560x1440 @120 hard_hevc_2560x1440_120_60.bin oprate=120 ll=0, stream 60.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 120.0 fps, first frame 35.0 ms
+  due -> decoded        12.25   13.80   17.15   18.75   20.73   over one frame interval: 450
+  queued -> decoded     12.16   13.65   16.66   18.55   20.50
+
+c2.qti.avc.decoder.low_latency 1920x1080 @120 hard_h264_1920x1080_120_30.bin oprate=120 ll=1, stream 30.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 120.0 fps, first frame 17.3 ms
+  due -> decoded         6.47    8.52   10.85   11.99   17.23   over one frame interval: 251
+  queued -> decoded      6.38    8.30   10.63   11.55   14.58
+
+c2.qti.avc.decoder.low_latency 2560x1440 @120 hard_h264_2560x1440_120_60.bin oprate=120 ll=1, stream 60.2 Mbps at 120 fps
+  fed 480, decoded 480, rendered 479, output rate 119.9 fps, first frame 26.2 ms
+  due -> decoded         9.63   10.97   12.49   15.39   18.94   over one frame interval: 450
+  queued -> decoded      9.49   10.77   12.19   15.21   18.68
+
+c2.qti.hevc.decoder.low_latency 1920x1080 flat out hard_hevc_1920x1080_120_30.bin oprate=240 ll=1, stream 30.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 0, output rate 237.3 fps, first frame 26.1 ms
+
+c2.qti.hevc.decoder.low_latency 2560x1440 flat out hard_hevc_2560x1440_120_60.bin oprate=240 ll=1, stream 60.1 Mbps at 120 fps
+  fed 480, decoded 480, rendered 0, output rate 137.5 fps, first frame 31.8 ms
+
+c2.qti.hevc.decoder.low_latency 2560x1600 flat out hard_hevc_2560x1600_120_60.bin oprate=240 ll=1, stream 60.2 Mbps at 120 fps
+  fed 480, decoded 480, rendered 0, output rate 124.3 fps, first frame 31.0 ms
+
+c2.qti.avc.decoder.low_latency 2560x1440 flat out hard_h264_2560x1440_120_60.bin oprate=240 ll=1, stream 60.2 Mbps at 120 fps
+  fed 480, decoded 480, rendered 0, output rate 139.4 fps, first frame 32.8 ms
+thermal status at end 0
+DONE
+
+RUN 2, decoder settings (ll=2 adds the vendor low-latency keys)
+display 60.0 Hz, thermal status 0
+columns: min p50 p95 p99 max, in ms
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @120 hard_hevc_2560x1440_120_60.bin oprate=120 ll=1, stream 60.1 Mbps at 120 fps
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 119.9 fps, first frame 37.2 ms
+  due -> decoded         9.87   12.65   17.68   20.47   27.25   over one frame interval: 450
+  queued -> decoded      9.81   12.46   17.34   20.15   27.19
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @120 hard_hevc_2560x1440_120_60.bin oprate=240 ll=1, stream 60.1 Mbps at 120 fps
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.1 fps, first frame 32.7 ms
+  due -> decoded        10.05   11.60   14.90   17.58   19.51   over one frame interval: 450
+  queued -> decoded      9.91   11.36   14.55   17.22   19.08
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @120 hard_hevc_2560x1440_120_60.bin oprate=1000 ll=1, stream 60.1 Mbps at 120 fps
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.0 fps, first frame 40.2 ms
+  due -> decoded         9.90   11.70   15.14   19.50   24.57   over one frame interval: 450
+  queued -> decoded      9.84   11.48   14.46   18.02   23.02
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @120 hard_hevc_2560x1440_120_60.bin oprate=240 ll=2, stream 60.1 Mbps at 120 fps
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.1 fps, first frame 35.7 ms
+  due -> decoded        10.08   12.26   15.23   18.64   20.74   over one frame interval: 450
+  queued -> decoded      9.87   12.06   15.14   17.80   20.48
+
+c2.qti.hevc.decoder.low_latency 1920x1080 @120 hard_hevc_1920x1080_120_30.bin oprate=120 ll=1, stream 30.1 Mbps at 120 fps
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.0 fps, first frame 30.3 ms
+  due -> decoded         6.93   10.35   13.98   15.78   20.04   over one frame interval: 400
+  queued -> decoded      6.89    9.91   13.32   15.63   18.03
+
+c2.qti.hevc.decoder.low_latency 1920x1080 @120 hard_hevc_1920x1080_120_30.bin oprate=240 ll=2, stream 30.1 Mbps at 120 fps
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.0 fps, first frame 25.0 ms
+  due -> decoded         6.54    9.44   14.59   17.90   24.19   over one frame interval: 309
+  queued -> decoded      6.50    9.02   13.85   17.03   23.77
+
+c2.qti.avc.decoder.low_latency 2560x1440 @120 hard_h264_2560x1440_120_60.bin oprate=240 ll=2, stream 60.2 Mbps at 120 fps
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.0 fps, first frame 44.0 ms
+  due -> decoded        10.22   12.43   15.99   18.64   20.93   over one frame interval: 450
+  queued -> decoded     10.18   12.25   15.60   18.27   20.83
+
+c2.qti.hevc.decoder.low_latency 2560x1440 @60 hard_hevc_2560x1440_60_60.bin oprate=240 ll=2, stream 60.1 Mbps at 60 fps
+  display 60 Hz, fed 240, decoded 240, rendered callbacks 240, output rate 60.0 fps, first frame 59.7 ms
+  due -> decoded        10.55   12.60   14.61   16.63   24.23   over one frame interval: 2
+  queued -> decoded     10.31   12.30   14.25   16.35   23.94
+thermal status at end 0
+DONE

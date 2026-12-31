@@ -1,0 +1,12 @@
+Wi-Fi lock mode 2, 120 fps, 1200-byte packets, each frame sent as one burst, 6 s per row
+frame sent -> all packets confirmed     sent     min     avg     p50     p95     p99     max  jitter    lost
+30 Mbps, 26 packets per frame            720    2.47    6.46    6.53    9.91   11.67   15.45    1.64   0.00%  packets lost 0.000%, frames over 8.3 ms: 97
+  control RTT during it (every 8 ms)     690    1.71    6.36    6.34    8.97   10.14   14.19    1.68   0.00%  
+60 Mbps, 52 packets per frame            720    3.36    7.53    7.38   11.29   14.20   17.19    1.59   0.00%  packets lost 0.000%, frames over 8.3 ms: 186
+  control RTT during it (every 8 ms)     690    2.42    6.67    6.63    9.98   12.80   16.44    1.72   0.00%  
+90 Mbps, 78 packets per frame            720    3.98    8.86    8.30   13.96   23.66   38.07    1.85   0.00%  packets lost 0.000%, frames over 8.3 ms: 355
+  control RTT during it (every 8 ms)     690    1.83    7.28    6.93   11.30   21.22   38.50    1.98   0.00%  
+120 Mbps, 104 packets per frame          720    4.29   10.18    9.75   15.43   17.44   22.80    2.30   0.00%  packets lost 0.000%, frames over 8.3 ms: 573
+  control RTT during it (every 8 ms)     690    2.33    7.75    7.43   12.45   14.64   20.81    2.19   0.00%  
+180 Mbps, 156 packets per frame          720    5.28   12.89   11.49   22.85   27.68   45.38    3.51   0.00%  packets lost 0.000%, frames over 8.3 ms: 646
+  control RTT during it (every 8 ms)     690    1.24    9.76    8.55   18.23   26.09   41.82    3.31   0.00%  

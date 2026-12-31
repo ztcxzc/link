@@ -1,0 +1,7 @@
+capture: Present() -> frame available (ms)        n      min      p50      p95      p99      max  notes
+DXGI Desktop Duplication                        479     8.68     9.36    10.37    10.75    13.04  presented 120 fps, captured 120 fps, frame gap p50 8.32 p99 9.93, fmt 87
+Windows Graphics Capture (default)              238    11.51    13.07    14.91    15.81    20.32  presented 120 fps, captured 60 fps, frame gap p50 16.76 p99 24.00, fmt 87
+Windows Graphics Capture (1 ms interval)        478    11.07    12.34    13.46    14.55    22.76  presented 120 fps, captured 120 fps, frame gap p50 8.28 p99 10.91, fmt 87
+DXGI Desktop Duplication                        480     8.28     9.21    10.62    10.91    12.74  presented 120 fps, captured 120 fps, frame gap p50 8.27 p99 10.29, fmt 87
+Windows Graphics Capture (default)              237    11.23    13.32    15.17    20.84    22.88  presented 120 fps, captured 59 fps, frame gap p50 16.77 p99 25.42, fmt 87
+Windows Graphics Capture (1 ms interval)        475    11.11    12.14    13.43    13.93    17.34  presented 120 fps, captured 119 fps, frame gap p50 8.28 p99 10.56, fmt 87

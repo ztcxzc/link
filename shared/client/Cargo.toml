@@ -1,0 +1,8 @@
+[package]
+name = "lanremote-client"
+version.workspace = true
+edition.workspace = true
+description = "Client side of a session, without any platform code"
+
+[dependencies]
+lanremote-proto = { path = "../protocol" }

@@ -1,0 +1,42 @@
+# Build output
+build/
+bin/
+obj/
+out/
+target/
+dist/
+*.apk
+*.aab
+*.msi
+*.msix
+*.exe
+*.pdb
+# Android / Gradle
+.gradle/
+local.properties
+captures/
+.cxx/
+# IDE
+.vs/
+.idea/
+*.iml
+*.user
+# Secrets and signing keys
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+.env
+.env.*
+CREDENTIALS.md
+# Raw captures and logs
+*.log
+*.etl
+benchmarks/raw/
+
+# built from Rust
+android-client/app/src/main/jniLibs/
+*.hevc

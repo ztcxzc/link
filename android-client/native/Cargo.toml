@@ -1,0 +1,17 @@
+[package]
+name = "lanremote-android"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "lanremote"
+crate-type = ["cdylib"]
+
+[dependencies]
+lanremote-proto = { path = "../../shared/protocol" }
+lanremote-client = { path = "../../shared/client" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-sys = { version = "0.6", features = ["media", "nativewindow"] }
+libc = "0.2"

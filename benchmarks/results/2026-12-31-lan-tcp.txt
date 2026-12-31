@@ -1,0 +1,4 @@
+TCP Ally -> tablet, pass 1: 295 Mbps over 5.1 s
+TCP tablet -> Ally, pass 1: 266 Mbps over 5.3 s
+TCP Ally -> tablet, pass 2: 308 Mbps over 5.1 s
+TCP tablet -> Ally, pass 2: 274 Mbps over 5.3 s

@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN Remote, settings section</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0E0F11',
+        'surface-raised': '#1A1C20',
+        'surface-elevated': '#24272C',
+        'surface-selected': '#32363D',
+        'on-surface': '#F4F5F6',
+        'on-surface-muted': '#A3A8B0',
+        'accent': '#5EB1FF',
+        'on-accent': '#0E0F11',
+        'status-on': '#5BD08B',
+        'status-leave': '#FF6B61',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'button': '12px',
+        'panel': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Schibsted Grotesk"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-lg-medium': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex items-start justify-center">
+  <div class="w-[390px] min-h-[850px] bg-surface flex flex-col justify-between">
+
+    <!-- Android Status Bar -->
+    <header class="h-11 px-margin flex items-center justify-between text-on-surface shrink-0">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">9:41</span>
+      <div class="flex items-center gap-sm">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+        <svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="7" width="16" height="10" rx="2"></rect>
+          <line x1="22" y1="11" x2="22" y2="13"></line>
+        </svg>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-margin pt-sm pb-lg flex-1 flex flex-col">
+      <div class="flex items-center gap-sm">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to Settings" class="w-12 h-12 -ml-md rounded-full bg-transparent text-on-surface inline-flex items-center justify-center hover:bg-surface-raised transition-colors duration-state-change ease-state-change">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Picture</h1>
+      </div>
+
+      <div class="mt-lg flex flex-col gap-lg">
+        <!-- Quality (3-part choice) -->
+        <div class="flex flex-col gap-md">
+          <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Quality</span>
+          <div class="w-full h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-3 gap-xs" role="radiogroup" aria-label="Quality">
+            <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Fast</span>
+            </button>
+            <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Balanced</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Sharp</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pictures per second (2-part choice) -->
+        <div class="flex flex-col gap-md">
+          <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Pictures per second</span>
+          <div class="w-full h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-2 gap-xs" role="radiogroup" aria-label="Pictures per second">
+            <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">60</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">120</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Turn with the phone -->
+        <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="w-full min-h-[56px] flex items-center justify-between gap-base cursor-pointer">
+          <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Turn with the phone</span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Turn with the phone" class="w-12 h-7 rounded-full bg-accent p-xs inline-flex items-center justify-end shrink-0 transition-colors duration-state-change ease-state-change">
+            <span class="w-5 h-5 rounded-full bg-on-accent block"></span>
+          </button>
+        </label>
+
+        <!-- Show live numbers -->
+        <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="w-full min-h-[56px] flex items-center justify-between gap-base cursor-pointer">
+          <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Show live numbers</span>
+          <button type="button" role="switch" aria-checked="false" aria-label="Show live numbers" class="w-12 h-7 rounded-full bg-surface-elevated p-xs inline-flex items-center shrink-0 transition-colors duration-state-change ease-state-change">
+            <span class="w-5 h-5 rounded-full bg-on-surface-muted block"></span>
+          </button>
+        </label>
+      </div>
+    </main>
+
+    <!-- Bottom Tab Bar (72dp) -->
+    <nav data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" aria-label="Main navigation" class="w-full h-[72px] bg-surface shrink-0">
+      <div role="tablist" class="grid grid-cols-4 h-full">
+        <button role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-xs text-on-surface-muted">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">PC</span>
+        </button>
+        <button role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-xs text-on-surface-muted">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Files</span>
+        </button>
+        <button role="tab" aria-selected="false" class="flex flex-col items-center justify-center gap-xs text-on-surface-muted">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Connection</span>
+        </button>
+        <button role="tab" aria-selected="true" class="flex flex-col items-center justify-center gap-xs text-accent">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>

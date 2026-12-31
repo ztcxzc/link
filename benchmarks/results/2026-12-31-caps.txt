@@ -1,0 +1,8 @@
+adapter        AMD Radeon Graphics
+dedicated MB   4352
+output         2560x1440, 10 bpc, colorspace 0 (SDR)
+feature level  0xb100
+AMF runtime    1.4.37
+H264  max 4096x4096  hw instances 1  max level 52  throughput 4912194 MB/s (= 307 fps at 2560x1600)
+HEVC  max 8192x4352  hw instances 1  max level 186  throughput 4264619 MB/s (= 267 fps at 2560x1600)
+AV1   max 8192x4352  hw instances 1  max level 16  throughput 6628003 MB/s (= 414 fps at 2560x1600)

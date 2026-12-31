@@ -1,0 +1,4 @@
+pipeline: Present() -> bitstream (ms)             n      min      p50      p95      p99      max  notes
+DD + copy + H264 speed 60Mbps                   480    12.04    12.65    15.33    16.44    26.22  2560x1440, 120 fps out, encode part p50 3.46 p95 5.52
+DD + copy + HEVC speed 60Mbps                   480    12.14    12.76    15.36    15.97    22.27  2560x1440, 120 fps out, encode part p50 3.53 p95 5.52
+DD + copy + AV1 speed 60Mbps                    480    11.75    12.28    14.90    15.72    21.50  2560x1440, 120 fps out, encode part p50 3.11 p95 5.00

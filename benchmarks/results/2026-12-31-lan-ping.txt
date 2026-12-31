@@ -1,0 +1,17 @@
+UDP echo, 64 bytes (ms)                 sent     min     avg     p50     p95     p99     max  jitter    lost
+every 1 ms, no lock, pass 1             3000    1.38    4.31    4.07    7.68    9.08   11.26    1.18   0.00%  
+every 8 ms, no lock, pass 1              500    3.83    6.06    6.06    7.87    9.61   11.57    1.25   0.00%  
+every 20 ms, no lock, pass 1             200    2.81    6.48    6.34    8.34   11.44   13.71    1.24   0.00%  
+every 100 ms, no lock, pass 1             40    4.86    6.47    6.42    8.30    9.70    9.70    0.93   0.00%  
+every 1 ms, low-latency lock, pass 1    3000    1.52    3.83    3.77    5.82    7.79    9.56    1.06   0.00%  
+every 8 ms, low-latency lock, pass 1     500    3.31    6.03    5.94    7.35    8.72   12.05    0.91   0.00%  
+every 20 ms, low-latency lock, pass 1    200    4.25    6.87    6.53    8.96   15.22   33.21    1.37   0.00%  
+every 100 ms, low-latency lock, pass 1    40    3.54    6.46    6.20    8.28    9.58    9.58    1.28   0.00%  
+every 1 ms, no lock, pass 2             3000    1.30    4.44    4.10    7.99    9.64   13.60    1.17   0.00%  
+every 8 ms, no lock, pass 2              500    2.42    6.11    6.04    7.74    9.57   11.98    1.15   0.00%  
+every 20 ms, no lock, pass 2             200    3.50    6.17    6.15    7.50    8.47    9.51    0.84   0.00%  
+every 100 ms, no lock, pass 2             40    4.90    6.56    6.44    8.07    9.89    9.89    0.74   0.00%  
+every 1 ms, low-latency lock, pass 2    3000    1.27    3.75    3.61    6.05    8.24   11.42    1.08   0.00%  
+every 8 ms, low-latency lock, pass 2     500    2.92    6.31    6.05    8.01   13.39   36.15    1.04   0.00%  
+every 20 ms, low-latency lock, pass 2    200    2.99    6.37    6.25    8.03    9.75   13.13    1.00   0.00%  
+every 100 ms, low-latency lock, pass 2    40    3.27    6.57    6.72    7.78   10.98   10.98    1.21   0.00%  

@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN Remote, done</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'window-bg': '#141617',
+        'panel': '#1B1E20',
+        'on-panel': '#E6E8E9',
+        'raised': '#24282B',
+        'on-raised': '#E6E8E9',
+        'border': '#30353A',
+        'primary-text': '#E6E8E9',
+        'secondary-text': '#9BA3A9',
+        'disabled': '#5F676D',
+        'accent': '#7DB3D9',
+        'on-accent': '#141617',
+        'ok': '#6FB58A',
+        'caution': '#D9A94E',
+        'dialog-backdrop': '#0B0C0D',
+        'qr-bg': '#FFFFFF',
+        'qr-fg': '#000000',
+      },
+      borderRadius: {
+        'DEFAULT': '3px',
+        'sm': '3px',
+        'full': '9999px',
+      },
+      spacing: {
+        'titlebar-h': '36px',
+        'page-x': '64px',
+        'indicator-top': '40px',
+        'indicator-gap': '32px',
+        'indicator-col': '120px',
+        'bottom-offset': '40px',
+        'dialog-pad': '32px',
+        'row-h': '48px',
+        'btn-h': '44px',
+        'btn-sm-h': '36px',
+        'qr-size': '280px',
+        'list-gap': '32px',
+      },
+      fontFamily: {
+        'title': ['"Barlow"', 'sans-serif'],
+        'body': ['"Barlow"', 'sans-serif'],
+        'button': ['"Barlow"', 'sans-serif'],
+        'small': ['"Barlow"', 'sans-serif'],
+        'code': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'step-title': ['34px', { lineHeight: '42px', fontWeight: '600' }],
+        'step-title-mobile': ['28px', { lineHeight: '34px', fontWeight: '600' }],
+        'dialog-title': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+        'body': ['17px', { lineHeight: '26px', fontWeight: '400' }],
+        'button-lg': ['17px', { lineHeight: '22px', fontWeight: '600' }],
+        'button-sm': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'small': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'small-medium': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'code-display': ['96px', { lineHeight: '104px', fontWeight: '500' }],
+        'code-display-mobile': ['32px', { lineHeight: '38px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '1200ms',
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-dialog-backdrop text-primary-text font-body flex items-center justify-center m-0 p-0">
+  <main class="w-[920px] h-[640px] bg-window-bg border border-border flex flex-col overflow-hidden shrink-0">
+    <!-- Title Bar (36 px) -->
+    <header class="h-titlebar-h bg-panel border-b border-border flex items-center justify-between pl-4 shrink-0 select-none">
+      <span class="font-small text-small-medium text-primary-text" data-design-text-token="small-medium">LAN Remote</span>
+      <div class="flex items-center">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Minimise window" class="w-11 h-titlebar-h inline-flex items-center justify-center text-secondary-text hover:bg-raised hover:text-primary-text transition-colors duration-state-change">
+          <svg width="10" height="1" viewBox="0 0 10 1" fill="none" aria-hidden="true">
+            <rect width="10" height="1" fill="currentColor"></rect>
+          </svg>
+        </button>
+        <button data-component-id="button-icon-close" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close window" class="w-11 h-titlebar-h inline-flex items-center justify-center text-secondary-text hover:bg-raised hover:text-primary-text transition-colors duration-state-change">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+            <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Step Indicator -->
+    <nav aria-label="Setup progress" class="mt-indicator-top px-page-x flex items-start gap-indicator-gap shrink-0">
+      <div class="w-indicator-col flex flex-col gap-2">
+        <div class="h-0.5 w-full bg-accent"></div>
+        <span class="font-small text-small-medium text-primary-text" data-design-text-token="small-medium">Install</span>
+      </div>
+      <div class="w-indicator-col flex flex-col gap-2">
+        <div class="h-0.5 w-full bg-accent"></div>
+        <span class="font-small text-small-medium text-primary-text" data-design-text-token="small-medium">Get the app</span>
+      </div>
+      <div class="w-indicator-col flex flex-col gap-2">
+        <div class="h-0.5 w-full bg-accent"></div>
+        <span class="font-small text-small-medium text-primary-text" data-design-text-token="small-medium">Type the code</span>
+      </div>
+    </nav>
+
+    <!-- Content Area -->
+    <section class="flex-1 px-page-x pt-14 pb-bottom-offset flex flex-col justify-between">
+      <div class="flex flex-col gap-5">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="step-title" class="font-title text-step-title text-primary-text">You are ready</h1>
+
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body" class="font-body text-body text-secondary-text flex items-center gap-2.5">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" class="text-ok shrink-0" aria-hidden="true">
+            <path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span><span class="text-primary-text">Pixel 9 is connected.</span> From now on, just open the app.</span>
+        </p>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="flex items-end justify-end">
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-btn-h min-w-[180px] px-6 bg-accent text-on-accent rounded-sm inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span class="font-button text-button-lg" data-design-text-token="button-lg">Finish</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+
+</body></html>

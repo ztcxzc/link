@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN Remote, pc landscape</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0E0F11',
+        'surface-raised': '#1A1C20',
+        'surface-elevated': '#24272C',
+        'surface-selected': '#32363D',
+        'on-surface': '#F4F5F6',
+        'on-surface-muted': '#A3A8B0',
+        'accent': '#5EB1FF',
+        'on-accent': '#0E0F11',
+        'status-on': '#5BD08B',
+        'status-leave': '#FF6B61',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'button': '12px',
+        'panel': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Schibsted Grotesk"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-lg-medium': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex items-start justify-center">
+  <div class="w-[850px] min-h-[390px] bg-surface flex flex-col">
+
+    <!-- 48dp Top Bar -->
+    <header class="h-2xl px-margin flex items-center justify-between shrink-0">
+      <span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium text-on-surface">LAN Remote</span>
+      <nav data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" aria-label="Main navigation">
+        <div role="tablist" class="flex items-center gap-lg">
+          <button role="tab" aria-selected="true" class="py-sm text-accent">
+            <span data-design-text-token="label-md" class="font-label text-label-md">PC</span>
+          </button>
+          <button role="tab" aria-selected="false" class="py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Files</span>
+          </button>
+          <button role="tab" aria-selected="false" class="py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Connection</span>
+          </button>
+          <button role="tab" aria-selected="false" class="py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Two-Column Content -->
+    <main class="flex-1 px-margin py-base grid grid-cols-[300px_1fr] gap-xl items-center">
+      <div class="w-[300px] flex flex-col">
+        <div class="flex items-center gap-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-status-on shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">On, same network</span>
+        </div>
+
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface mt-xs">Living room PC</h1>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="mt-base w-full h-[52px] px-lg bg-accent text-on-accent rounded-button inline-flex items-center justify-center transition-opacity duration-state-change ease-state-change hover:opacity-90 active:opacity-80">
+          <span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium">Open desktop</span>
+        </button>
+
+        <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="mt-base w-full min-h-[48px] flex items-center justify-between gap-base cursor-pointer">
+          <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Connect automatically</span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Connect automatically" class="w-12 h-7 rounded-full bg-accent p-xs inline-flex items-center justify-end shrink-0 transition-colors duration-state-change ease-state-change">
+            <span class="w-5 h-5 rounded-full bg-on-accent block"></span>
+          </button>
+        </label>
+      </div>
+
+      <div class="w-full aspect-[16/10] max-h-[296px] rounded-panel overflow-hidden bg-surface-raised">
+        <img src="desktop-placeholder.svg" alt="Living room PC Windows 11 desktop" class="w-full h-full object-cover">
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>

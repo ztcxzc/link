@@ -1,0 +1,27 @@
+ 30 Mbps balanced av1   actual  29 Mbps  PSNR y:21.509066 SSIM Y:0.594601 
+ 30 Mbps balanced h264  actual  30 Mbps  PSNR y:18.689264 SSIM Y:0.422677 
+ 30 Mbps balanced hevc  actual  30 Mbps  PSNR y:20.991931 SSIM Y:0.535654 
+ 30 Mbps quality  av1   actual  29 Mbps  PSNR y:21.543543 SSIM Y:0.592637 
+ 30 Mbps quality  h264  actual  30 Mbps  PSNR y:18.701202 SSIM Y:0.422982 
+ 30 Mbps quality  hevc  actual  30 Mbps  PSNR y:20.990229 SSIM Y:0.535650 
+ 30 Mbps speed    av1   actual  29 Mbps  PSNR y:21.509066 SSIM Y:0.594601 
+ 30 Mbps speed    h264  actual  30 Mbps  PSNR y:18.724469 SSIM Y:0.423600 
+ 30 Mbps speed    hevc  actual  30 Mbps  PSNR y:20.821928 SSIM Y:0.539042 
+ 60 Mbps balanced av1   actual  60 Mbps  PSNR y:22.296253 SSIM Y:0.652034 
+ 60 Mbps balanced h264  actual  60 Mbps  PSNR y:20.025280 SSIM Y:0.473868 
+ 60 Mbps balanced hevc  actual  59 Mbps  PSNR y:21.563191 SSIM Y:0.596576 
+ 60 Mbps quality  av1   actual  60 Mbps  PSNR y:22.409759 SSIM Y:0.653030 
+ 60 Mbps quality  h264  actual  61 Mbps  PSNR y:20.180937 SSIM Y:0.484645 
+ 60 Mbps quality  hevc  actual  59 Mbps  PSNR y:21.563781 SSIM Y:0.596499 
+ 60 Mbps speed    av1   actual  60 Mbps  PSNR y:22.296253 SSIM Y:0.652034 
+ 60 Mbps speed    h264  actual  60 Mbps  PSNR y:20.075603 SSIM Y:0.474625 
+ 60 Mbps speed    hevc  actual  59 Mbps  PSNR y:21.251820 SSIM Y:0.597597 
+100 Mbps balanced av1   actual 101 Mbps  PSNR y:23.240221 SSIM Y:0.697260 
+100 Mbps balanced h264  actual 100 Mbps  PSNR y:21.807772 SSIM Y:0.577311 
+100 Mbps balanced hevc  actual  99 Mbps  PSNR y:22.389716 SSIM Y:0.653033 
+100 Mbps quality  av1   actual 101 Mbps  PSNR y:23.393544 SSIM Y:0.699899 
+100 Mbps quality  h264  actual 100 Mbps  PSNR y:22.454486 SSIM Y:0.619671 
+100 Mbps quality  hevc  actual  99 Mbps  PSNR y:22.391403 SSIM Y:0.652958 
+100 Mbps speed    av1   actual 101 Mbps  PSNR y:23.240221 SSIM Y:0.697260 
+100 Mbps speed    h264  actual 100 Mbps  PSNR y:21.799440 SSIM Y:0.576360 
+100 Mbps speed    hevc  actual  99 Mbps  PSNR y:22.009635 SSIM Y:0.650072 

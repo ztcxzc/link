@@ -1,0 +1,22 @@
+=== 120 fps stream
+display period 16.67 ms, 597 frames shown
+decoded -> on screen  min 15.83  p50 19.74  p95 24.45  p99 25.24  max 31.64 ms
+gap between frames    p50 16.67  p95 16.69  p99 16.73  max 16.79 ms
+display 60.0 Hz, thermal status 0
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.0 fps, first frame 28.8 ms
+  due -> decoded         9.69   11.03   12.99   17.74   20.47   over one frame interval: 450
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 120.0 fps, first frame 32.9 ms
+  due -> decoded         9.85   11.42   13.81   15.45   17.53   over one frame interval: 450
+  display 60 Hz, fed 480, decoded 480, rendered callbacks 480, output rate 119.6 fps, first frame 29.2 ms
+  due -> decoded         9.72   10.84   13.48   15.52   24.03   over one frame interval: 450
+=== 60 fps stream
+display period 16.67 ms, 534 frames shown
+decoded -> on screen  min 16.04  p50 22.32  p95 27.90  p99 32.92  max 33.08 ms
+gap between frames    p50 16.67  p95 33.33  p99 33.35  max 33.37 ms
+display 60.0 Hz, thermal status 0
+  display 60 Hz, fed 240, decoded 240, rendered callbacks 240, output rate 60.0 fps, first frame 41.1 ms
+  due -> decoded        10.04   11.15   13.10   14.48   17.76   over one frame interval: 1
+  display 60 Hz, fed 240, decoded 240, rendered callbacks 240, output rate 60.0 fps, first frame 40.8 ms
+  due -> decoded         9.91   11.26   12.97   13.94   17.86   over one frame interval: 2
+  display 60 Hz, fed 240, decoded 240, rendered callbacks 240, output rate 60.0 fps, first frame 43.0 ms
+  due -> decoded         9.91   11.30   13.32   15.25   18.86   over one frame interval: 2

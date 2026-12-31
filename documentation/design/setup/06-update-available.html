@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN Remote, update available</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'window-bg': '#141617',
+        'panel': '#1B1E20',
+        'on-panel': '#E6E8E9',
+        'raised': '#24282B',
+        'on-raised': '#E6E8E9',
+        'border': '#30353A',
+        'primary-text': '#E6E8E9',
+        'secondary-text': '#9BA3A9',
+        'disabled': '#5F676D',
+        'accent': '#7DB3D9',
+        'on-accent': '#141617',
+        'ok': '#6FB58A',
+        'caution': '#D9A94E',
+        'dialog-backdrop': '#0B0C0D',
+        'qr-bg': '#FFFFFF',
+        'qr-fg': '#000000',
+      },
+      borderRadius: {
+        'DEFAULT': '3px',
+        'sm': '3px',
+        'full': '9999px',
+      },
+      spacing: {
+        'titlebar-h': '36px',
+        'page-x': '64px',
+        'indicator-top': '40px',
+        'indicator-gap': '32px',
+        'indicator-col': '120px',
+        'bottom-offset': '40px',
+        'dialog-pad': '32px',
+        'row-h': '48px',
+        'btn-h': '44px',
+        'btn-sm-h': '36px',
+        'qr-size': '280px',
+        'list-gap': '32px',
+      },
+      fontFamily: {
+        'title': ['"Barlow"', 'sans-serif'],
+        'body': ['"Barlow"', 'sans-serif'],
+        'button': ['"Barlow"', 'sans-serif'],
+        'small': ['"Barlow"', 'sans-serif'],
+        'code': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'step-title': ['34px', { lineHeight: '42px', fontWeight: '600' }],
+        'step-title-mobile': ['28px', { lineHeight: '34px', fontWeight: '600' }],
+        'dialog-title': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+        'body': ['17px', { lineHeight: '26px', fontWeight: '400' }],
+        'button-lg': ['17px', { lineHeight: '22px', fontWeight: '600' }],
+        'button-sm': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'small': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'small-medium': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'code-display': ['96px', { lineHeight: '104px', fontWeight: '500' }],
+        'code-display-mobile': ['32px', { lineHeight: '38px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '1200ms',
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-dialog-backdrop text-primary-text font-body flex items-center justify-center m-0 p-0">
+  <div role="dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="update-dialog-title" class="w-[480px] h-[300px] bg-panel border border-border rounded-sm p-dialog-pad flex flex-col justify-between shrink-0">
+    <div class="flex flex-col gap-4">
+      <h1 id="update-dialog-title" data-component-id="typography-dialog-title" data-component-type="typography" data-component-variant="title" data-design-text-token="dialog-title" class="font-title text-dialog-title text-primary-text">Version 0.4.0 is ready</h1>
+
+      <div class="flex flex-col font-small text-small text-secondary-text">
+        <p data-design-text-token="small">Works on every graphics chip.</p>
+        <p data-design-text-token="small">Fits phones as well as tablets.</p>
+        <p data-design-text-token="small">Updates itself from now on.</p>
+      </div>
+    </div>
+
+    <footer class="flex items-center justify-end gap-3">
+      <button data-component-id="button-secondary-sm" data-component-type="button" data-component-variant="secondary" type="button" class="h-btn-sm-h px-4 bg-transparent text-primary-text border border-border rounded-sm inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <span class="font-button text-button-sm" data-design-text-token="button-sm">Later</span>
+      </button>
+      <button data-component-id="button-primary-sm" data-component-type="button" data-component-variant="primary" type="button" class="h-btn-sm-h px-4 bg-accent text-on-accent rounded-sm inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <span class="font-button text-button-sm" data-design-text-token="button-sm">Update now</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>
