@@ -1,0 +1,58 @@
+LAN Remote - see and control a Windows PC from an Android device in the same network
+https://github.com/ztcxzc/link
+
+SPDX-FileCopyrightText: 2026-2027 ztcxzc and the LAN Remote contributors
+SPDX-License-Identifier: GPL-3.0-only
+
+
+LICENSE NOTICE
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, version 3 of the License only.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program, in the file LICENSE. If not,
+see <https://www.gnu.org/licenses/>.
+
+This notice covers every file in this repository, except those listed under "What this does not cover".
+
+
+WHO OWNS WHAT
+
+ztcxzc (https://github.com/ztcxzc) started LAN Remote and holds the copyright in their own contributions.
+
+Everybody who contributes keeps the copyright in what they wrote. Contributing hands over no ownership, only the
+permissions of the GPL. AUTHORS.md names the people, and the Git history shows who wrote what.
+
+The GPL gives everybody permission to use, study, change and pass on LAN Remote. It does not transfer copyright. A fork
+owes nobody approval, and the changes made in it belong to those who made them.
+
+
+WHAT THIS DOES NOT COVER
+
+These keep their own copyright and license. THIRD-PARTY.md has the details.
+
+  windows-host/third_party/amf/                  MIT, Advanced Micro Devices, Inc.
+  windows-host/third_party/adlx/                 MIT, Advanced Micro Devices, Inc.
+  windows-host/res/fonts/barlow_*.ttf            OFL-1.1, The Barlow Project Authors
+  windows-host/res/fonts/ibmplexmono_*.ttf       OFL-1.1, IBM Corp.
+  android-client/app/src/main/res/font/          OFL-1.1, The Schibsted-Grotesk Project Authors
+  icon outlines in android-client/.../Ui.kt      ISC and MIT, Lucide Icons and Contributors, Cole Bemis
+  documentation/design/OFL-*.txt                 the license texts of the fonts
+  documentation/licenses/                        license texts of others
+  LICENSE                                        Free Software Foundation, may be copied but not changed
+
+The name and the icon of LAN Remote are a separate matter: see BRANDING.md.
+
+
+CHANGE OF LICENSE
+
+Up to and including version 0.4.1 (commit ee70ab9) LAN Remote was published under the MIT License. Whoever received it
+under those terms may go on using that version under them; this cannot be taken back. Everything after it is under
+GPL-3.0-only.
+
+All commits up to the change were made by one account, ztcxzc, who as the copyright holder can offer the same code under
+new terms. No contributions from others under the MIT License existed at that time. The third-party files above were not
+relicensed.

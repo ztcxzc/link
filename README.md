@@ -73,5 +73,22 @@ keyboard or pen on the tablet works too. If you prefer a trackpad, switch to it 
 - [Test results](documentation/06-test-results.md)
 - [Building it yourself](documentation/building.md) and [helping](CONTRIBUTING.md)
 
-LAN Remote is free software under the [MIT License](LICENSE). It uses the [work of others](THIRD-PARTY.md).
-It is not connected to Microsoft, Google, AMD or any other company named here.
+## License
+
+LAN Remote is open source: free software under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+Copyright 2026-2027 [ztcxzc](https://github.com/ztcxzc) and the [LAN Remote contributors](AUTHORS.md).
+
+- **You may** use it for anything, read it, change it and pass it on, also for money.
+- **If you pass it on,** changed or not, it stays under the same license, and those who get it can have the source code.
+- **There is no warranty.**
+
+This is only a summary; the license is what counts. Versions up to 0.4.1 were published under the MIT License.
+
+| | |
+|---|---|
+| [Copyright](COPYRIGHT) | Who owns what, and the change of license |
+| [Work of others](THIRD-PARTY.md) | Libraries, fonts and icons with their own licenses |
+| [Contributing](CONTRIBUTING.md) | You are welcome, and you keep your copyright |
+| [Name and icon](BRANDING.md) | What to do if you publish your own version |
+
+LAN Remote is not connected to Microsoft, Google, AMD or any other company named here.
