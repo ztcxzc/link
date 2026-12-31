@@ -106,6 +106,7 @@ opened the app and went straight to the page.
 It has these pages: Dashboard, Connection, Network, Streaming, Encoder, Performance, Devices, Security, File transfer,
 Diagnostics and Settings. For daily use none of them is needed. They show who is connected, end a session, let devices only watch,
 measure the network, compare encoders, and write a report for finding faults. While someone is connected, the icon in the notification area changes.
+The licenses of LAN Remote and of everything in it can be read under Settings, Open source licenses.
 
 ### All settings of the Android app
 
@@ -131,7 +132,7 @@ measure the network, compare encoders, and write a report for finding faults. Wh
 | Safety | Ask for the screen lock | off |
 | | Your PCs: add, remove | |
 | | Show security keys | off |
-| About | Version, updates, device, decoder | |
+| About | Version, updates, device, decoder, open source licenses | |
 
 ### The settings of the PC app that matter most
 

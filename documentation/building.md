@@ -52,6 +52,17 @@ which is fine for trying it out, but such an app cannot be updated by a properly
 **Keep a copy of the `.lan-remote` folder.** If the key is lost, updates can no longer be installed over
 the existing app. It must never be added to the repository.
 
+## Licenses of others
+
+After adding, removing or updating a library, a font or an icon, run
+
+```
+python tools/third-party.py
+```
+
+It rewrites the lists in `THIRD-PARTY.md` and the license files both apps carry and show. `tools/release.sh` stops if they are
+out of date.
+
 ## Trying gestures on the real tablet
 
 `tests/gestures/play.py` plays touches, mouse and keyboard on the tablet connected through adb, using
