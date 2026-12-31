@@ -5,6 +5,8 @@
 Your Windows PC on your Android tablet or phone, over your own Wi-Fi. You see the PC's screen and control
 it by touch, mouse or keyboard, with very little delay.
 
+**[See it on the website](https://ztcxzc.github.io/link/)**
+
 - **Quick:** about 40 ms from the PC's screen to the tablet's, at up to 120 pictures per second ([measured](documentation/06-test-results.md)).
 - **Private:** everything goes straight from one device to the other, encrypted. No account, no cloud.
 - **Light:** the PC app uses about 3 MB of memory while it waits.
