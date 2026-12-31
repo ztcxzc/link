@@ -42,6 +42,8 @@ fn known(id: &windows::core::GUID) -> io::Result<PathBuf> {
         Ok(s.map_err(io::Error::other)?.into())
     }
 }
+/// The licenses of this program and of everything in it, beside the program.
+const LICENSES: &str = "Licenses.txt";
 fn home() -> io::Result<PathBuf> { Ok(known(&FOLDERID_ProgramFiles)?.join("LAN Remote")) }
 pub fn installed_exe() -> io::Result<PathBuf> { Ok(home()?.join("lan-remote.exe")) }
 /// Whether this very process runs from the installed copy.
@@ -202,6 +204,8 @@ fn put() -> io::Result<()> {
         clear(&exe)?;
         std::fs::copy(&me, &exe)?;
     }
+    // The licenses ask for their texts to come with every copy of the program.
+    std::fs::write(dir.join(LICENSES), crate::window::LICENSES)?;
     let set = |k, v: &str| unsafe { set_text(HKEY_LOCAL_MACHINE, UNINSTALL, k, v).map_err(err) };
     set(w!("DisplayName"), "LAN Remote")?;
     set(w!("DisplayVersion"), env!("CARGO_PKG_VERSION"))?;
@@ -225,6 +229,7 @@ fn remove() -> io::Result<()> {
     firewall(&exe, false)?;
     let _ = std::fs::remove_file(link()?);
     clear(&exe)?;
+    let _ = std::fs::remove_file(home()?.join(LICENSES));
     let _ = std::fs::remove_dir(home()?);
     unsafe {
         let _ = RegDeleteTreeW(HKEY_LOCAL_MACHINE, UNINSTALL);

@@ -3,6 +3,7 @@
 
 use super::canvas::*;
 use super::facts::{self, Display, Profile};
+use super::licenses::Shown;
 use super::ui::{cell, Kind, Ui};
 use super::wizard::Wizard;
 use super::{pick, save_text, say, News, Post, TITLE};
@@ -66,6 +67,7 @@ pub struct App {
     minutes: usize,
     level: usize,
     pub wiz: Wizard,
+    pub(super) license: Shown,
 }
 
 // ------------------------------------------------------------------------ text
@@ -148,7 +150,7 @@ impl App {
         Self {
             post, page: Page::Dashboard, shown: Page::Dashboard, watch, state: None, samples: VecDeque::new(), log: VecDeque::new(), loads: VecDeque::new(), later: None, scroll: 0.0, height: 0.0,
             draft: None, device: None, removing: None, findings: Vec::new(), testing: false, tested_ms: 0, displays: facts::displays(), gpu: facts::gpu_name(), network: None, ping: None,
-            autostart: facts::autostart(), locks: false, minutes: 1, level: 0, wiz: Wizard::new(),
+            autostart: facts::autostart(), locks: false, minutes: 1, level: 0, wiz: Wizard::new(), license: Shown::default(),
         }
     }
     pub fn ready(&self) -> bool { self.state.is_some() || self.page == Page::Install }
@@ -191,7 +193,8 @@ impl App {
         self.page = Page::Files;
         if self.state.as_ref().is_some_and(|s| s.files_connected) && !paths.is_empty() { say(Command::Send(paths)) }
     }
-    fn go(&mut self, p: Page) { self.page = p }
+    pub(super) fn go(&mut self, p: Page) { self.page = p }
+    pub(super) fn to_top(&mut self) { self.scroll = 0.0 }
     #[cfg(test)]
     fn told(&mut self) -> &mut State { self.state.as_mut().unwrap() }
     #[cfg(test)]
@@ -246,7 +249,7 @@ impl App {
             self.draft = None;
             ui.popup = None;
             ui.focus = None;
-            match self.page { Page::Streaming => self.displays = facts::displays(), Page::Settings => self.autostart = facts::autostart(), Page::Security => self.locks = helper::enabled(), _ => {} }
+            match self.page { Page::Streaming => self.displays = facts::displays(), Page::Settings => self.autostart = facts::autostart(), Page::Security => self.locks = helper::enabled(), Page::Licenses => self.license = Shown::default(), _ => {} }
         }
         self.watch.store(self.page as u8, Relaxed);
         let had_click = ui.click.is_some() || ui.key;
@@ -271,6 +274,7 @@ impl App {
             Page::Security => self.security(ui, &s, area),
             Page::Files => self.files(ui, &s, area),
             Page::Diagnostics => self.diagnostics(ui, &s, area),
+            Page::Licenses => self.licenses(ui, area),
             _ => self.settings(ui, &s, area),
         };
         if self.page.is_step() {
@@ -336,7 +340,7 @@ impl App {
         for (i, (p, name)) in PAGES.into_iter().enumerate() {
             let r = rect(0.0, 45.0 + i as f32 * 36.0, NAV - 1.0, 36.0);
             let (used, over, _) = ui.control(r);
-            let on = p == self.page;
+            let on = p == self.page || (p == Page::Settings && self.page == Page::Licenses);
             if on || over { ui.c.fill(r, col::RAISED) }
             ui.c.text(name, rect(17.0, r.y, r.w - 24.0, r.h), if on { st::MEDIUM } else { st::BODY }, if on { col::ACCENT } else { col::MUTED }, Align::Left);
             if used { self.go(p) }
@@ -363,6 +367,7 @@ impl App {
     fn head(&mut self, ui: &mut Ui, s: &State, r: Rect) {
         ui.c.fill(r, col::BG);
         ui.c.hline(r.x, r.bottom() - 1.0, r.w, col::LINE);
+        if self.page == Page::Licenses { return self.licenses_head(ui, r) }
         let name = PAGES.iter().find(|p| p.0 == self.page).unwrap().1;
         let (y, right) = (r.y + 20.0, r.right() - 25.0);
         let by = r.y + 15.0;
@@ -1205,7 +1210,7 @@ impl App {
         let y = p + 95.0;
         ui.text(x, y + 25.0, st::SECTION, col::TEXT, "Updates and privacy");
         let p = y + 53.0;
-        ui.c.panel(rect(x, p, w, 181.0), col::SURFACE, col::LINE);
+        ui.c.panel(rect(x, p, w, 234.0), col::SURFACE, col::LINE);
         two(ui, x + 16.0, p + 9.0, "Look for updates", "Asks GitHub once an hour for the newest version and sends nothing about you or this PC");
         if ui.toggle(right - 40.0, p + 17.0, n.look_for_updates) { n.look_for_updates = !n.look_for_updates }
         ui.c.hline(x + 1.0, p + 53.0, w - 2.0, col::LINE);
@@ -1221,8 +1226,12 @@ impl App {
             ui.text(x + 16.0, ry + 9.0, st::MEDIUM, col::TEXT, t);
             ui.right(right, ry + 9.0 + (20 - st.1) as f32 / 2.0, st, if i == 1 { col::TEXT } else { col::MUTED }, v);
         }
+        let p = p + 74.0;
+        ui.c.hline(x + 1.0, p, w - 2.0, col::LINE);
+        two(ui, x + 16.0, p + 9.0, "Open source licenses", "LAN Remote is free software under the GNU GPL, version 3, and contains the work of others");
+        if ui.button_right(right, p + 11.0, "Show", Kind::Plain, true).0 { self.go(Page::Licenses) }
         if n != s.settings { say(Command::Settings(Box::new(n))) }
-        p + 98.0
+        p + 77.0
     }
 
     fn approval(&mut self, ui: &mut Ui, p: &ApprovalView, w: f32, h: f32) {
@@ -1395,7 +1404,7 @@ mod tests {
                     app.news(News::Ping(Some(2.4)));
                 }
                 let steps = [(Page::GetApp, "step 3"), (Page::Code, "step 4"), (Page::Ready, "step 5"), (Page::Update, "step 6"), (Page::Install, "step 1")];
-                for (page, title) in PAGES.into_iter().chain(steps) {
+                for (page, title) in PAGES.into_iter().chain([(Page::Licenses, "Licenses"), (Page::Licenses, "License")]).chain(steps) {
                     if page == Page::GetApp {
                         // The steps get a window of their own size, once with an answer from GitHub and a device.
                         let mut s = sample(state as u8);
@@ -1411,6 +1420,9 @@ mod tests {
                     if ui.c.size != (w, h) { ui.c.resize(w, h, scale).unwrap() }
                     app.go(page);
                     app.frame(&mut ui);
+                    // Settings is long: its end is looked at as well.
+                    if page == Page::Settings { app.scroll(2000.0); app.frame(&mut ui); }
+                    if title == "License" { app.open_license(Some(1)); app.frame(&mut ui); }
                     let p = ui.c.pixels();
                     let mut colours: Vec<_> = p.iter().step_by(7).map(|c| c & 0xffffff).collect();
                     colours.sort_unstable();

@@ -2,10 +2,12 @@
 
 mod canvas;
 mod facts;
+mod licenses;
 mod pages;
 mod ui;
 mod wizard;
 
+pub use licenses::TEXT as LICENSES;
 use crate::ipc;
 use crate::view::*;
 use canvas::Canvas;

@@ -23,6 +23,8 @@ pub enum Page {
     Files,
     Diagnostics,
     Settings,
+    /// Opened from Settings.
+    Licenses,
     // The steps of the setup, and the question about an update.
     Install,
     GetApp,
