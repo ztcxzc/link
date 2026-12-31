@@ -276,6 +276,8 @@ impl Session {
                 if is_silent != silent {
                     silent = is_silent;
                     tell(&self.out, FromWorker::Silent(silent));
+                    rate.silent(silent);
+                    enc.set_bitrate(bits(&rate, slower));
                     force_key |= !silent;
                     refine = refine.max(2);
                 }

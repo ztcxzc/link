@@ -42,6 +42,13 @@ pub struct Rate {
     /// Pictures per second, as a divisor of the wanted ones.
     slower: u8,
     failures: Vec<Instant>,
+    /// The client says nothing at the moment, so nothing it reports is about the network.
+    silent: bool,
+    /// Reports in a row without trouble, and the bitrate that went well for many of them.
+    clean: u32,
+    steady: i64,
+    /// The bitrate at the last report without trouble.
+    well: i64,
 }
 
 struct Cut {
@@ -54,7 +61,7 @@ struct Cut {
 impl Rate {
     pub fn new(s: &StreamSettings) -> Self {
         let max = Self::max(s);
-        Self { max, now: max, adaptive: s.adaptive, base_us: None, decode_us: None, usual_loss: 0.0, strikes: 0, cut: None, full: None, hold: Instant::now(), parity: 3.0, slower: 1, failures: Vec::new() }
+        Self { max, now: max, adaptive: s.adaptive, base_us: None, decode_us: None, usual_loss: 0.0, strikes: 0, cut: None, full: None, hold: Instant::now(), parity: 3.0, slower: 1, failures: Vec::new(), silent: false, clean: 0, steady: 0, well: max }
     }
     fn max(s: &StreamSettings) -> i64 {
         (s.max_bitrate_mbps as i64 * 1_000_000).clamp(FLOOR, 300_000_000)
@@ -66,6 +73,13 @@ impl Rate {
         if free { self.now = self.full.map_or(self.max, |f| f.0.max(self.now)) }
         self.now = if s.adaptive { self.now.min(self.max) } else { self.max };
         self.adaptive = s.adaptive;
+    }
+    /// The client has gone quiet, or is back. Its first report after that still counts what was lost meanwhile.
+    pub fn silent(&mut self, on: bool) {
+        self.silent = on;
+        // What was cut in the last moments was cut because of the silence.
+        if on && self.adaptive { (self.now, self.full) = (self.well.max(self.now).min(self.max), None) }
+        if !on { (self.hold, self.strikes, self.cut) = (Instant::now() + Duration::from_millis(1500), 0, None) }
     }
     pub fn target_bps(&self) -> i64 {
         self.now
@@ -88,6 +102,7 @@ impl Rate {
         self.update_at(c, sent, Instant::now())
     }
     fn update_at(&mut self, c: &ClientStats, sent: u32, now: Instant) -> bool {
+        if self.silent { return false }
         if c.packets < 20 && (sent < 100 || c.packets == 0 && c.rtt_us == 0) {
             return false; // a still desktop says nothing about the network, and neither does an outage
         }
@@ -116,6 +131,8 @@ impl Rate {
 
         let before = self.now;
         self.strikes = if bad || slow_tablet { self.strikes + 1 } else { 0 };
+        self.clean = if bad || slow_tablet { 0 } else { self.clean + 1 };
+        if self.clean >= 10 { self.steady = self.now }
         if !self.adaptive {
             self.now = self.max;
         } else if now < self.hold {
@@ -135,7 +152,8 @@ impl Rate {
                 let least = if severe && self.strikes >= 2 { self.now / 10 } else { self.now * 2 / 5 };
                 if severe || judged.is_some() {
                     let times = self.full.filter(|f| (carried - f.0).abs() < f.0 / 4).map_or(0, |f| f.2 + 1);
-                    self.full = Some((carried.max(FLOOR), now, times.min(3)));
+                    // Nothing at all getting through is an outage, not what the network carries.
+                    self.full = (carried > FLOOR).then_some((carried, now, times.min(3)));
                 }
                 self.cut = Some(Cut { from: judged.map_or(self.now, |j| j.from.min(self.now * 2)), excess, loss: gone, carried });
                 self.now = (carried.min(used).min(self.now) * keep / 100).max(least).max(FLOOR);
@@ -147,7 +165,7 @@ impl Rate {
         } else if !slow_tablet {
             if let Some(c) = self.cut.take() {
                 // It helped. Without a measured limit, the way back may go on until it hurts again.
-                self.full = self.full.or(Some((c.carried.max(FLOOR), now, 0)));
+                self.full = self.full.or((c.carried > FLOOR).then_some((c.carried, now, 0)));
             }
             if self.now < self.max {
                 let step = match self.full {
@@ -156,11 +174,14 @@ impl Rate {
                     Some((_, at, n)) if now - at < Duration::from_secs(5 << n) => 0,
                     Some((f, ..)) if self.now > f * 5 / 4 => { self.full = None; self.now / 4 }
                     Some((f, ..)) => f / 12,
+                    // What went well for long before is reached again quickly.
+                    None if self.now < self.steady / 2 => self.now,
                     None => self.now / 4,
                 };
                 self.now = (self.now + step).min(self.max);
             }
         }
+        if self.clean > 0 { self.well = self.now }
         before != self.now
     }
     /// True once restarting has clearly stopped helping.
@@ -253,6 +274,32 @@ mod tests {
             let used = v[10..].iter().map(|x| x.0).sum::<f64>() / 30.0;
             assert!(used > 54.0, "{} % lost, {} ms late: {used:.1} Mbps, {v:.1?}", n.loss, n.late_ms);
         }
+    }
+
+    #[test]
+    fn an_outage_is_forgotten_quickly() {
+        let mut w = World::new(120, 80);
+        w.run(FREE, 20);
+        for _ in 0..5 {
+            w.t += Duration::from_secs(1);
+            w.r.update_at(&ClientStats { packets: 30, rtt_us: 3000, ..good() }, 5000, w.t);
+        }
+        assert!(w.r.target_bps() < 5_000_000);
+        let v = w.run(FREE, 12);
+        assert!(v[8].0 > 70.0, "{v:.1?}");
+    }
+
+    #[test]
+    fn a_client_that_is_away_costs_no_quality() {
+        let mut w = World::new(120, 80);
+        w.run(FREE, 20);
+        w.r.update(&ClientStats { packets: 30, rtt_us: 3000, ..good() }, 5000);
+        assert!(w.r.target_bps() < 80_000_000);
+        w.r.silent(true);
+        for _ in 0..5 { w.r.update(&ClientStats { packets: 30, rtt_us: 3000, ..good() }, 5000); }
+        w.r.silent(false);
+        w.r.update(&ClientStats { packets: 30, rtt_us: 3000, ..good() }, 5000);
+        assert_eq!(w.r.target_bps(), 80_000_000);
     }
 
     #[test]
