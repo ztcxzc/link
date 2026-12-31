@@ -1,0 +1,174 @@
+/* SPDX-FileCopyrightText: 2027 ztcxzc */
+/* SPDX-License-Identifier: GPL-3.0-only */
+
+@font-face { font-family: "Schibsted Grotesk"; src: url(../assets/schibsted-grotesk.woff2) format("woff2"); font-weight: 400 900; font-display: swap }
+:root {
+  --ink: #121316; --paper: #F4F5F7; --white: #FFFFFF; --blue: #2563EB; --slate: #64748B; --soft: #52607A; --pale: #A9B4C4;
+  --edge: clamp(20px, 5vw, 88px); --move: cubic-bezier(.2, 0, 0, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { background: var(--paper); color: var(--ink); font: 400 18px/1.55 "Schibsted Grotesk", system-ui, sans-serif; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased }
+body { overflow-x: clip }
+a { color: inherit; text-underline-offset: .2em }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 4px }
+.dark :focus-visible, .finish :focus-visible, .windows :focus-visible, footer :focus-visible { outline-color: #fff }
+ul, ol { list-style: none }
+svg { display: block; fill: currentColor }
+.defs { position: absolute }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.skip { position: fixed; z-index: 20; left: 16px; top: -80px; background: var(--ink); color: #fff; padding: 12px 18px }
+.skip:focus { top: 12px }
+
+h1, h2 { font-weight: 700; letter-spacing: -.035em; line-height: .98; text-wrap: balance }
+h1 { font-size: clamp(50px, min(8.2vw, 15vh), 136px) }
+h2 { font-size: clamp(38px, min(5.6vw, 10.5vh), 92px) }
+
+/* Navigation */
+.nav { position: fixed; z-index: 10; inset: 0 0 auto; height: 64px; padding: 0 var(--edge); display: flex; align-items: center; gap: 32px; color: var(--ink); transition: color .3s }
+.nav[data-theme=dark] { color: #fff }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 19px; letter-spacing: -.02em; text-decoration: none }
+.brand svg { width: 34px; height: 30px }
+.nav nav { margin-left: auto; display: flex; gap: 32px }
+.nav nav a { font-size: 16px; text-decoration: none; padding: 10px 0; position: relative }
+.nav nav a::after { content: ""; position: absolute; inset: auto 0 6px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .25s var(--move) }
+.nav nav a:hover::after { transform: scaleX(1) }
+.get { font-size: 16px; font-weight: 600; text-decoration: none; padding: 7px 18px; border: 2px solid currentColor; border-radius: 8px; transition: background .2s, color .2s }
+.get:hover { background: var(--ink); color: #fff; border-color: var(--ink) }
+.nav[data-theme=dark] .get:hover { background: #fff; color: var(--ink); border-color: #fff }
+.burger { display: none }
+
+/* Buttons */
+.buttons { display: flex; flex-wrap: wrap; gap: 14px }
+.btn { display: inline-flex; align-items: center; gap: 12px; height: 58px; padding: 0 26px; font-size: 18px; font-weight: 600; text-decoration: none; border-radius: 10px; border: 2px solid var(--ink); transition: background .2s, color .2s, transform .2s var(--move) }
+.btn svg { width: 22px; height: 22px }
+.btn.solid { background: var(--ink); color: #fff }
+.btn:hover { background: var(--blue); border-color: var(--blue); color: #fff }
+.btn:active, .gets a:active { transform: scale(.98) }
+
+/* An act: a stage that stays in place, while its steps go by and tell what it shows. --h is the way of a step in hundredths of the window. */
+.act { position: relative }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; margin-bottom: -100vh; margin-bottom: -100svh; contain: strict }
+.dark { background: var(--ink); color: #fff }
+.step { position: relative; height: calc((var(--h) + 100) * 1svh); margin-bottom: -100svh; pointer-events: none }
+.step:last-of-type { margin-bottom: 0 }
+.step .copy { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; padding: 88px var(--edge) clamp(28px, 6vh, 64px); gap: clamp(12px, 2vh, 22px) }
+.step a { pointer-events: auto }
+.step p { max-width: 34em; font-size: clamp(17px, 1.35vw, 21px); color: var(--soft) }
+.step .note { font-size: 15px; max-width: 46em }
+.dark .step p, .deep .step:not(.hero) p { color: var(--pale) }
+.deep .step:not(.hero) { color: #fff }
+.low .copy { justify-content: flex-end }
+.side .copy { justify-content: center; width: 45% }
+.side p { max-width: 21em }
+p { text-wrap: pretty }
+.head p { text-wrap: balance }
+.head .copy { align-items: center; text-align: center; padding-top: clamp(96px, 15vh, 160px) }
+.js .step:not(.hero) .copy { visibility: hidden }
+.w { display: inline-block; will-change: transform, opacity }
+
+.hero .copy { justify-content: center; gap: clamp(16px, 2.8vh, 30px); width: var(--free, 58%); padding-right: 0 }
+.hero .name { font-weight: 700; font-size: 16px; letter-spacing: .02em; color: var(--ink) }
+.hero .lead { max-width: 25em; font-size: clamp(18px, 1.5vw, 23px); color: var(--soft) }
+.down { position: absolute; left: var(--edge); top: calc(100svh - 62px); display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--soft); text-decoration: none }
+.down i { width: 2px; height: 34px; background: linear-gradient(var(--blue), var(--blue)) no-repeat 0 0 / 2px 12px, #C9D0DA; animation: down 2.2s var(--move) infinite }
+@keyframes down { 0% { background-position: 0 -14px, 0 0 } 70%, 100% { background-position: 0 36px, 0 0 } }
+
+/* Two platforms */
+.plat { height: 200svh; position: relative }
+.plat .hold { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 0 var(--edge); display: flex; align-items: center }
+.plat .copy { position: relative; z-index: 2; width: 34%; display: grid; gap: clamp(14px, 2.4vh, 24px) }
+.plat h2 { font-size: clamp(36px, min(4.6vw, 9vh), 76px) }
+.plat p { font-size: clamp(17px, 1.3vw, 20px); max-width: 24em }
+.plat li { padding: 11px 0; border-top: 1px solid; font-weight: 500; font-size: 17px }
+.os { width: 40px; height: 40px }
+.windows { background: var(--ink); color: #fff; height: 290svh; margin-bottom: -100svh }
+.windows p { color: var(--pale) } .windows li { border-color: #30353F }
+.droid { background: #DDE3EC; z-index: 1; margin-top: 0 }
+.droid p { color: #42506A } .droid li { border-color: #B5C0CF }
+figure { position: absolute }
+figure img { display: block; width: 100%; height: auto }
+.windows figure { left: 44%; top: 50%; width: min(72vw, 112vh) }
+.windows img { border-radius: 10px; outline: 1px solid #3A404B }
+figcaption { position: absolute; left: 0; top: calc(100% + 14px); font-size: 14px; color: var(--pale) }
+.tablet { left: 43%; top: 50%; width: min(56vw, 92vh) }
+.tablet img { border: 1.5vw solid var(--ink); border-radius: 3vw; background: var(--ink) }
+.phone { left: calc(43% + min(56vw, 92vh) * .67); top: 50%; width: min(17vw, 29vh) }
+.phone img { border: .8vw solid var(--ink); border-radius: 2.4vw; box-shadow: 0 0 0 .5vw #DDE3EC; background: var(--ink) }
+
+/* Together again */
+.finish { background: var(--blue); color: #fff; height: 190svh; position: relative; z-index: 2 }
+.finish .hold { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(20px, 3.6vh, 40px); padding: 84px var(--edge) 32px; text-align: center; overflow: clip }
+.big { width: min(300px, 27vh); overflow: visible }
+.big .p3 { fill: none; stroke: #fff; stroke-width: 5.2; stroke-dasharray: 1 }
+.finish h2 { font-size: clamp(36px, min(5vw, 9vh), 84px); max-width: 15em }
+.gets { display: grid; grid-template-columns: 1fr 1fr; width: min(980px, 100%); background: #fff; color: var(--ink); border-radius: 14px; overflow: hidden; text-align: left }
+.gets a { display: flex; align-items: center; gap: 20px; padding: clamp(18px, 3.2vh, 32px) 28px; text-decoration: none; transition: background .2s, color .2s }
+.gets a + a { border-left: 1px solid #D5DBE4 }
+.gets a > svg:first-child { width: 42px; height: 42px; flex: none }
+.gets b { display: block; font-size: 21px; letter-spacing: -.01em; line-height: 1.25 }
+.gets small { font-size: 15px; color: var(--soft); transition: color .2s }
+.gets .arr { width: 26px; height: 26px; margin-left: auto; flex: none; transition: transform .25s var(--move) }
+.gets a:hover { background: var(--ink); color: #fff } .gets a:hover small { color: var(--pale) } .gets a:hover .arr { transform: translateY(4px) }
+.gets a:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px }
+.help { font-size: 15px; max-width: 44em; color: #fff }
+
+footer { background: var(--ink); color: #fff; padding: 72px var(--edge) 40px; display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 40px clamp(32px, 6vw, 96px); font-size: 16px; position: relative; z-index: 2 }
+footer nav { display: grid; align-content: start; gap: 2px }
+footer b { font-weight: 600; margin-bottom: 6px }
+footer nav a { color: var(--pale); text-decoration: none; padding: 5px 0 }
+footer nav a:hover { color: #fff; text-decoration: underline }
+footer .brand { align-self: start }
+footer p { grid-column: 1 / -1; font-size: 14px; color: var(--pale); max-width: 70em; padding-top: 28px; border-top: 1px solid #30353F }
+
+/* Narrow windows get other compositions, not smaller ones. */
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .nav { height: 58px; gap: 10px }
+  .nav .get { margin-left: auto; padding: 6px 14px; font-size: 15px }
+  .burger { display: grid; gap: 7px; place-content: center; width: 48px; height: 48px; margin-right: -12px; background: none; border: 0; color: inherit; cursor: pointer }
+  .burger i { width: 22px; height: 2px; background: currentColor; transition: transform .25s var(--move) }
+  .open .burger i:nth-of-type(1) { transform: translateY(4.5px) rotate(45deg) } .open .burger i:nth-of-type(2) { transform: translateY(-4.5px) rotate(-45deg) }
+  .nav nav { position: fixed; inset: 0; background: var(--ink); color: #fff; flex-direction: column; justify-content: center; gap: 8px; padding: 0 var(--edge); visibility: hidden; opacity: 0; transition: opacity .25s, visibility .25s; z-index: -1 }
+  .nav nav a { font-size: 38px; font-weight: 700; letter-spacing: -.03em }
+  .nav.open { color: #fff } .open nav { visibility: visible; opacity: 1 }
+  .side .copy { width: auto; justify-content: flex-end } .side p { max-width: 30em }
+  .step .copy { padding-bottom: max(26px, 4vh) }
+  .step p { font-size: 17px; line-height: 1.45 } .step .note { font-size: 14px }
+  h2 { font-size: clamp(34px, 9.6vw, 72px) }
+  .hero .copy { width: auto; padding-right: var(--edge); justify-content: flex-start; padding-top: clamp(78px, 11vh, 150px); gap: clamp(12px, 1.9vh, 26px) }
+  h1 { font-size: clamp(46px, min(13.6vw, 9.4vh), 120px) }
+  .hero .name { font-size: 15px }
+  .btn { height: 52px; padding: 0 18px; font-size: 16px; gap: 10px }
+  .down { left: auto; right: var(--edge) } .down span { display: none }
+  .plat .hold { display: block; padding-top: 84px } .plat .copy { width: auto; gap: 12px } .plat h2 { font-size: clamp(36px, 10vw, 72px) }
+  .plat ul { display: flex; flex-wrap: wrap; gap: 0 20px } .plat li { border: 0; padding: 2px 0; font-size: 16px }
+  .os { width: 32px; height: 32px }
+  .windows figure { left: var(--edge); top: 58%; width: 150vw } figcaption { top: auto; bottom: calc(100% + 10px) }
+  .tablet { left: 26%; top: 56%; width: 120vw } .phone { left: var(--edge); top: 57%; width: min(42vw, 21vh) }
+  .phone img { border-width: 6px; border-radius: 22px; box-shadow: 0 0 0 5px #DDE3EC } .tablet img { border-width: 11px; border-radius: 24px }
+  .gets { grid-template-columns: 1fr } .gets a { padding: 16px 20px } .gets a + a { border-left: 0; border-top: 1px solid #D5DBE4 }
+  .gets b { font-size: 19px } .finish .hold { gap: 20px } .big { width: min(180px, 19vh) }
+  footer { grid-template-columns: 1fr 1fr } footer .brand { grid-column: 1 / -1 }
+}
+@media (min-width: 600px) and (max-aspect-ratio: 1/1) { .windows figure { top: 42%; width: 125vw } .tablet { top: 40%; width: 96vw } .phone { top: 48% } }
+/* On its side, a phone has no height to give away. */
+@media (max-height: 740px) and (min-aspect-ratio: 1/1) { .down { display: none } .hero .copy { padding: 72px 0 20px var(--edge); gap: 14px } h1 { font-size: 13.5vh } .btn { height: 50px } }
+@media (max-width: 400px) { h2, .finish h2 { font-size: 32px } .gets a { padding: 14px 16px; gap: 14px } .gets a > svg:first-child { width: 32px; height: 32px } .gets b { font-size: 17px } .finish .hold { gap: 16px; padding-top: 72px } .big { width: 15vh } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  html { font-size: 15px } .nav { height: 48px } .step .copy { padding-top: 52px; padding-bottom: 14px } .step p { font-size: 14px; line-height: 1.4 } .step .note { display: none }
+  .btn { height: 44px; padding: 0 16px; font-size: 14px } .hero .copy { padding-top: 48px; gap: 12px } .hero .name { display: none } .hero .lead { font-size: 15px } h1 { font-size: 15vh } .buttons { gap: 8px } .btn { padding: 0 12px; gap: 7px; font-size: 13px } .btn svg { width: 16px; height: 16px } .os { display: none } .plat .copy { gap: 8px; padding-top: 40px } .plat h2 { font-size: 30px } .plat p { font-size: 14px; line-height: 1.4 } .plat li { font-size: 13px } .finish .hold { padding-top: 56px; gap: 12px } .big { width: 84px } .gets a { padding: 12px 18px } .plat li { padding: 5px 0 }
+}
+
+/* Without scripts: everything one after the other, the opening picture stands for the rest. */
+html:not(.js) .stage { display: none }
+html:not(.js) .step, html:not(.js) .plat, html:not(.js) .finish { height: auto; margin: 0; pointer-events: auto }
+html:not(.js) .step .copy { position: static; height: auto; width: auto; padding-block: 96px }
+html:not(.js) .plat .hold { position: static; height: auto; display: block; padding-block: 72px } html:not(.js) figure { position: static; width: auto; margin-top: 32px }
+html:not(.js) .down { display: none } html:not(.js) .phone { width: min(300px, 80vw) } html:not(.js) .tablet { max-width: 900px }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+  .down { display: none }
+  .step { height: calc((60 + 100) * 1svh) }
+  .plat, .finish { height: auto } .windows { margin-bottom: 0 } .plat .hold { position: relative; min-height: 100svh }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }

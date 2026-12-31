@@ -1,0 +1,30 @@
+/* SPDX-FileCopyrightText: 2027 ztcxzc */
+/* SPDX-License-Identifier: GPL-3.0-only */
+
+.night { position: absolute; inset: 0; background: var(--ink); opacity: 0 }
+.ping { position: absolute; left: -500px; top: -500px; width: 1000px; height: 1000px; border-radius: 50%; border: 3px solid var(--blue); opacity: 0; will-change: transform }
+
+/* Pictures per second */
+canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.count { position: absolute; inset: 10vh 0 auto; display: flex; flex-direction: column-reverse; gap: 4vh; text-align: center; will-change: transform } .count b { display: block; font-size: min(46vh, 34vw); line-height: .8; font-weight: 800; letter-spacing: -.07em; font-variant-numeric: tabular-nums; color: #23262D } .count span { color: var(--pale); font-size: clamp(15px, 1.4vw, 20px) }
+.pipe { position: absolute; left: var(--edge); right: var(--edge); top: var(--top, 15vh); height: 320px; opacity: 0 }
+.rail { position: absolute; left: 0; right: 0; top: 129px; height: 2px; background: #3A404B } .rail.on { background: var(--blue); height: 4px; top: 128px; transform-origin: 0 0 }
+.pipe li { position: absolute; top: calc(130px + 118px * var(--size, 1)); transform: translateX(-50%); font-weight: 600; font-size: clamp(15px, 2vw, 30px); letter-spacing: -.02em }
+.tile { position: absolute; left: -145px; top: 27px; width: 290px; height: 206px; border-radius: 10px; will-change: transform } .bits i { position: absolute; left: -13px; top: 117px; width: 26px; height: 26px; background: #fff; opacity: 0; will-change: transform }
+
+/* Files and text */
+[data-scene=share] .stage { background: #DDE3EC }
+.slab { position: absolute; left: 0; top: 0; width: 900px; height: 600px; background: #1A1C21; border-radius: 40px; padding: 24px; transform-origin: 0 0; will-change: transform }
+.face { height: 552px; border-radius: 20px; background: #fff; padding: 24px 40px; font-size: 26px; overflow: hidden } .face header { font-weight: 700; font-size: 40px; letter-spacing: -.03em; margin-bottom: 14px }
+.right { border-radius: 52px } .right .face { background: #0E0F11; color: #F4F5F6; border-radius: 30px }
+.face li { display: flex; align-items: center; gap: 24px; height: 102px; border-bottom: 2px solid #E3E7ED } .right li { border-color: #24272C } .face li svg, .thumb { width: 112px; height: 80px; border-radius: 6px; flex: none } .thumb.x { background: #8C9BB0 } .thumb.y { background: #E3E7ED }
+.face small { display: block; font-size: 21px; color: #64748B } .right small { color: #A3A8B0 }
+.field, .message { margin-top: 18px } .field span { display: block; border: 2px solid #64748B; border-radius: 10px; height: 60px; line-height: 56px; padding: 0 18px } .message p { background: #1A1C20; border-radius: 18px; padding: 20px 26px; font-size: 32px; margin-top: 10px } mark { color: inherit; background: linear-gradient(#2563EB, #2563EB) no-repeat 0 0 / 0 100%; padding: 4px 2px }
+.fly { position: absolute; left: 0; top: 0; will-change: transform; opacity: 0 } .fly.file { width: 200px; margin: -72px 0 0 -100px } .fly.file svg { width: 200px; height: 144px; border-radius: 10px; outline: 5px solid #fff } .fly.file i { display: block; height: 8px; margin-top: 12px; background: var(--blue); transform-origin: 0 0 }
+.fly.text { width: 260px; margin: -28px 0 0 -130px; height: 56px; line-height: 56px; text-align: center; font-weight: 600; font-size: 22px; background: var(--blue); color: #fff; border-radius: 10px }
+
+/* At home */
+.ring { position: absolute; left: 0; top: 0; width: 1000px; height: 1000px; margin: -500px; overflow: visible; will-change: transform } .ring circle { fill: #191B20; stroke: #64748B; stroke-width: 5; stroke-dasharray: 1; transform: rotate(-90deg) }
+.mark { position: absolute; left: 0; top: 0; width: 220px; height: 193px; margin: -96px -110px; will-change: transform } 
+.word { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 700; font-size: clamp(23px, 3.6vw, 60px); letter-spacing: -.03em; color: var(--pale); will-change: transform } .word::after { content: ""; position: absolute; left: -4%; top: 54%; width: 108%; height: 4px; background: var(--blue); transform: scaleX(var(--cut, 0)); transform-origin: 0 0 }
+.cipher { position: absolute; inset: 30vh var(--edge) auto; opacity: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px } .cipher small:last-child { text-align: right } .cipher p { grid-row: 1; grid-column: 1 / -1; text-align: center; font-weight: 700; font-size: clamp(25px, 6.6vw, 118px); letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; display: flex; justify-content: center } .cipher p i { font-style: normal; width: .62em; text-align: center } .cipher p i.x { color: var(--blue) } .cipher small { font-size: 17px; color: var(--pale) }

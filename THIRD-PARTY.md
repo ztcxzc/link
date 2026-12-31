@@ -15,7 +15,7 @@ All licenses below may be combined with GPL-3.0-only. What needs attention is un
 | [Lucide](https://github.com/lucide-icons/lucide) and [Feather](https://github.com/feathericons/feather) icons | not recorded | Lucide Icons and Contributors; Cole Bemis | [ISC and MIT](documentation/licenses/Lucide-and-Feather.txt) | Icons in the Android app (`Ui.kt`), partly changed |
 | [Barlow](https://github.com/jpt/barlow) | 1.408 | The Barlow Project Authors | [OFL-1.1](documentation/design/OFL-Barlow.txt) | Font in the PC app |
 | [IBM Plex Mono](https://github.com/IBM/plex) | 2.3 | IBM Corp., reserved font name "Plex" | [OFL-1.1](documentation/design/OFL-IBMPlexMono.txt) | Font in the PC app |
-| [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) | 1.100 | The Schibsted-Grotesk Project Authors | [OFL-1.1](documentation/design/OFL-SchibstedGrotesk.txt) | Font in the Android app |
+| [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) | 1.100 | The Schibsted-Grotesk Project Authors | [OFL-1.1](documentation/design/OFL-SchibstedGrotesk.txt) | Font in the Android app and on the website |
 
 ## Rust libraries
 

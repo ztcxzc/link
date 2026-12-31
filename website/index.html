@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2027 ztcxzc -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LAN Remote: your Windows PC on your Android tablet or phone</title>
+<meta name="description" content="See and control your Windows PC from an Android tablet or phone, directly over your own network. No account, no cloud. Free and open source.">
+<link rel="canonical" href="https://ztcxzc.github.io/link/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LAN Remote. Your PC. Within reach.">
+<meta property="og:description" content="See and control your Windows PC from your Android device, directly over your own network.">
+<meta property="og:url" content="https://ztcxzc.github.io/link/">
+<meta property="og:image" content="https://ztcxzc.github.io/link/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A PC screen and an Android tablet showing the same desktop, joined by a blue line">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F4F5F7">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/devices.css">
+<link rel="stylesheet" href="css/scenes.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="js/main.js" onerror="document.documentElement.classList.remove('js')"></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LAN Remote","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11, Android 9 or newer","description":"See and control a Windows PC from an Android tablet or phone, directly over the local network.","url":"https://ztcxzc.github.io/link/","downloadUrl":"https://github.com/ztcxzc/link/releases/latest","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#download">Skip to the downloads</a>
+
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="logo" viewBox="9.1 11.4 107.4 94">
+    <path class="logo-pc" d="M99.2 33.3V21.9A10.5 10.5 0 0 0 88.7 11.4H19.6A10.5 10.5 0 0 0 9.1 21.9V70.5A10.5 10.5 0 0 0 19.6 81H43.6C43.2 85.5 42.2 90.6 38.2 90.6H36.9A2.9 2.9 0 0 0 36.9 96.4H67V70.6H19.1A2.5 2.5 0 0 1 16.6 68.1V21.3A2.5 2.5 0 0 1 19.1 18.8H89.1A2.5 2.5 0 0 1 91.6 21.3V33.3Z"/>
+    <path class="logo-phone" d="M72.2 50.2V46.7A8.5 8.5 0 0 1 80.7 38.2H108A8.5 8.5 0 0 1 116.5 46.7V96.9A8.5 8.5 0 0 1 108 105.4H80.7A8.5 8.5 0 0 1 72.2 96.9V67.7L78.7 71.5V92.1A2.3 2.3 0 0 0 81 94.4H107.7A2.3 2.3 0 0 0 110 92.1V47.3A2.3 2.3 0 0 0 107.7 45H81A2.3 2.3 0 0 0 78.7 47.3V53.8Z"/>
+    <g class="logo-link"><path d="M54.1 47.7L94.2 71.7" fill="none" stroke="currentColor" stroke-width="5.2"/><circle cx="54.1" cy="47.7" r="8"/><circle cx="94.2" cy="71.7" r="8"/></g>
+  </symbol>
+  <symbol id="windows" viewBox="0 0 24 24"><path d="M2 2h9.4v9.4H2zM12.6 2H22v9.4h-9.4zM2 12.6h9.4V22H2zM12.6 12.6H22V22h-9.4z"/></symbol>
+  <symbol id="android" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.23A11.4 11.4 0 0 0 12 8.09c-1.76 0-3.42.38-4.92 1.06L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 .8 18.1h22.4a10.8 10.8 0 0 0-5.6-8.62zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v15M5.5 12.5L12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="photo" viewBox="0 0 700 500" preserveAspectRatio="xMidYMid slice">
+    <path fill="#C7D3E3" d="M0 0h700v500H0z"/><circle cx="500" cy="190" r="86" fill="#F7F8FA"/>
+    <path fill="#8C9BB0" d="M0 262l120-96 96 66 88-112 150 142 90-60 156 60v60H0z"/><path fill="#2563EB" d="M0 300h700v200H0z"/>
+    <path fill="#1D4FC0" d="M0 402h700v98H0z"/><path fill="#F7F8FA" d="M430 336h140v10H430zM456 368h88v8h-88z"/>
+    <path fill="#121316" d="M120 372h220l-34 52H156z"/><path fill="#F7F8FA" d="M222 180v178h-96z"/><path fill="#121316" d="M222 168h8v204h-8z"/><path fill="#DCE3EC" d="M238 214v144h84z"/>
+  </symbol>
+  <symbol id="cursor" viewBox="0 0 24 30"><path d="M2 1.5v22l5.6-5 3.9 9.2 4.4-1.9-3.9-9h7.6z" fill="#121316" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- The PC's desktop. Both devices get a copy and are always given the same state: that is the point of the program. -->
+<template id="desk">
+  <div class="desk"><div class="zoom">
+    <svg class="wall" viewBox="0 0 1600 1000" aria-hidden="true"><path fill="#D7DEE8" d="M0 0h1600v1000H0z"/><circle cx="1130" cy="470" r="300" fill="#2563EB"/><path fill="#64748B" d="M0 700L420 380l300 260 260-170 620 330v200H0z"/><path fill="#252C3A" d="M0 860l520-250 420 230 300-120 360 170v110H0z"/><path fill="#121316" d="M0 1000V930l700-70 900 90v50z"/></svg>
+    <div class="win photo"><div class="top"><b>harbour.jpg</b><i></i></div><svg><use href="#photo"/></svg></div>
+    <div class="win notes"><div class="top"><b>Notes</b><i></i></div><div class="page"><div class="doc">
+      <h4>Saturday</h4><p>Train at 9:40, platform 4</p><p>Bring the camera</p><p>Coffee at the station</p><p>Walk along the harbour</p><p>Lunch by the water</p><p>Boat at three</p><p class="typed"><span></span><em></em></p>
+    </div></div></div>
+    <div class="dock"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"><s></s></i><i class="e"></i></div>
+    <svg class="ptr"><use href="#cursor"/></svg>
+  </div></div>
+</template>
+
+<header class="nav" data-theme="light">
+  <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg><span>LAN Remote</span></a>
+  <nav id="menu" aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="https://github.com/ztcxzc/link">GitHub</a>
+  </nav>
+  <a class="get" href="#download">Download</a>
+  <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="sr">Menu</span><i></i><i></i></button>
+</header>
+
+<main id="top">
+
+<!-- One desktop, two screens: from the opening to the keyboard, on one stage. -->
+<div class="act" data-scene="devices">
+  <div class="stage" aria-hidden="true">
+    <div class="night"></div>
+    <div class="ping"></div><div class="ping"></div>
+    <div class="dev pc"><div class="stand"></div><div class="case"><div class="screen"><div class="setup">
+      <p>Type this code on your Android</p><strong>482 917</strong><small>Open LAN Remote and tap Studio PC.</small>
+    </div></div></div></div>
+    <div class="dev pad"><div class="case"><div class="screen">
+      <div class="app found"><div><small><i></i>New PC on your network</small><b>Studio PC</b><p>Pair it once. After that it opens by itself.</p><span>Pair</span></div><div class="blank"></div></div>
+      <div class="app code"><div><b>Say hello to Studio PC</b><p>Type the six digits you see on your PC.</p><ol><li></li><li></li><li></li><li></li><li></li><li></li></ol></div><div class="keys"><u>1</u><u>2</u><u>3</u><u>4</u><u>5</u><u>6</u><u>7</u><u>8</u><u>9</u><u class="zero">0</u></div></div>
+      <div class="hands"><div class="chip">Trackpad</div><div class="board"></div><i class="finger"></i><i class="finger"></i></div>
+    </div></div></div>
+    <svg class="wire"><path class="faint"/><path class="edge"/><path class="full"/><circle r="10"/><circle r="10"/></svg>
+  </div>
+
+  <section class="step hero" style="--h:130">
+    <div class="copy">
+      <p class="name">LAN REMOTE</p>
+      <h1>Your PC.<br>Within reach.</h1>
+      <p class="lead">Turn your Android device into a powerful remote control for your Windows PC. Directly over your local network.</p>
+      <div class="buttons">
+        <a class="btn solid" href="https://github.com/ztcxzc/link/releases/latest/download/LAN-Remote-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
+        <a class="btn" href="https://github.com/ztcxzc/link/releases/latest/download/LAN-Remote.apk"><svg aria-hidden="true"><use href="#android"/></svg>Download for Android</a>
+      </div>
+    </div>
+    <a class="down" href="#how"><span>Scroll</span><i></i></a>
+  </section>
+
+  <section class="step low" style="--h:150" id="how" data-rest=".8">
+    <div class="copy"><h2>One desktop. Two&nbsp;screens.</h2><p>A small app waits on your PC. Another on your Android looks for it, on your own network and nowhere else.</p></div>
+  </section>
+  <section class="step low" style="--h:190" data-rest=".62">
+    <div class="copy"><h2>Six digits. Once.</h2><p>Type the code your PC shows. From then on, opening the app opens your desktop.</p></div>
+  </section>
+
+  <section class="step side" style="--h:170" id="features" data-rest=".8">
+    <div class="copy"><h2>Touch it.</h2><p>Your finger lands on the tablet. The click lands on the PC, right there.</p></div>
+  </section>
+  <section class="step side" style="--h:170" data-rest=".84">
+    <div class="copy"><h2>Or steer it.</h2><p>Switch to trackpad and glide the pointer from wherever your hand is. A mouse connected to your Android works too.</p></div>
+  </section>
+  <section class="step side" style="--h:200" data-rest=".8">
+    <div class="copy"><h2>Two fingers do&nbsp;more.</h2><p>Drag to scroll. Tap for a right click. Pinch, and only your view gets closer.</p></div>
+  </section>
+  <section class="step side" style="--h:180" data-rest=".86">
+    <div class="copy"><h2>Type as if you sat there.</h2><p>Android's own keyboard, with Esc, Ctrl, Alt, Win and the function keys added. Or connect a real one.</p></div>
+  </section>
+</div>
+
+<!-- Pictures per second, and the way of one picture. -->
+<div class="act dark" data-scene="speed">
+  <div class="stage" aria-hidden="true">
+    <div class="count"><b>30</b><span>pictures in one second of movement</span></div>
+    <canvas></canvas>
+    <div class="pipe"><i class="rail"></i><i class="rail on"></i><ol><li>Record</li><li>Encode</li><li>Send</li><li>Decode</li><li>Show</li></ol><svg class="tile"><use href="#photo"/></svg><div class="bits"></div></div>
+  </div>
+  <section class="step low" style="--h:190" data-rest=".8">
+    <div class="copy"><h2>Movement, not&nbsp;slides.</h2><p>Up to 120 pictures a second, where your PC and your Android's screen can keep up. 60 otherwise.</p></div>
+  </section>
+  <section class="step low" style="--h:190" data-rest=".5">
+    <div class="copy"><h2>Built on video hardware.</h2><p>The PC's graphics chip encodes each picture, Android's decoder opens it. In between there is only your network.</p>
+    <p class="note">Measured on one pair of devices, an ASUS ROG Ally by cable and an HONOR Pad 9 on 5 GHz Wi-Fi: 39 to 43 ms from screen to screen. <a href="https://github.com/ztcxzc/link/blob/main/documentation/06-test-results.md">How we measured</a></p></div>
+  </section>
+</div>
+
+<!-- Files and copied text. -->
+<div class="act" data-scene="share">
+  <div class="stage" aria-hidden="true">
+    <div class="slab left"><div class="face"><header>Pictures</header><ul><li class="slot"><svg><use href="#photo"/></svg><span>harbour.jpg<small>4.8 MB</small></span></li><li><i class="thumb x"></i><span>station.jpg<small>3.1 MB</small></span></li><li><i class="thumb y"></i><span>route.pdf<small>0.6 MB</small></span></li></ul><div class="field"><small>Search</small><span class="paste">Platform 4, 9:40</span></div></div></div>
+    <div class="slab right"><div class="face"><header>Files</header><ul><li class="slot"><svg><use href="#photo"/></svg><span>harbour.jpg<small class="state">Receiving</small></span></li></ul><div class="message"><small>Message</small><p>Meet you at <mark>Platform 4, 9:40</mark></p></div></div></div>
+    <svg class="wire"><path class="faint"/><path class="full"/></svg>
+    <div class="fly file"><svg><use href="#photo"/></svg><i></i></div>
+    <div class="fly text">Platform 4, 9:40</div>
+  </div>
+  <section class="step head" style="--h:190" data-rest=".55">
+    <div class="copy"><h2>Send it across the&nbsp;room.</h2><p>Files and whole folders, in both directions. Pause, resume, and every file is checked when it arrives.</p></div>
+  </section>
+  <section class="step head" style="--h:170" data-rest=".92">
+    <div class="copy"><h2>Copy here. Paste&nbsp;there.</h2><p>Text you copy on one device is ready on the other. You can switch that off.</p></div>
+  </section>
+</div>
+
+<!-- What stays inside, and how it is locked. -->
+<div class="act dark" data-scene="home" id="privacy">
+  <div class="stage" aria-hidden="true">
+    <svg class="ring" viewBox="-500 -500 1000 1000"><circle r="490" pathLength="1"/></svg>
+    <span class="word" data-at="-150">Account</span><span class="word" data-at="-32">Cloud</span><span class="word" data-at="22">Relay server</span><span class="word" data-at="158">Statistics</span>
+    <svg class="mark"><use href="#logo"/></svg>
+    <div class="cipher"><small>Your PC</small><p></p><small>Your Android</small></div>
+  </div>
+  <section class="step low" style="--h:180" data-rest=".85">
+    <div class="copy"><h2>It never leaves&nbsp;home.</h2><p>No account. No cloud. No server in between. Your screen, your keys and your files go straight from one device to the other.</p></div>
+  </section>
+  <section class="step low" style="--h:190" data-rest=".5">
+    <div class="copy"><h2>Locked on the&nbsp;way.</h2><p>Everything between your devices is encrypted, with keys only they have.</p>
+    <p class="note">Noise XX with X25519 and ChaCha20-Poly1305 for the connection, AES-128-GCM for picture and input. The internet is asked for one thing, a newer version, and you can switch that off. <a href="https://github.com/ztcxzc/link/blob/main/documentation/about.md#security-and-privacy">All details</a></p></div>
+  </section>
+</div>
+
+<!-- The two apps, as they really look. -->
+<div class="plats" data-scene="plats">
+  <section class="plat windows" aria-labelledby="t-win"><div class="hold">
+    <div class="copy"><svg class="os" aria-hidden="true"><use href="#windows"/></svg><h2 id="t-win">On the PC, it waits.</h2><p>The Windows app stays out of the way until you connect. While it waits, it needs about 3&nbsp;MB of memory.</p>
+      <ul><li>Windows 10 or 11</li><li>64-bit</li><li>Lets your Android in, and shows who is connected</li></ul></div>
+    <figure><img src="assets/windows-app.webp" srcset="assets/windows-app-small.webp 1000w, assets/windows-app.webp 2000w" sizes="(max-width: 800px) 150vw, 75vw" width="2000" height="1250" loading="lazy" decoding="async" alt="The Windows app during a session: resolution, pictures per second, round trip and the time each step takes"><figcaption>The Windows app, with sample data</figcaption></figure>
+  </div></section>
+  <section class="plat droid" aria-labelledby="t-and"><div class="hold">
+    <div class="copy"><svg class="os" aria-hidden="true"><use href="#android"/></svg><h2 id="t-and">On Android, it&nbsp;opens.</h2><p>Open the app and your desktop is there. On a tablet it fills the screen, on a phone it fits your pocket.</p>
+      <ul><li>Android 9 or newer</li><li>Tablets and phones</li><li>Sees and controls your PC</li></ul></div>
+    <figure class="tablet"><img src="assets/android-tablet.webp" srcset="assets/android-tablet-small.webp 900w, assets/android-tablet.webp 1800w" sizes="(max-width: 800px) 120vw, 60vw" width="1800" height="1125" loading="lazy" decoding="async" alt="The Android app on a tablet: choosing what your fingers do"></figure>
+    <figure class="phone"><img src="assets/android-phone.webp" width="720" height="1560" loading="lazy" decoding="async" alt="The Android app's settings on a phone"></figure>
+  </div></section>
+</div>
+
+<!-- Together again. -->
+<section class="finish" data-scene="finish" id="download" aria-labelledby="t-get"><div class="hold">
+  <svg class="big" viewBox="9.1 11.4 107.4 94" aria-hidden="true">
+    <path class="p1" d="M99.2 33.3V21.9A10.5 10.5 0 0 0 88.7 11.4H19.6A10.5 10.5 0 0 0 9.1 21.9V70.5A10.5 10.5 0 0 0 19.6 81H43.6C43.2 85.5 42.2 90.6 38.2 90.6H36.9A2.9 2.9 0 0 0 36.9 96.4H67V70.6H19.1A2.5 2.5 0 0 1 16.6 68.1V21.3A2.5 2.5 0 0 1 19.1 18.8H89.1A2.5 2.5 0 0 1 91.6 21.3V33.3Z"/>
+    <path class="p2" d="M72.2 50.2V46.7A8.5 8.5 0 0 1 80.7 38.2H108A8.5 8.5 0 0 1 116.5 46.7V96.9A8.5 8.5 0 0 1 108 105.4H80.7A8.5 8.5 0 0 1 72.2 96.9V67.7L78.7 71.5V92.1A2.3 2.3 0 0 0 81 94.4H107.7A2.3 2.3 0 0 0 110 92.1V47.3A2.3 2.3 0 0 0 107.7 45H81A2.3 2.3 0 0 0 78.7 47.3V53.8Z"/>
+    <path class="p3" d="M54.1 47.7L94.2 71.7" pathLength="1"/><circle class="d1" cx="54.1" cy="47.7" r="8"/><circle class="d2" cx="94.2" cy="71.7" r="8"/>
+  </svg>
+  <h2 id="t-get">Everything connected. Nothing&nbsp;complicated.</h2>
+  <div class="gets">
+    <a href="https://github.com/ztcxzc/link/releases/latest/download/LAN-Remote-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg><span><b>Download for Windows</b><small>Windows 10 or 11, 64-bit</small></span><svg class="arr" aria-hidden="true"><use href="#arrow"/></svg></a>
+    <a href="https://github.com/ztcxzc/link/releases/latest/download/LAN-Remote.apk"><svg aria-hidden="true"><use href="#android"/></svg><span><b>Download for Android</b><small>Android 9 or newer</small></span><svg class="arr" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </div>
+  <p class="help">Start with the PC. It then shows a code that brings the app to your Android. Windows and Android warn about apps from outside their stores; <a href="https://github.com/ztcxzc/link#get-started">here is what to choose</a>.</p>
+</div></section>
+
+</main>
+
+<footer>
+  <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>LAN Remote</span></div>
+  <nav aria-label="Downloads"><b>Get it</b><a href="https://github.com/ztcxzc/link/releases/latest/download/LAN-Remote-Setup.exe">Windows</a><a href="https://github.com/ztcxzc/link/releases/latest/download/LAN-Remote.apk">Android</a><a href="https://github.com/ztcxzc/link/releases">All versions</a></nav>
+  <nav aria-label="Project"><b>Project</b><a href="https://github.com/ztcxzc/link">GitHub</a><a href="https://github.com/ztcxzc/link/tree/main">Source code</a><a href="https://github.com/ztcxzc/link/blob/main/CONTRIBUTING.md">Contributing</a></nav>
+  <nav aria-label="Legal"><b>Fine print</b><a href="https://github.com/ztcxzc/link/blob/main/LICENSE">License</a><a href="https://github.com/ztcxzc/link/blob/main/THIRD-PARTY.md">Work of others</a><a href="https://github.com/ztcxzc/link/blob/main/BRANDING.md">Name and icon</a></nav>
+  <p>LAN Remote is free software under the GNU General Public License, version 3. This page loads nothing from other sites and counts nobody. Windows is a trademark of Microsoft, Android of Google. The Android robot is modified from work created and shared by Google and used according to terms described in the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons 3.0 Attribution License</a>.</p>
+</footer>
+</body>
+</html>
