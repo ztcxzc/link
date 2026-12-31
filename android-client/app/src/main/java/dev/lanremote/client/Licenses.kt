@@ -29,6 +29,10 @@ class License(val name: String, val license: String, val by: String, val source:
     }
 }
 
+/** Joins the lines of a paragraph that was broken for a fixed width, so that it fits any screen. No word changes. */
+private val broken = Regex("(?<=[^\n]{50})[ \t]*\r?\n[ \t]*+(?!Copyright|[-*(•]|\\d+\\.|http)")
+private fun flowing(text: String) = text.replace(broken, " ")
+
 /** This app's license, and the work of others in it with theirs. */
 @Composable
 fun Licenses(back: () -> Unit) {
@@ -38,11 +42,10 @@ fun Licenses(back: () -> Unit) {
     val place = rememberLazyListState()
     val leave = { if (open != null) open = null else back() }
     BackHandler(onBack = leave)
-    Column(Modifier.fillMaxSize().padding(horizontal = Look.margin).padding(top = 8.dp)) {
-        Row(Modifier.padding(bottom = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            if (Look.wide) RoundBtn(Icons.back, "Back", onClick = leave) else Arrow(leave)
-            Txt(open?.name ?: "Open source licenses", T.title, modifier = Modifier.weight(1f), lines = 1)
-        }
+    val title = open?.name ?: "Open source licenses"
+    Column(Modifier.fillMaxSize().padding(horizontal = Look.margin)) {
+        if (Look.wide) Row(Modifier.padding(top = 8.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { RoundBtn(Icons.back, "Back", onClick = leave); Txt(title, T.title, modifier = Modifier.weight(1f), lines = 1) }
+        else Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.Bottom) { Arrow(leave); Box(Modifier.height(48.dp).offset(x = (-4).dp), Alignment.CenterStart) { Txt(title, T.title, lines = 1) } }
         val end = PaddingValues(bottom = Look.margin)
         val l = open
         if (l == null) LazyColumn(Modifier.fillMaxSize(), place, end) {
@@ -55,7 +58,7 @@ fun Licenses(back: () -> Unit) {
             }
         } else {
             // Long texts are drawn in pieces, only as far as they can be seen.
-            val pieces = remember(l) { l.text.split(Regex("\r?\n[ \t]*\r?\n")) }
+            val pieces = remember(l) { l.text.split(Regex("\r?\n[ \t]*\r?\n")).map(::flowing) }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = end) {
                 item { Column(Modifier.padding(bottom = 16.dp)) { Fact("License", l.license); Fact("By", l.by); Fact("Source", l.source) } }
                 items(pieces) { Txt(it, T.small, modifier = Modifier.widthIn(max = 840.dp).padding(bottom = 12.dp)) }
