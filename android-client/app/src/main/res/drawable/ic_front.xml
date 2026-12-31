@@ -1,5 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M32,37h44v28h-44z" android:strokeColor="#F4F5F6" android:strokeWidth="3.5" android:strokeLineJoin="round" />
-    <path android:pathData="M44,74h20M54,65v9" android:strokeColor="#F4F5F6" android:strokeWidth="3.5" android:strokeLineCap="round" />
-    <path android:pathData="M49,44l12,7.5l-5.5,1.2l-2.6,5z" android:fillColor="#5EB1FF" />
+<!-- Written by tools/make_icons.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.4655" android:scaleY="0.4655" android:translateX="24.764" android:translateY="26.812">
+        <path android:pathData="M99.2 33.3V21.9A10.5 10.5 0 0 0 88.7 11.4H19.6A10.5 10.5 0 0 0 9.1 21.9V70.5A10.5 10.5 0 0 0 19.6 81H43.6C43.2 85.5 42.2 90.6 38.2 90.6H36.9A2.9 2.9 0 0 0 36.9 96.4H67V70.6H19.1A2.5 2.5 0 0 1 16.6 68.1V21.3A2.5 2.5 0 0 1 19.1 18.8H89.1A2.5 2.5 0 0 1 91.6 21.3V33.3Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="11.4" android:endX="0" android:endY="105.4" android:startColor="#FFFFFF" android:endColor="#CDD3DC" /></aapt:attr></path>
+        <path android:pathData="M72.2 50.2V46.7A8.5 8.5 0 0 1 80.7 38.2H108A8.5 8.5 0 0 1 116.5 46.7V96.9A8.5 8.5 0 0 1 108 105.4H80.7A8.5 8.5 0 0 1 72.2 96.9V67.7L78.7 71.5V92.1A2.3 2.3 0 0 0 81 94.4H107.7A2.3 2.3 0 0 0 110 92.1V47.3A2.3 2.3 0 0 0 107.7 45H81A2.3 2.3 0 0 0 78.7 47.3V53.8Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="11.4" android:endX="0" android:endY="105.4" android:startColor="#FFFFFF" android:endColor="#CDD3DC" /></aapt:attr></path>
+        <path android:pathData="M59.26 53.82A8.0 8.0 0 1 1 61.93 49.35L89.04 65.58A8.0 8.0 0 1 1 86.37 70.05Z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="11.4" android:endX="0" android:endY="105.4" android:startColor="#FFFFFF" android:endColor="#CDD3DC" /></aapt:attr></path>
+    </group>
 </vector>

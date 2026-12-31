@@ -6,7 +6,7 @@ they install. The two are separate, and nothing here takes away a right that the
 **The original project** is LAN Remote, at [github.com/ztcxzc/link](https://github.com/ztcxzc/link), started and maintained by
 [ztcxzc](https://github.com/ztcxzc). Official releases are only those on that page. They carry the project's signature.
 
-**Status:** neither the name "LAN Remote" nor the icon, a screen with a pointer, is a registered trademark as far as this project is
+**Status:** neither the name "LAN Remote" nor the icon, a screen and a phone joined by a line with two dots, is a registered trademark as far as this project is
 concerned. The icon's files are part of the code and under the GPL, but the GPL gives no permission to use the name or icon
 in a way that suggests a connection to this project.
 

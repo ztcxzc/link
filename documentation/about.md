@@ -154,7 +154,7 @@ The licenses of LAN Remote and of everything in it can be read under Settings, O
 
 Both apps are dark, flat and calm. The PC app is a precise tool with thin lines and small type. The Android app has
 large type, few words and big targets, because it is used with fingers and from further away. Neither has
-gradients, glass effects or decoration. One blue marks what can be done next or is active, and nothing else.
+gradients, glass effects or decoration; only the icon's tile is shaded a little. One blue marks what can be done next or is active, and nothing else.
 
 ![The PC app's dashboard, with sample data](pictures/pc-dashboard.png)
 
@@ -208,7 +208,8 @@ gradients, glass effects or decoration. One blue marks what can be done next or 
 - Android: corners of 12 dp, panels 16 dp, round buttons. Touch targets are at least 48 dp. Side margins are 48 dp on tablets
   and 20 dp on phones.
 - Movements are short (about 0.2 s), start fast and end softly: `cubic-bezier(0.2, 0, 0, 1)`.
-- The icon is a screen with a pointer. In the PC's notification area it changes during a session.
+- The icon is a screen and a phone, joined by a line with two dots. In the PC's notification area it gets a green dot during a session.
+  `tools/make_icons.py` draws it for every platform; [brand](brand) has it as files.
 
 The interfaces were first designed in Google Stitch and then built after measured specifications:
 [PC](design/spec-windows.md), [Android](design/spec-android.md), [setup and phones](design/spec-setup-and-phone.md).

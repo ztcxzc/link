@@ -1,3 +1,5 @@
+<img src="documentation/brand/icon-512.png" width="96" alt="">
+
 # LAN Remote
 
 Your Windows PC on your Android tablet or phone, over your own Wi-Fi. You see the PC's screen and control
