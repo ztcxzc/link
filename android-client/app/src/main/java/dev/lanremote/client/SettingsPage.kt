@@ -20,7 +20,9 @@ enum class Section { General, Picture, Touch, Safety, About }
 fun SettingsPage(activity: MainActivity) {
     // On a phone there is first the list, then one section.
     var open by remember { mutableStateOf<Section?>(null) }
-    @Composable fun content(s: Section) = when (s) { Section.General -> General(); Section.Picture -> Picture(activity); Section.Touch -> Touching(); Section.Safety -> Safety(activity); Section.About -> About(activity) }
+    var licenses by remember { mutableStateOf(false) }
+    if (licenses) return Licenses { licenses = false }
+    @Composable fun content(s: Section) = when (s) { Section.General -> General(); Section.Picture -> Picture(activity); Section.Touch -> Touching(); Section.Safety -> Safety(activity); Section.About -> About(activity) { licenses = true } }
     if (!Look.wide) {
         val s = open
         BackHandler(s != null) { open = null }
@@ -159,7 +161,7 @@ private fun Safety(activity: MainActivity) {
 }
 
 @Composable
-private fun About(activity: MainActivity) {
+private fun About(activity: MainActivity, licenses: () -> Unit) {
     Txt("LAN Remote ${BuildConfig.VERSION_NAME}", T.panel, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
     Txt("Your picture, your keys and your files travel straight from one device to the other, encrypted. The internet is only used to look for a newer version, and nothing about you is sent.", T.body, C.muted, Modifier.padding(bottom = 16.dp))
     val n = Updates.newer
@@ -173,4 +175,8 @@ private fun About(activity: MainActivity) {
     Fact("Video decoder", Remote.decoder.ifEmpty { "Shown after the first session" })
     Fact("Encryption", "Noise XX, X25519, ChaCha20-Poly1305 and AES-128-GCM")
     Fact("Font", "Schibsted Grotesk, SIL Open Font License 1.1")
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).press(onClick = licenses).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Txt("Open source licenses"); Txt("Free software under the GNU GPL, version 3, with the work of others.", T.small, C.muted) }
+        Icon(Icons.next, color = C.muted)
+    }
 }
