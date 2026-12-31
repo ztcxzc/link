@@ -373,7 +373,7 @@ dependencies = [
 
 [[package]]
 name = "lan-remote"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "cc",
  "lanremote-client",
@@ -389,7 +389,7 @@ dependencies = [
 
 [[package]]
 name = "lanremote-android"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "jni",
  "lanremote-client",
@@ -400,14 +400,14 @@ dependencies = [
 
 [[package]]
 name = "lanremote-client"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "lanremote-proto",
 ]
 
 [[package]]
 name = "lanremote-proto"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "postcard",
  "reed-solomon-erasure",
