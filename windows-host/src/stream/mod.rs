@@ -156,6 +156,8 @@ impl Session {
         let mut rate = Rate::new(&self.settings);
         let (mut buf, mut frame, mut shape_id) = (Vec::with_capacity(1500), 0u32, 0u32);
         let (mut started, mut lost_since) = (false, None::<Instant>);
+        // Outlives a reopening, or nobody would hear that the client is back.
+        let mut silent = false;
         // How many ways to encode have been given up on, see `encoder::Way`.
         #[allow(unused_mut)]
         let mut skip = 0;
@@ -221,7 +223,7 @@ impl Session {
             let (mut due, mut pending, mut refine, mut force_key) = (clock_us(), None::<u32>, 0u32, true);
             let mut have_picture = false;
             let mut meter = Meter::new();
-            let (mut silent, mut refining, mut moved) = (false, false, clock_us());
+            let (mut refining, mut moved) = (false, clock_us());
             loop {
                 loop {
                     match self.commands.try_recv() {

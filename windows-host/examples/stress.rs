@@ -294,6 +294,29 @@ fn abuse(rig: &Rig, full: StreamSettings, only: &str) {
     println!("host {:.1} MB, {} handles after; {} workers left", after.0, after.1, workers().len());
 }
 
+/// A client that comes back at the very moment the picture restarts, as when the app returns to the front.
+fn back(rig: &Rig, full: StreamSettings) {
+    rig.road("");
+    let (s, _, eye) = rig.open(full).unwrap();
+    std::thread::sleep(Duration::from_secs(1));
+    let mut stuck = 0;
+    for i in 0..8u64 {
+        rig.road("cut=1");
+        std::thread::sleep(Duration::from_millis(1900));
+        let away = locked(&rig.host.live).as_ref().is_some_and(|l| l.silent_since.is_some());
+        rig.road("");
+        std::thread::sleep(Duration::from_millis(i * 12));
+        s.send(&ToHost::Change(StreamSettings { fps: if i % 2 == 0 { 30 } else { full.fps }, ..full }));
+        std::thread::sleep(Duration::from_millis(1200));
+        let still = locked(&rig.host.live).as_ref().is_none_or(|l| l.silent_since.is_some());
+        stuck += still as u32;
+        println!("noticed that it was away: {away}, still said to be away: {still}, {} Mbps", eye.host.lock().unwrap().target_kbps / 1000);
+    }
+    println!("stuck {stuck} of 8 times");
+    s.close();
+    rig.idle();
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let what = a.get(1).map_or("all", |s| s.as_str());
@@ -310,5 +333,5 @@ fn main() {
         watch("", &s, &eye, 4.0);
         s.close();
         rig.idle();
-    } else if what != "network" { abuse(&rig, full, what) }
+    } else if what == "back" { back(&rig, full) } else if what != "network" { abuse(&rig, full, what) }
 }
