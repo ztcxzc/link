@@ -19,8 +19,8 @@ All licenses below may be combined with GPL-3.0-only. What needs attention is un
 
 ## Rust libraries
 
-Fetched from crates.io while building and linked into the apps. Their full license texts are in
-[libraries.txt](documentation/licenses/libraries.txt), with every copyright notice. The table names the authors. Rust's own standard library (The Rust Project contributors,
+Fetched from crates.io while building and linked into the apps. The table names the authors; every copyright notice and full
+license text is in the [files the apps carry](#how-the-notices-reach-the-user). Rust's own standard library (The Rust Project contributors,
 [MIT OR Apache-2.0](https://github.com/rust-lang/rust/blob/master/COPYRIGHT)) is linked in as well.
 
 <!-- crates -->
@@ -174,15 +174,33 @@ runtime is linked into the PC app.
 The pages in `documentation/design` were exported from Google Stitch. Opened in a browser, they load Tailwind CSS and
 fonts from the internet. They are not part of the apps.
 
+## How the notices reach the user
+
+| App | In the download | In the app |
+|---|---|---|
+| Windows | [licenses.txt](windows-host/res/licenses.txt) is part of the program. Setup also puts it into the program's folder as `Licenses.txt` | Settings, Open source licenses |
+| Android | [licenses.txt](android-client/app/src/main/assets/licenses.txt) is in the APK under `assets` | Settings, About, Open source licenses |
+
+What the licenses ask for when an app is passed on without its source, and how that is met:
+
+| License | Asks for | Met by |
+|---|---|---|
+| MIT, ISC, BSD-3-Clause, BSD-2-Clause | Copyright notice and license text | Both, from each package's own files, including those of code it has taken in |
+| Apache-2.0 | License text, and the content of a `NOTICE` file if there is one | The text once. No library in the Android app has such a file; Kotlin's project notice is included anyway |
+| OFL-1.1 | Copyright notice and license with every copy of the font | Both. The fonts are unchanged and keep their names |
+| Unicode-3.0 | Copyright and permission notice | Both, for the tables in Rust's standard library |
+| BSL-1.0 | Nothing for compiled programs | The text is included anyway |
+| Unlicense | Nothing | The text is included anyway |
+| Apache-2.0 WITH LLVM-exception | Nothing for what a compiler puts into a program | This is the unwinding code from Android's NDK, which is not listed in the app |
+
 ## Notes
 
 - **Patents.** H.264 and HEVC are covered by patents of others. LAN Remote contains no encoder or decoder of its own and
   grants no right to such patents. AMD says the same in its notice about standards.
 - **FFmpeg.** AMF's license mentions FFmpeg (LGPL-2.1). That is about parts of AMF that are neither in this
   repository nor in the apps.
-- **AMD's driver libraries** are not free software. LAN Remote ships none of them and works without them. We regard
-  them as part of the system, being installed with the graphics driver. No court or license steward has confirmed that for this case.
+- **AMD's driver libraries** are explained under [AMD](#amd).
 - **Choices.** Where a library offers several licenses ("OR"), each of them may be combined with GPL-3.0-only.
 
-The Rust and Android tables and `libraries.txt` are written by `python tools/third-party.py`. Run it after changing a dependency.
+The Rust and Android tables and both files with licenses are written by `python tools/third-party.py`. Run it after changing a dependency.
 It stops at any license it does not know.

@@ -1,16 +1,31 @@
 """Lists the libraries that are really part of the two apps, with their licenses.
 
-    python tools/third-party.py            rewrites the tables in THIRD-PARTY.md and documentation/licenses/libraries.txt
+    python tools/third-party.py            rewrites the tables in THIRD-PARTY.md and the licenses each app carries
     python tools/third-party.py --check    only says whether they are up to date
+
+The licenses are in windows-host/res/licenses.txt and android-client/app/src/main/assets/licenses.txt. Both apps show
+them, so the form matters: a line of RULE, name and version, "License: ", "By: ", "Source: ", RULE, then the text.
 
 Needs cargo and Gradle, and the internet for descriptions that are not in Gradle's cache.
 """
-import glob, json, os, re, shutil, subprocess, sys, urllib.request
+import glob, html, json, os, re, shutil, subprocess, sys, urllib.request
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PERMISSIVE = {"MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unlicense", "Unicode-3.0"}
 RULE = "=" * 100
+APACHE = "Apache License 2.0"
+
+def read(path):
+    return open(os.path.join(ROOT, path), encoding="utf8", errors="replace").read().replace("\r\n", "\n").strip("\n\f")
+
+def entry(name, license, by, source, text):
+    return "\n".join([RULE, name, f"License: {license}", f"By: {by}", f"Source: {source}", RULE, "", text.strip("\n"), ""])
+
+def short(text):
+    """Points to the one full copy of the Apache License instead of repeating it."""
+    whole = r"[ \t]*Apache License\s+Version 2\.0, January 2004.*?END OF TERMS AND CONDITIONS(?:\s+APPENDIX: How to apply.*?limitations under the License\.)?"
+    return re.sub(whole, f'[The {APACHE}, in full under "{APACHE}"]', text, flags=re.S)
 
 def metadata(target):
     r = subprocess.run(["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", target], cwd=ROOT, capture_output=True, check=True)
@@ -36,9 +51,14 @@ def walk(target, root):
     return packages, linked - own, build - linked - own
 
 def texts(p):
-    folder = os.path.dirname(p["manifest_path"])
-    names = [n for n in sorted(os.listdir(folder)) if re.match(r"(LICEN[SC]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE)", n, re.I) and os.path.isfile(os.path.join(folder, n))]
-    return [(n, open(os.path.join(folder, n), encoding="utf8", errors="replace").read().replace("\r\n", "\n").strip()) for n in names]
+    """Every license file of a package, also of what it has taken in from others."""
+    folder, found = os.path.dirname(p["manifest_path"]), []
+    for where, _, names in sorted(os.walk(folder)):
+        for n in sorted(names):
+            if re.match(r"(LICEN[SC]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE)", n, re.I) and not n.endswith((".rs", ".py")):
+                path = os.path.join(where, n)
+                found.append((os.path.relpath(path, folder).replace("\\", "/"), read(path)))
+    return found
 
 def holder(p):
     """Who the package names as its authors, or the first copyright notice in it."""
@@ -87,6 +107,20 @@ def android():
         names = declared(g, a, v)
         yield g, a, v, any("apache" in (n or "").lower() for n in names)
 
+def rustc(what):
+    return subprocess.run(["rustc", *what], capture_output=True, text=True, check=True).stdout.strip()
+
+def rust_version():
+    return rustc(["--version"]).split()[1]
+
+def rust_library():
+    """What Rust itself says about its standard library, without the page around it."""
+    page = open(os.path.join(rustc(["--print", "sysroot"]), "share/doc/rust/COPYRIGHT-library.html"), encoding="utf8").read()
+    page = re.sub(r"<head>.*?</head>|<ul>.*?</ul>", "", page, flags=re.S)
+    text = html.unescape(re.sub(r"<[^>]+>", "", page)).replace("\U0001F4E6 ", "Package: ").replace("\r\n", "\n")
+    text = "\n".join(l.rstrip() for l in text.splitlines() if l.strip() != "Table of Contents")
+    return short(re.sub(r"\n{3,}", "\n\n", text)).strip()
+
 def main():
     win = walk("x86_64-pc-windows-msvc", "lan-remote")
     droid = walk("aarch64-linux-android", "lanremote-android")
@@ -105,22 +139,39 @@ def main():
         groups.setdefault((g, v), []).append(a)
     libs = ["| Group | Version | Libraries |", "|---|---|---|"] + [f"| {g} | {v} | {', '.join(a)} |" for (g, v), a in sorted(groups.items())]
 
-    out = ["LICENSES OF THE RUST LIBRARIES IN LAN REMOTE", "", "Written by tools/third-party.py from the libraries' own files. THIRD-PARTY.md lists everything else.", ""]
-    apache = None
-    for i in order(linked):
-        p = packages[i]
-        out += [RULE, f"{p['name']} {p['version']}", f"License: {spdx(p)}", f"Source: {p['repository']}", RULE, ""]
-        found = texts(p)
-        if not found:
-            if not header(p) and "Apache-2.0" not in spdx(p): raise SystemExit(f"{p['name']} comes without a license text")
-            out += [header(p) or f"By {holder(p)}. The package contains no license file. Used under the Apache License 2.0, at the end of this file.", ""]
-        for n, t in found:
-            if "Apache License" in t and "TERMS AND CONDITIONS" in t:
-                if len(t) > 9000 and apache is None: apache = t
-                extra = t.split("limitations under the License.")[-1].strip()
-                out += [f"[{n}: the Apache License 2.0, at the end of this file]", ""] + ([extra, ""] if extra and len(extra) < 4000 else [])
-            else: out += [t, ""]
-    out += [RULE, "Apache License 2.0", RULE, "", apache, ""]
+    def crates(ids):
+        for i in order(ids):
+            p = packages[i]
+            found = texts(p)
+            if not found and not header(p) and "Apache-2.0" not in spdx(p): raise SystemExit(f"{p['name']} comes without a license text")
+            body = "\n\n".join(f"--- {n} ---\n\n{short(t)}" for n, t in found) or header(p) or f'The package contains no license file. Used under the {APACHE}, in full under "{APACHE}".'
+            yield entry(f"{p['name']} {p['version']}", spdx(p), holder(p), p["repository"], body)
+    apache = next(t for i in order(linked) for n, t in texts(packages[i]) if n == "LICENSE-APACHE" and "APPENDIX" in t)
+    unicode = next(t for i in build for n, t in texts(packages[i]) if n == "LICENSE-UNICODE")
+    third = lambda path: read("windows-host/third_party/" + path)
+    ofl = lambda name: read(f"documentation/design/OFL-{name}.txt")
+    common = lambda: [
+        entry(f"Rust standard library {rust_version()}", "(MIT OR Apache-2.0) AND others, see below", "The Rust Project contributors", "https://github.com/rust-lang/rust", rust_library() + "\n\n--- Unicode data in the library ---\n\n" + unicode),
+        entry(APACHE, "Apache-2.0", "The Apache Software Foundation", "https://www.apache.org/licenses/LICENSE-2.0", apache)]
+    ours = entry("LAN Remote", "GPL-3.0-only", "ztcxzc and the LAN Remote contributors", "https://github.com/ztcxzc/link",
+        read("COPYRIGHT").split("LICENSE NOTICE\n")[1].split("This notice covers")[0].strip() + "\n\nEverything listed after this entry is the work of others, under its own license.\n\n\n" + read("LICENSE"))
+    windows = [ours,
+        entry("AMD AMF headers 1.5.3", "MIT", "Advanced Micro Devices, Inc.", "https://github.com/GPUOpen-LibrariesAndSDKs/AMF", third("amf/LICENSE.txt")),
+        entry("AMD ADLX headers 2.0.0.125", "MIT", "Advanced Micro Devices, Inc.", "https://github.com/GPUOpen-LibrariesAndSDKs/ADLX", third("adlx/LICENSE.txt")),
+        entry("Barlow 1.408 (font)", "OFL-1.1", "The Barlow Project Authors", "https://github.com/jpt/barlow", ofl("Barlow")),
+        entry("IBM Plex Mono 2.3 (font)", "OFL-1.1", "IBM Corp.", "https://github.com/IBM/plex", ofl("IBMPlexMono")),
+        *crates(win[1]), *common()]
+    phone = [ours,
+        entry("Lucide and Feather icons", "ISC AND MIT", "Lucide Icons and Contributors, Cole Bemis", "https://github.com/lucide-icons/lucide", "Some of the icons in this app are theirs, partly changed.\n\n" + read("documentation/licenses/Lucide-and-Feather.txt")),
+        entry("Schibsted Grotesk 1.100 (font)", "OFL-1.1", "The Schibsted-Grotesk Project Authors", "https://github.com/schibsted/schibsted-grotesk", ofl("SchibstedGrotesk"))]
+    makers = {"androidx": ("The Android Open Source Project", "https://github.com/androidx/androidx"), "org.jetbrains": ("JetBrains s.r.o. and contributors", "https://github.com/JetBrains"),
+        "com.google": ("The Guava Authors", "https://github.com/google/guava"), "org.jspecify": ("The JSpecify Authors", "https://github.com/jspecify/jspecify")}
+    for (g, v), a in sorted(groups.items()):
+        by, source = next(m for k, m in makers.items() if g.startswith(k))
+        kotlin = g == "org.jetbrains.kotlin"
+        body = "Contains: " + ", ".join(a) + f'\n\nUnder the {APACHE}, in full under "{APACHE}".' + ("\n\nParts of it come from others, with these notices:\n\n" + read("documentation/licenses/Kotlin.txt") if kotlin else "")
+        phone.append(entry(f"{g} {v}", "Apache-2.0 AND BSD-3-Clause AND BSL-1.0" if kotlin else "Apache-2.0", by, source, body))
+    phone += [*crates(droid[1]), *common()]
 
     changed = []
     def put(path, new):
@@ -128,13 +179,14 @@ def main():
         old = open(path, encoding="utf8").read() if os.path.exists(path) else ""
         if old != new:
             changed.append(path)
-            if "--check" not in sys.argv: open(path, "w", encoding="utf8", newline="\n").write(new)
+            if "--check" not in sys.argv: os.makedirs(os.path.dirname(path), exist_ok=True); open(path, "w", encoding="utf8", newline="\n").write(new)
     page = open(os.path.join(ROOT, "THIRD-PARTY.md"), encoding="utf8").read()
     for name, lines in (("crates", table), ("android", libs)):
         page, n = re.subn(rf"(<!-- {name} -->\n).*?(<!-- /{name} -->)", lambda m: m[1] + "\n".join(lines) + "\n" + m[2], page, flags=re.S)
         if n != 1: raise SystemExit(f"THIRD-PARTY.md has no place for {name}")
     put("THIRD-PARTY.md", page)
-    put("documentation/licenses/libraries.txt", "\n".join(out))
+    put("windows-host/res/licenses.txt", "\n".join(windows))
+    put("android-client/app/src/main/assets/licenses.txt", "\n".join(phone))
     print(f"{len(linked)} crates in the apps, {len(build)} for building, {sum(map(len, groups.values()))} Android libraries.", "Changed: " + ", ".join(map(os.path.basename, changed)) if changed else "Up to date.")
     if changed and "--check" in sys.argv: raise SystemExit(1)
 

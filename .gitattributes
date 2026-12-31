@@ -1,3 +1,6 @@
 *.sh text eol=lf
 *.sig binary
 *.bin binary
+windows-host/res/licenses.txt text eol=lf
+android-client/app/src/main/assets/licenses.txt text eol=lf
+LICENSE text eol=lf
