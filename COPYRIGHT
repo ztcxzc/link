@@ -42,7 +42,16 @@ These keep their own copyright and license. THIRD-PARTY.md has the details.
   icon outlines in android-client/.../Ui.kt      ISC and MIT, Lucide Icons and Contributors, Cole Bemis
   documentation/design/OFL-*.txt                 the license texts of the fonts
   documentation/licenses/                        license texts of others
+  windows-host/res/licenses.txt                  the license texts shown by the PC app, each by its own author
+  android-client/app/src/main/assets/licenses.txt   the same for the Android app
   LICENSE                                        Free Software Foundation, may be copied but not changed
+
+The pages in documentation/design/phone and documentation/design/setup were exported from Google Stitch, a tool that
+generates designs. Whether anybody holds a copyright in them has not been checked, and none is claimed. They are not part
+of the apps.
+
+Source files name their copyright holder and license at the top. Files that were generated, and those of others, do not
+carry our notice.
 
 The name and the icon of LAN Remote are a separate matter: see BRANDING.md.
 
