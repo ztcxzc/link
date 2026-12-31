@@ -6,6 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 v=${1:?"Which version? For example: tools/release.sh 1.2.3"}
 grep -q "^version = \"$v\"" Cargo.toml && grep -q "versionName = \"$v\"" android-client/app/build.gradle.kts || { echo "Cargo.toml and build.gradle.kts must both say $v"; exit 1; }
+# Every copy has to come with the licenses of what is in it.
+python tools/third-party.py --check
 . tools/paths.sh
 cargo build --release -p lan-remote --config "target.x86_64-pc-windows-msvc.rustflags=[$NO_PATHS]"
 bash android-client/build-native.sh
