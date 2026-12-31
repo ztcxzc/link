@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The way of a datagram between this PC and the client.
 //!
 //! In test builds the way can be made as bad as the file named in LANREMOTE_NET says, while a

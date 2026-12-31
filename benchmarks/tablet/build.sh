@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
 # Builds bench.apk without Gradle. Usage: build.sh <output-dir>
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; out="$1"; mkdir -p "$out/classes"

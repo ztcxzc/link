@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! What the agent tells its window, and what the window may ask for.
 
 use crate::agent::discovery::Adapter;

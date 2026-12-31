@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Finds newer versions on GitHub, downloads them and checks that they are ours.
 //!
 //! This is the only part of the program that uses the internet. It asks one public address for the

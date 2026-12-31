@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
 # Fails when a file contains the home folder of the person who built it: tools/no-name.sh FILE
 u=$(basename "$HOME")
 [ -s "$1" ] || { echo "$1 is missing"; exit 1; }

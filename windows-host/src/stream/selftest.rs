@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Tries capture, both encoders and input on this PC, and measures them. Runs in its own process,
 //! so the graphics driver is unloaded again afterwards.
 

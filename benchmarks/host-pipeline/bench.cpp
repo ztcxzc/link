@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Host pipeline benchmark: measures desktop capture latency (DXGI Desktop Duplication vs
 // Windows Graphics Capture), AMF encode latency, and the combined present-to-bitstream path.
 //

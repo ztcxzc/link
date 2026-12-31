@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The agent's main loop: tray icon, clipboard, announcements, and the window's other end.
 
 use super::discovery::{adapters, announce, Mdns};

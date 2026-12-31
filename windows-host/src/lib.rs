@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! LAN-Remote host. One executable, three roles; see documentation/04-architecture.md.
 
 pub mod agent;

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Immediate-mode widgets: every frame draws everything, and each control says whether it was used.
 
 use super::canvas::*;

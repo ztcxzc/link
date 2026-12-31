@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The video encoder: AMD's own interface where there is one, because it is the quickest there, then
 //! whatever the graphics driver offers through Windows, and the processor when nothing else works.
 

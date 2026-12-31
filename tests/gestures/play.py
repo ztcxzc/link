@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Plays touches, mouse and keyboard on the tablet, as devices plugged into it would.
 
 play.py [--adb PATH] command ...   Positions are pixels of the tablet held sideways (2560x1600).

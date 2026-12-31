@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Lock screen access. Windows shows the lock screen and its permission prompts on a desktop that
 //! only SYSTEM may see, so the stream worker has to run as SYSTEM to reach them.
 //!

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! JNI functions of `dev.lanremote.client.Native`.
 //!
 //! Kotlin only ever holds numbers. They are looked up here, so a stale one is harmless.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Accepts, identifies and authorises clients, and runs their sessions through the stream worker.
 
 use super::display::Fitter;

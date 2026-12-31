@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Makes the PC findable: Windows' own mDNS service, plus a small broadcast for networks that
 //! filter multicast. Both only send, so neither needs a firewall rule.
 

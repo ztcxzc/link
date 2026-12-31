@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Device identity, the encrypted control connection, and pairing.
 //!
 //! Every connection is a Noise XX handshake between the two devices' permanent X25519 keys. A known

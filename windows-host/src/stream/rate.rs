@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Decides bitrate, repair data and speed from what the client reports.
 //!
 //! Wi-Fi delays and loses datagrams for two reasons that call for opposite answers: too much data of

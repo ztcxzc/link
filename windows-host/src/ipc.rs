@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Messages between the host's own processes, over anonymous pipes.
 
 use lanremote_proto::control::{ClientStats, EndReason, HostStats, MediaKeys, Stream, StreamSettings};

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! A host for tests beside the real one: testhost PORT FOLDER [control] [files]
 //!
 //! Listens on this PC only, so an emulator reaches it at 10.0.2.2. It has no window and no tray icon, leaves the display

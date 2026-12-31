@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Turns desktop pictures into the encoder's colour format on the graphics chip.
 
 use windows::core::Result;

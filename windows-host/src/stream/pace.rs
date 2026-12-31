@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! When to send the next picture.
 //!
 //! A picture that is decoded just after the tablet's display refreshed waits a whole refresh before

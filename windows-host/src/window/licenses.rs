@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2027 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Settings, Open source licenses: this program's license, and the work of others in it with theirs.
 
 use super::canvas::*;

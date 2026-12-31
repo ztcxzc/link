@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+
 /// Compiled here, so that the program does not have to load the compiler.
 fn shader(entry: &str, model: &str) {
     use windows::core::{PCSTR, s};

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
 # Builds both apps for a release: tools/release.sh VERSION  ->  dist/ with the three files to publish.
 set -euo pipefail
 cd "$(dirname "$0")/.."

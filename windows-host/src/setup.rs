@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Installing, updating and removing the program, and switching lock screen access on and off.
 //! Everything that needs administrator rights is here, runs in its own short process, and Windows
 //! asks the user first.

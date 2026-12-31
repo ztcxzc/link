@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Facts about this PC that only the window shows. Looked up here so that the agent stays small.
 
 use std::net::Ipv4Addr;

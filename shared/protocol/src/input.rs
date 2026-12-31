@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Input events, client to host, on their own socket.
 //!
 //! Every datagram repeats all events the host has not confirmed yet, so a lost datagram costs

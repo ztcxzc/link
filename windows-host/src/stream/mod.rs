@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The stream worker: capture, encode, send, and apply input. Lives only as long as a session.
 
 mod capture;

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Gives the PC's display the tablet's shape while the tablet is connected, and puts it back afterwards.
 //!
 //! The change is never saved in Windows, so a restart undoes it too. A small note on disk lets the

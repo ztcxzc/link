@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The host's window: a process of its own that ends when the window is closed.
 
 mod canvas;

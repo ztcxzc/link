@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Hardware decoding with MediaCodec, straight into the display surface.
 //!
 //! The compressed frame is copied once, into the codec's own buffer. Decoded pictures never pass

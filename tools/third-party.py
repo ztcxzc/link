@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2027 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Lists the libraries that are really part of the two apps, with their licenses.
 
     python tools/third-party.py            rewrites the tables in THIRD-PARTY.md and the licenses each app carries

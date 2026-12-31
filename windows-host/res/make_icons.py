@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Draws app.ico and live.ico. Run once after changing the design: python make_icons.py"""
 from PIL import Image, ImageDraw
 

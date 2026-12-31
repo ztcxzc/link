@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
 # Decoded -> on screen, from SurfaceFlinger's own present times. Run while a paced decoder job is playing.
 # Usage: display.sh <adb serial> <seconds>
 # Bench.java passes "decoded at" as each frame's desired present time (column 1); column 2 is the actual present.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Network test: echoes over UDP the way input travels, then bulk data over TCP the way files do.
 
 use super::*;

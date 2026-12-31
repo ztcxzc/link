@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Adds and removes desktop sizes through AMD's display interface (ADLX). Used in a short-lived process of
 // its own, so that the driver's library never stays in the background program's memory.
 

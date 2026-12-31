@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Splitting encoded frames into datagrams and putting them back together.
 //!
 //! Loss is repaired in three steps, cheapest first: parity shards sent with the frame, one

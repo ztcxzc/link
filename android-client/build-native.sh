@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
 # Builds the Rust library for every kind of Android device. Name some to build only those, e.g. ./build-native.sh arm64-v8a
 set -euo pipefail
 cd "$(dirname "$0")/.."

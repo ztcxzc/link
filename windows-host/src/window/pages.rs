@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The pages, as specified in documentation/design/spec-windows.md. Every value shown is measured or stored;
 //! what is not known is a dash.
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 ztcxzc
+# SPDX-License-Identifier: GPL-3.0-only
 # Signs the Windows installer of a release: tools/sign.sh VERSION FILE  ->  FILE.sig
 # With "hash:<64 hex digits>" instead of a file it signs that hash and writes to the third argument.
 # Uses the same key as the Android app; see documentation/building.md.

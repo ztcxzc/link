@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+
 // LAN benchmark, host side. Talks to the temporary tablet app in ../tablet.
 //   lan ping  <ip>            RTT at several send intervals, with and without the low-latency Wi-Fi lock
 //   lan video <ip> [lock]     120 fps video-shaped UDP bursts at several bitrates, plus control RTT during them

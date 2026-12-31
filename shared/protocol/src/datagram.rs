@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Encrypted datagrams for the video and input sockets.
 //!
 //! Layout: `[counter: u64 LE][ciphertext][16 byte tag]`. The counter is the AES-GCM nonce and is

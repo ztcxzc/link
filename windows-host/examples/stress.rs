@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Loads host and stream far beyond everyday use and reports what happened: stress network|abuse|sessions|watch|all [small] [FILE.hevc]
 //! With `small` the picture is small and slow, which hardly loads the PC.
 //!

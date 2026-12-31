@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Drawing into memory with DirectWrite text. Uses the CPU only, so no graphics driver is loaded.
 
 use std::cell::RefCell;

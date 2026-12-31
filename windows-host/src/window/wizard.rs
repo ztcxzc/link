@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The steps from the download to a connected device, and the question whether to update, as drawn in
 //! documentation/design/setup. The setup file shows the first step by itself; the others belong to the installed program.
 

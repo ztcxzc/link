@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Host and client together, over real sockets on this PC.
 
 use lan_remote::agent::host::Host;

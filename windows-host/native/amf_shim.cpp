@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Thin C interface over AMD AMF, because AMD publishes C++ headers only.
 // One frame in, one bitstream out: the call returns when the frame has been encoded.
 

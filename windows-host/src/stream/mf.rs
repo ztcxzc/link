@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Encoding through Windows' own Media Foundation, which every graphics driver plugs into: NVIDIA,
 //! Intel, Qualcomm, and AMD as well. With `software` the processor does it, for PCs whose graphics
 //! chip has no usable encoder.

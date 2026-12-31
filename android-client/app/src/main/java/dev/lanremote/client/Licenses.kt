@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2027 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+
 package dev.lanremote.client
 
 import android.content.Context

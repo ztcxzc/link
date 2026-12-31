@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Desktop colours (RGB) to video colours (BT.709, limited range, 4:2:0).
 // AMD's own conversion rounds down, which takes about one step from red and blue and leaves dark greys greenish.
 

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Client side of a session: connection, pairing, video reception, input, measurements.
 //!
 //! No platform code. The Android app supplies a [`Sink`] that decodes and draws.

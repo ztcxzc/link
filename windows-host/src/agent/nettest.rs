@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The host's half of the tablet's network test.
 
 use super::host::{locked, Host, Tested};

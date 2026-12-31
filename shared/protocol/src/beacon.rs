@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! The host's broadcast. Only a hint where to connect: identity is always proven by the handshake.
 
 use serde::{Deserialize, Serialize};

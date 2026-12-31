@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! File transfer over its own encrypted connection. Both ends run this same code and may send at
 //! the same time. An interrupted file continues where it stopped, even after a reconnect.
 

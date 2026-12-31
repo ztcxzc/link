@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Applies the client's input to Windows, and reports the pointer back.
 
 use lanremote_proto::datagram::{Opener, Sealer};

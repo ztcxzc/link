@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Protocol shared by the Windows host and the Android client.
 //!
 //! Everything here is plain blocking `std`: no async runtime, no background threads, no global state.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
 //! Everything the host remembers, in one file encrypted with the Windows account's own key (DPAPI).
 
 use lanremote_proto::control::{Screen, StreamSettings};
