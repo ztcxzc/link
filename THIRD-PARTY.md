@@ -193,6 +193,37 @@ What the licenses ask for when an app is passed on without its source, and how t
 | Unlicense | Nothing | The text is included anyway |
 | Apache-2.0 WITH LLVM-exception | Nothing for what a compiler puts into a program | This is the unwinding code from Android's NDK, which is not listed in the app |
 
+## AMD
+
+Checked on 2027-01-01, on a PC with AMD's driver 32.0.21013.11001.
+
+**What is in LAN Remote:** the header files of AMF and ADLX, which AMD publishes under the MIT License. They describe how to call AMD's
+driver. Their texts are above and in the PC app.
+
+**What is not:** two libraries that the program calls if they are there.
+
+| File | What for | Where it comes from |
+|---|---|---|
+| `amfrt64.dll` | Encoding video | AMD's graphics driver |
+| `amdadlx64.dll` | Adding a screen size | AMD's graphics driver |
+
+- Neither is in this repository, in the installer or in the program, which contains only their names. Its list of imported
+  libraries does not have them either. They are loaded from Windows' system folder while running.
+- The driver's own installation file lists both, and on the PC checked the files in the system folder are the driver's. Users do not have to
+  install anything for LAN Remote.
+- Without them LAN Remote still works. Video then goes through Windows' own interface, and no screen size is added.
+- The files are not free software. AMD licenses them with the driver, under its own terms. We have not found a statement by AMD
+  about programs under the GPL.
+
+**What follows.** LAN Remote does not distribute AMD's files, so AMD's terms for passing them on do not come into play. The MIT License of the
+headers is compatible with GPL-3.0-only.
+
+**What stays open.** The GPL asks whoever passes on a program to provide the source of the libraries it is specifically designed to
+require, except "System Libraries". Two things speak for no problem here: the program does not require these files, and they come with the
+driver, which is part of the system on such a PC. But the GPL's definition speaks of a "major essential component of the specific
+operating system", and whether a graphics driver from its maker is one has not been decided anywhere we know of. We leave this as
+an open question. There is no special permission for AMD's files added to the license.
+
 ## Notes
 
 - **Patents.** H.264 and HEVC are covered by patents of others. LAN Remote contains no encoder or decoder of its own and
