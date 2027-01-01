@@ -15,6 +15,37 @@ impl Samples {
     fn take(&mut self) -> [u32; 5] { let s = spread(&mut self.0); self.0.clear(); s }
 }
 
+/// What is usual for a decoder, so that it can be told when it falls behind. Times in microseconds on any clock.
+///
+/// Time alone does not tell: many decoders keep a few pictures back until the next ones come. If those counted as late,
+/// nothing new would be handed over, and they would never come out.
+pub struct Usual {
+    time: u32,
+    /// Pictures it keeps back.
+    kept: usize,
+    /// When something last went in or came out.
+    moved: u32,
+}
+impl Default for Usual { fn default() -> Self { Self { time: 0, kept: usize::MAX, moved: 0 } } }
+impl Usual {
+    /// Nothing in and nothing out for this long means that whatever is inside stays there.
+    const STILL: u32 = 100_000;
+    pub fn handed(&mut self, now: u32) { self.moved = now }
+    /// One came out after `took`, and `left` are still inside.
+    pub fn done(&mut self, now: u32, took: u32, left: usize) {
+        let took = took.max(1);
+        // The quickest one lately: a slow decoder that is never done must not count as usual.
+        self.time = if self.time == 0 { took } else { took.min(self.time + self.time / 256 + 1) };
+        (self.kept, self.moved) = (self.kept.min(left), now);
+    }
+    /// How much longer than usual the oldest of `inside` pictures, handed over at `oldest`, has been waiting.
+    pub fn late(&mut self, now: u32, oldest: u32, inside: usize) -> u32 {
+        if now.wrapping_sub(self.moved) as i32 > Self::STILL as i32 { self.kept = self.kept.max(inside) }
+        if self.time == 0 || inside <= self.kept { return 0 }
+        (now.wrapping_sub(oldest) as i32).saturating_sub(self.time as i32).max(0) as u32
+    }
+}
+
 #[derive(Default)]
 pub struct Game {
     pub collector: Collector,
@@ -115,6 +146,42 @@ impl Game {
             pictures: std::mem::take(&mut self.pictures), dropped: c.dropped, breaks: c.breaks, packets: c.received, lost: (c.repaired + c.resends).saturating_sub(c.late), repaired: c.repaired,
             network: self.network.take(), decode: self.decode.take(), display: self.display.take(), total: self.total.take(),
             round_trip: self.round_trip.take(), response: self.response.take(), interval: self.interval.take(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A decoder that takes 3 ms and keeps `keeps` pictures back gets one every 8 ms, except while `gap` lasts. While `stall`
+    /// lasts it does nothing. Returns how many came out in the last second, and the most that were inside.
+    fn run(keeps: usize, gap: std::ops::Range<u32>, stall: std::ops::Range<u32>) -> (u32, usize) {
+        let (mut usual, mut inside, mut out, mut most) = (Usual::default(), VecDeque::new(), 0, 0);
+        for ms in 0..3000u32 {
+            let now = ms * 1000;
+            while !stall.contains(&ms) && inside.len() > keeps && inside.back().is_some_and(|t| now - t >= 3000) {
+                let t: u32 = inside.pop_front().unwrap();
+                usual.done(now, now - t, inside.len());
+                out += (ms >= 2000) as u32;
+            }
+            if ms % 8 == 0 && !gap.contains(&ms) && inside.front().is_none_or(|t| usual.late(now, *t, inside.len()) <= 16_000) {
+                inside.push_back(now);
+                usual.handed(now);
+            }
+            most = most.max(inside.len());
+        }
+        (out, most)
+    }
+    #[test]
+    fn a_decoder_that_keeps_pictures_back_goes_on_after_a_gap() {
+        for keeps in 0..4 { assert_eq!(run(keeps, 500..700, 0..0).0, 125, "keeps {keeps}") }
+    }
+    #[test]
+    fn a_decoder_that_stands_still_does_not_fill_up() {
+        for keeps in 0..4 {
+            let (out, most) = run(keeps, 0..0, 500..900);
+            assert!(out == 125 && most <= keeps + 9, "keeps {keeps}: {out}, {most}");
         }
     }
 }

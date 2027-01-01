@@ -19,6 +19,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 mod game;
+pub use game::Usual;
 mod nettest;
 
 type R = Rx<TcpStream>;

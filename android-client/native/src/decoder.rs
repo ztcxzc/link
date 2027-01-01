@@ -25,8 +25,7 @@ struct Queues {
     inside: VecDeque<InFlight>,
     /// Decoded pictures: buffer and frame number.
     ready: VecDeque<(i32, u32)>,
-    /// How long this decoder takes when nothing is in its way, in microseconds; 0 until known.
-    usual: u32,
+    usual: lanremote_client::Usual,
     stop: bool,
 }
 
@@ -174,7 +173,11 @@ impl Shared {
             return Err(format!("buffer of {size}"));
         }
         std::ptr::copy_nonoverlapping(f.data.as_ptr(), p, f.data.len());
-        self.q.lock().unwrap().inside.push_back((f.header.frame, f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), clock_us()));
+        {
+            let (mut q, now) = (self.q.lock().unwrap(), clock_us());
+            q.inside.push_back((f.header.frame, f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), now));
+            q.usual.handed(now);
+        }
         let r = AMediaCodec_queueInputBuffer(codec, i as usize, 0, f.data.len(), f.header.frame as u64, 0);
         if r.0 == 0 { Ok(()) } else { Err(format!("error {}", r.0)) }
     }
@@ -192,9 +195,8 @@ impl Shared {
             q.inside.pop_front();
             if n == number {
                 found = Some((captured, sent, handed));
-                // The quickest one lately: a slow decoder that is never done must not count as usual.
-                let took = now.wrapping_sub(handed).max(1);
-                q.usual = if q.usual == 0 { took } else { took.min(q.usual + q.usual / 256 + 1) };
+                let left = q.inside.len();
+                q.usual.done(now, now.wrapping_sub(handed), left);
             }
         }
         drop(q);
@@ -357,9 +359,9 @@ impl Decoder {
     pub fn late(&self) -> u32 {
         let r = self.running.lock().unwrap();
         let Some(run) = &*r else { return 0 };
-        let q = run.shared.q.lock().unwrap();
-        let Some(oldest) = q.inside.front().filter(|_| q.usual > 0) else { return 0 };
-        (clock_us().wrapping_sub(oldest.3) as i32).saturating_sub(q.usual as i32).max(0) as u32
+        let mut q = run.shared.q.lock().unwrap();
+        let (Some(oldest), n) = (q.inside.front().map(|i| i.3), q.inside.len() + q.waiting.len()) else { return 0 };
+        q.usual.late(clock_us(), oldest, n)
     }
     /// Called on the network thread for every complete frame.
     pub fn frame(&self, f: Frame) {
