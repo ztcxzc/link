@@ -138,6 +138,7 @@ impl Connection {
             UdpSocket::bind(a)
         };
         let (video, input) = (bind(())?, bind(())?);
+        roomy(&video);
         say(&mut self.tx, &ToHost::Start { settings, screen, video_port: video.local_addr()?.port(), input_port: input.local_addr()?.port() })?;
         self.rx.get_ref().set_read_timeout(Some(Duration::from_secs(15)))?;
         let (keys, stream) = loop {
@@ -190,6 +191,51 @@ pub trait Sink: Send + Sync {
     fn thread_started(&self, _video: bool) {}
     /// How much longer than usual the oldest unfinished picture has been in the decoder, in microseconds.
     fn late(&self) -> u32 { 0 }
+}
+
+/// Room for some tens of milliseconds of video. One picture of a game can be larger than what systems give by default
+/// (64 KB on Windows), and whatever does not fit while this thread is busy is lost. The system may grant less.
+fn roomy(s: &UdpSocket) {
+    let size = 4i32 << 20;
+    #[cfg(windows)]
+    unsafe {
+        use std::os::windows::io::AsRawSocket;
+        extern "system" { fn setsockopt(s: usize, level: i32, name: i32, value: *const i32, len: i32) -> i32; }
+        setsockopt(s.as_raw_socket() as usize, 0xffff, 0x1002, &size, 4); // SOL_SOCKET, SO_RCVBUF
+    }
+    #[cfg(any(target_os = "android", target_os = "linux"))]
+    unsafe {
+        use std::os::fd::AsRawFd;
+        extern "C" { fn setsockopt(s: i32, level: i32, name: i32, value: *const i32, len: u32) -> i32; }
+        setsockopt(s.as_raw_fd(), 1, 8, &size, 4); // the same two on Linux
+    }
+}
+
+/// Between waiting as in everyday use and as `soon` does.
+fn hurry(s: &UdpSocket, on: bool) -> io::Result<()> {
+    #[cfg(unix)]
+    return s.set_nonblocking(on);
+    #[cfg(not(unix))]
+    s.set_read_timeout(Some(Duration::from_millis(if on { 1 } else { 4 })))
+}
+/// The next datagram, or an error after one millisecond without any. Linux rounds the time limit of a socket up to its
+/// clock ticks, usually 4 to 8 ms, which would be a whole picture; `poll` keeps to it.
+fn soon(s: &UdpSocket, buf: &mut [u8]) -> io::Result<(usize, SocketAddr)> {
+    let got = s.recv_from(buf);
+    #[cfg(unix)]
+    if got.as_ref().is_err_and(|e| e.kind() == io::ErrorKind::WouldBlock) {
+        use std::os::fd::AsRawFd;
+        #[repr(C)]
+        struct Poll { fd: i32, events: i16, revents: i16 }
+        #[cfg(target_os = "android")]
+        type Count = std::ffi::c_uint;
+        #[cfg(not(target_os = "android"))]
+        type Count = std::ffi::c_ulong;
+        extern "C" { fn poll(fds: *mut Poll, n: Count, ms: i32) -> i32; }
+        let mut p = Poll { fd: s.as_raw_fd(), events: 1, revents: 0 }; // POLLIN
+        if unsafe { poll(&mut p, 1, 1) } > 0 { return s.recv_from(buf) }
+    }
+    got
 }
 
 struct Outgoing {
@@ -347,7 +393,7 @@ impl Session {
         let _ = socket.set_read_timeout(Some(Duration::from_millis(4)));
         let mut fine = false;
         while !self.stop.load(Relaxed) {
-            let got = socket.recv_from(&mut buf);
+            let got = if fine { soon(&socket, &mut buf) } else { socket.recv_from(&mut buf) };
             let now = Instant::now();
             let plain = match got {
                 Ok((n, from)) if from.ip() == host => opener.open(&mut buf[..n]).map(|p| &*p),
@@ -355,11 +401,11 @@ impl Session {
             };
             if self.playing.load(Relaxed) {
                 // Looking for gaps takes finer steps than everyday repair.
-                if !fine { fine = socket.set_read_timeout(Some(Duration::from_millis(1))).is_ok() }
+                if !fine { fine = hurry(&socket, true).is_ok() }
                 self.game_step(plain.filter(|p| is_fast(p).is_some()), now, sink);
                 continue;
             }
-            if fine { fine = socket.set_read_timeout(Some(Duration::from_millis(4))).is_err() }
+            if fine { fine = hurry(&socket, false).is_err() }
             let mut asm = self.asm.lock().unwrap();
             if let Some(p) = plain {
                 asm.push(p, now);
