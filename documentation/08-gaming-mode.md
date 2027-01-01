@@ -171,6 +171,8 @@ A **pretended** decoder that stands still for 80 ms once per second, for 10 seco
 | 8 ms | 20 | 109 |
 | 4 ms | 10 | 107 |
 
+Some decoders keep a picture or two back until the next ones come. Those do not count as late. Before that was known, one gap in the emulator was enough to stop the picture for good.
+
 ### What it costs the PC
 
 2304x1440, 120 per second, 100 Mbps, on an otherwise idle PC apart from the second stream. The streaming process only:
@@ -199,7 +201,7 @@ Games in exclusive or borderless full screen were not compared separately.
 | 4 | Own data limit | Yes |
 | 5 | AV1 only if both devices can | Yes, tested without a real AV1 decoder |
 | 6 | HEVC and H.264 as fallbacks | Tested, H.264 also in the emulator |
-| 7 | Switching does not damage the stream | Tested. ffmpeg found no fault in recordings of all three formats |
+| 7 | Switching does not damage the stream | Tested, also back and forth in the emulator. ffmpeg found no fault in recordings of all three formats |
 | 8 | Everyday returns after the game | Tested |
 | 9 | Manual choice | Tested in the emulator |
 | 10 | Input stays quick under video | Measured on the internal network |
