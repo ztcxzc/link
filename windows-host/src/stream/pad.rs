@@ -34,22 +34,23 @@ struct Two { size: u32, value: u32 }
 #[repr(C)]
 struct Report { size: u32, serial: u32, state: State }
 
-fn path() -> Option<Vec<u16>> {
+/// The path of a driver that offers this interface, if one is running.
+pub(crate) fn interface(what: &GUID) -> Option<Vec<u16>> {
     unsafe {
         let mut n = 0;
-        if CM_Get_Device_Interface_List_SizeW(&mut n, &BUS, None, CM_GET_DEVICE_INTERFACE_LIST_PRESENT) != CR_SUCCESS || n < 2 { return None }
+        if CM_Get_Device_Interface_List_SizeW(&mut n, what, None, CM_GET_DEVICE_INTERFACE_LIST_PRESENT) != CR_SUCCESS || n < 2 { return None }
         let mut v = vec![0u16; n as usize];
-        (CM_Get_Device_Interface_ListW(&BUS, None, &mut v, CM_GET_DEVICE_INTERFACE_LIST_PRESENT) == CR_SUCCESS && v[0] != 0).then_some(v)
+        (CM_Get_Device_Interface_ListW(what, None, &mut v, CM_GET_DEVICE_INTERFACE_LIST_PRESENT) == CR_SUCCESS && v[0] != 0).then_some(v)
     }
 }
 /// Whether the driver is there.
-pub fn possible() -> bool { path().is_some() }
+pub fn possible() -> bool { interface(&BUS).is_some() }
 
 struct Bus(HANDLE);
 unsafe impl Send for Bus {}
 impl Bus {
     fn open() -> Option<Self> {
-        let p = path()?;
+        let p = interface(&BUS)?;
         let h = unsafe { CreateFileW(PCWSTR(p.as_ptr()), (GENERIC_READ | GENERIC_WRITE).0, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None) }.ok()?;
         let b = Self(h);
         b.ask(VERSION, &Two { size: 8, value: 1 }).then_some(b)

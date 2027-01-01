@@ -121,6 +121,9 @@ pub fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
+pub(super) fn protect(data: &[u8]) -> io::Result<Vec<u8>> { dpapi(data, true) }
+pub(super) fn unprotect(data: &[u8]) -> io::Result<Vec<u8>> { dpapi(data, false) }
+
 fn dpapi(data: &[u8], protect: bool) -> io::Result<Vec<u8>> {
     let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
     let mut out = CRYPT_INTEGER_BLOB::default();

@@ -31,7 +31,7 @@ pub const APPROVAL_LIFE: Duration = Duration::from_secs(30);
 const CODE_TRIES: u8 = 3;
 /// How often strangers may make a code appear by themselves, within ten minutes.
 const MAX_INVITES: usize = 5;
-const MAX_CONNECTIONS: u32 = 12;
+const MAX_CONNECTIONS: u32 = 12 + lanremote_proto::usb::MAX_DEVICES as u32;
 /// Connections that have not shown a paired key yet. The oldest makes room for the next, so that
 /// nobody can lock a paired tablet out by holding all of them.
 const MAX_STRANGERS: usize = 4;
@@ -150,6 +150,7 @@ pub struct Host {
     /// When to give the display its own shape back, if the tablet stays away.
     unfit: Mutex<Option<Instant>>,
     worker: PathBuf,
+    pub usb: super::usb::Usb,
     /// Tells the tray and window that something changed.
     pub notify: Box<dyn Fn(Look) + Send + Sync>,
     /// Text copied on the tablet.
@@ -210,6 +211,7 @@ pub fn pc_name() -> String {
 impl Host {
     pub fn new(store: Store, worker: PathBuf) -> Self {
         Self {
+            usb: super::usb::Usb::new(store.folder()),
             fitter: Mutex::new(Fitter::new(store.folder())),
             unfit: Mutex::default(),
             store: Mutex::new(store),
@@ -414,6 +416,12 @@ impl Host {
                 (self.files_in)(FileLink { key, name, rx, tx, socket: s });
                 Ok(())
             }
+            // A USB device can be a keyboard, so it takes the same permission as controlling the PC.
+            Purpose::Usb if permissions.control => {
+                let tx = Arc::into_inner(tx).ok_or(io::ErrorKind::Other)?.into_inner().unwrap_or_else(|e| e.into_inner());
+                self.usb.serve(self, FileLink { key, name, rx, tx, socket: s });
+                Ok(())
+            }
             Purpose::Test => {
                 let mut tx = Arc::into_inner(tx).ok_or(io::ErrorKind::Other)?.into_inner().unwrap_or_else(|e| e.into_inner());
                 super::nettest::serve(self, &mut rx, &mut tx, &s, &name)
@@ -512,6 +520,7 @@ impl Host {
             gaming: true,
             adapts: true,
             pads: 1 + crate::stream::pad::possible() as u8,
+            usb: self.usb.driver.state().code(),
         }
     }
     pub fn answer(&self, a: Answer) {
@@ -909,6 +918,7 @@ impl Host {
         if locked(&self.live).as_ref().is_some_and(|l| l.key == *key) {
             self.end_session();
         }
+        self.usb.forget(key);
         let name = locked(&self.store).device(key).map(|d| d.name.clone());
         let _ = locked(&self.store).remove(key);
         *locked(&self.recent) = None;
@@ -920,7 +930,7 @@ impl Host {
 
 /// Closes a connection another thread is waiting on. Shutting it down alone does not wake that
 /// thread on Windows while the other end stays silent.
-fn drop_now(s: &TcpStream) {
+pub(super) fn drop_now(s: &TcpStream) {
     use std::os::windows::io::AsRawSocket;
     let _ = s.shutdown(Shutdown::Both);
     let _ = unsafe { windows::Win32::System::IO::CancelIoEx(windows::Win32::Foundation::HANDLE(s.as_raw_socket() as _), None) };

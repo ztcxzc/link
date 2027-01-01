@@ -9,3 +9,4 @@ mod menu;
 pub mod run;
 mod nettest;
 pub mod store;
+pub mod usb;

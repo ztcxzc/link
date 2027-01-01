@@ -176,6 +176,7 @@ pub fn run(background: bool) {
         }
         icon(NIM_DELETE, None);
     }
+    AGENT.get().unwrap().host.usb.end(None, lanremote_proto::usb::Why::Stopped);
     // Gives the worker a moment to release keys and say goodbye to the tablet.
     let t = Instant::now();
     while locked(&AGENT.get().unwrap().host.live).is_some() && t.elapsed() < Duration::from_secs(3) {
@@ -187,7 +188,7 @@ pub fn run(background: bool) {
 /// Once there has been nothing to do for a while, hands memory that waiting does not need back to
 /// Windows. It comes back by itself, page by page, when used.
 unsafe fn rest(a: &Agent, idle: &mut u32) {
-    if locked(&a.host.live).is_some() || locked(&a.window).is_some() || a.files.connected() {
+    if locked(&a.host.live).is_some() || locked(&a.window).is_some() || a.files.connected() || a.host.usb.busy() {
         *idle = 0;
         return;
     }
@@ -461,7 +462,7 @@ fn state(a: &Agent) -> State {
         asking, burned, update, fresh: locked(&h.fresh).clone(),
         pc: pc_name(), fingerprint: fingerprint(&me), port: a.port, blocked: a.blocked.clone(), adapters: adapters(), paused: h.paused.load(Relaxed),
         missing: missing.and_then(|(k, t)| devices.iter().find(|d| d.key == k).map(|d| (d.name.clone(), t.as_secs() as u32))),
-        settings, devices, code: h.code(), approval, live, transfers: a.files.items(), files_connected: a.files.connected(), tested: locked(&h.tested).clone(),
+        settings, devices, code: h.code(), approval, live, transfers: a.files.items(), files_connected: a.files.connected(), tested: locked(&h.tested).clone(), usb: h.usb.view(),
     }
 }
 
@@ -509,10 +510,13 @@ fn command(a: &'static Agent, c: Command) {
         Command::Later => locked(&a.updates).postpone(super::store::unix_now()),
         Command::CancelCode => h.cancel_code(),
         Command::Answer(x) => h.answer(x),
+        Command::AnswerUsb(id, x) => h.usb.answer(id, x),
+        Command::EndUsb(id) => h.usb.disconnect(id),
+        Command::RevokeUsb(x) => h.usb.revoke(h, &x),
         Command::EndSession => h.end_session(),
         Command::Pause(p) => {
             h.paused.store(p, Relaxed);
-            if p { h.end_session() }
+            if p { h.end_session(); h.usb.end(None, lanremote_proto::usb::Why::Stopped) }
             h.security(super::host::Level::Info, if p { "Paused" } else { "Accepting connections" }, "");
             unsafe { icon(NIM_MODIFY, None) };
         }

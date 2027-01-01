@@ -5,6 +5,7 @@
 use crate::agent::discovery::Adapter;
 use crate::agent::host::{Answer, Entry, Tested};
 use crate::agent::store::{Device, Permissions, Settings};
+use crate::agent::usb::{Allowed, UsbView};
 use crate::update::Newer;
 use lanremote_proto::control::{ClientStats, ClientTiming, HostStats, HostTiming, Screen, Stream, StreamSettings};
 use lanremote_proto::files::Item;
@@ -21,6 +22,7 @@ pub enum Page {
     Encoder,
     Performance,
     Devices,
+    Usb,
     Security,
     Files,
     Diagnostics,
@@ -115,6 +117,7 @@ pub struct State {
     pub transfers: Vec<Item>,
     pub files_connected: bool,
     pub tested: Option<Tested>,
+    pub usb: UsbView,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -133,6 +136,10 @@ pub enum Command {
     RenewCode,
     CancelCode,
     Answer(Answer),
+    /// About a USB device, by its number.
+    AnswerUsb(u32, Answer),
+    EndUsb(u32),
+    RevokeUsb(Box<Allowed>),
     EndSession,
     Pause(bool),
     Forget(PublicKey),
