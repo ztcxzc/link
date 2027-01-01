@@ -192,7 +192,9 @@ impl Fitter {
         self.text(true);
         let mut modes = offered(&name);
         let size = (tablet.width as u32, tablet.height as u32);
-        if let Some(m) = missing(&modes, mode(&now), size).filter(|_| !self.refused) {
+        // Judged by the owner's own size: the present one may be for a device that has been unfolded since.
+        let base = self.changed.as_ref().and_then(|c| c.1).unwrap_or(mode(&now));
+        if let Some(m) = missing(&modes, base, size).filter(|_| !self.refused) {
             let list = [m.w, m.h, m.hz, now.dmPelsWidth, now.dmPelsHeight].map(|n| n.to_string());
             self.refused = !self::size(&["add".to_string()].into_iter().chain(list.iter().cloned()).collect::<Vec<_>>());
             if !self.refused {
@@ -208,6 +210,8 @@ impl Fitter {
         }
         let Some(m) = choose(&modes, mode(&now), size) else {
             let fits = same_shape((now.dmPelsWidth.max(now.dmPelsHeight), now.dmPelsWidth.min(now.dmPelsHeight)), (size.0.max(size.1).max(1), size.0.min(size.1).max(1)));
+            // Better the owner's own shape than that of another screen.
+            if !fits && self.changed.is_some() { self.restore(); self.text(true); }
             return if fits { Ok(None) } else { Err("this display offers no size with the device's shape".into()) };
         };
         let mut d = now;
