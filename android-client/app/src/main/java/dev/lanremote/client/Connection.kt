@@ -190,7 +190,7 @@ private fun Details(back: () -> Unit) {
                 NetTest.error?.let { Txt(it, T.small, C.bad) }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) { Txt("How long", T.small, C.muted); Choice(listOf(10, 30, 60), NetTest.seconds, { "$it s" }, Modifier.fillMaxWidth(), C.bg, { NetTest.running }) { NetTest.seconds = it } }
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) { Txt("A packet every", T.small, C.muted); Choice(listOf(20, 200, 500), NetTest.every, { "$it ms" }, Modifier.fillMaxWidth(), C.bg, { NetTest.running }) { NetTest.every = it } }
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) { Txt(if (Look.wide) "A packet every" else "Packet every, ms", T.small, C.muted); Choice(listOf(20, 200, 500), NetTest.every, { if (Look.wide) "$it ms" else "$it" }, Modifier.fillMaxWidth(), C.bg, { NetTest.running }) { NetTest.every = it } }
                 }
                 if (NetTest.running) Btn("Stop", modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Native.stopTest() }
                 else Btn("Test connection", Kind.Primary, Modifier.fillMaxWidth().padding(top = 16.dp), enabled = host != null && w != null) { NetTest.run(host!!.target()) }
