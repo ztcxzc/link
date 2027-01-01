@@ -37,6 +37,7 @@ class App : Application() {
         Remote.init(this)
         Pads.open(this)
         Transfers.init(this)
+        Usb.init(this)
         Updates.init(this)
     }
 }
@@ -209,7 +210,7 @@ object Remote {
             }
             return -11
         }
-        val info = Native.hostInfo(c).split("|", limit = 4)
+        val info = Native.hostInfo(c).split("|", limit = 5)
         step(g)
         val settings = settings(!viewer)
         val s = Native.start(c, settings + screen(), decoders(settings), events)
@@ -217,7 +218,7 @@ object Remote {
         step(g)
         main.post {
             if (g != generation) { io.execute { Native.close(s) }; return@post }
-            Store.remember(SavedHost(Base64.encodeToString(key, Base64.NO_WRAP), Native.beaconId(key), name, t.address, t.port, info[0] == "1", info[1].toIntOrNull() ?: 0, info[3]))
+            Store.remember(SavedHost(Base64.encodeToString(key, Base64.NO_WRAP), Native.beaconId(key), name, t.address, t.port, info[0] == "1", info[1].toIntOrNull() ?: 0, info[4]))
             pads = info[2].toIntOrNull() ?: 0
             target = full
             session = s

@@ -18,7 +18,7 @@ object Native {
     external fun beacon(data: ByteArray, length: Int): String?
     external fun beaconId(key: ByteArray): String
 
-    /** Blocking. [purpose]: 0 session, 1 files, 2 network test. */
+    /** Blocking. [purpose]: 0 session, 1 files, 2 network test, 3 USB device. */
     external fun connect(host: String, port: Int, identity: ByteArray, name: String, model: String, known: ByteArray?, purpose: Int, events: SessionEvents): Long
     external fun hostKey(connection: Long): ByteArray?
     external fun hostName(connection: Long): String
@@ -49,6 +49,14 @@ object Native {
     external fun decoderName(session: Long): String
     external fun close(session: Long)
 
+    external fun usbNew(): Long
+    /** Blocking. Lends the device behind [descriptor] until one side ends it; the file stays ours. Returns why, see [Usb.why]. */
+    external fun usbLend(usb: Long, connection: Long, descriptor: Int, maker: String, name: String, serial: String, events: UsbEvents): Int
+    external fun usbStop(usb: Long)
+    external fun usbFree(usb: Long)
+    /** Requests, failed, cancelled, open, bytes to the device, bytes from it, microseconds per answer. */
+    external fun usbStats(usb: Long): LongArray?
+
     external fun filesNew(folder: String, events: FileEvents): Long
     external fun filesRun(files: Long, connection: Long)
     external fun filesSend(files: Long, name: String, size: Long, descriptor: Int)
@@ -71,6 +79,8 @@ interface SessionEvents {
     fun onClosed(reason: Int)
     fun onRunTest()
 }
+/** 1 the PC's owner is being asked, 2 Windows has the device. */
+interface UsbEvents { fun onUsb(state: Int) }
 interface FileEvents { fun onFiles() }
 interface TestEvents { fun onSample(number: Int, micros: Int) }
 

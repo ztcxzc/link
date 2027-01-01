@@ -36,7 +36,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
-enum class Page(val label: String, val icon: ImageVector) { PC("PC", Icons.screen), Files("Files", Icons.folder), Connection("Connection", Icons.wifi), Settings("Settings", Icons.settings) }
+enum class Page(val label: String, val icon: ImageVector) { PC("PC", Icons.screen), Files("Files", Icons.folder), Connection("Connection", Icons.wifi), Usb("USB", Icons.usb), Settings("Settings", Icons.settings) }
+/** Without a USB host there is nothing to lend. */
+private val pages get() = Page.entries.filter { it != Page.Usb || Usb.possible }
 
 class MainActivity : ComponentActivity() {
     private var afterUnlock: (() -> Unit)? = null
@@ -124,6 +126,7 @@ fun Root(activity: MainActivity) {
                         Page.PC -> if (first) FirstPc(activity::connect) else PcPage(activity::connect)
                         Page.Files -> Files(activity)
                         Page.Connection -> ConnectionPage()
+                        Page.Usb -> UsbPage()
                         Page.Settings -> SettingsPage(activity)
                     }
                     Remote.notice?.let { Notice(it, Modifier.align(Alignment.BottomCenter)) }
@@ -157,10 +160,10 @@ private fun TopBar(page: Page, onPage: (Page) -> Unit) = Row(Modifier.fillMaxWid
         if (Remote.aside) ToDesktop(48.dp)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Page.entries.forEachIndexed { i, p ->
+        pages.forEachIndexed { i, p ->
             val on = p == page
             // The words stand 32 apart; the area that reacts reaches into the gaps.
-            Box(Modifier.height(56.dp).press(Role.Tab) { onPage(p) }.padding(start = 12.dp, end = if (i == Page.entries.lastIndex) 0.dp else 12.dp), Alignment.Center) {
+            Box(Modifier.height(56.dp).press(Role.Tab) { onPage(p) }.padding(start = 12.dp, end = if (i == pages.lastIndex) 0.dp else 12.dp), Alignment.Center) {
                 Txt(p.label, T.nav, if (on) C.text else C.muted, lines = 1)
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(24.dp, 3.dp).clip(CircleShape).background(if (on) C.accent else Color.Transparent))
             }
@@ -176,8 +179,8 @@ private fun LowBar(page: Page, onPage: (Page) -> Unit) = Row(Modifier.fillMaxWid
         if (Remote.aside) ToDesktop(40.dp)
     }
     Row {
-        Page.entries.forEachIndexed { i, p ->
-            Box(Modifier.fillMaxHeight().press(Role.Tab) { onPage(p) }.padding(start = 12.dp, end = if (i == Page.entries.lastIndex) 0.dp else 12.dp), Alignment.Center) { Txt(p.label, T.small, if (p == page) C.accent else C.muted, lines = 1) }
+        pages.forEachIndexed { i, p ->
+            Box(Modifier.fillMaxHeight().press(Role.Tab) { onPage(p) }.padding(start = 12.dp, end = if (i == pages.lastIndex) 0.dp else 12.dp), Alignment.Center) { Txt(p.label, T.small, if (p == page) C.accent else C.muted, lines = 1) }
         }
     }
 }
@@ -185,7 +188,7 @@ private fun LowBar(page: Page, onPage: (Page) -> Unit) = Row(Modifier.fillMaxWid
 /** An upright phone. */
 @Composable
 private fun Tabs(page: Page, onPage: (Page) -> Unit) = Row(Modifier.fillMaxWidth().height(72.dp)) {
-    Page.entries.forEach { p ->
+    pages.forEach { p ->
         val ink = if (p == page) C.accent else C.muted
         Column(Modifier.weight(1f).fillMaxHeight().press(Role.Tab) { onPage(p) }.padding(top = 13.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) { Icon(p.icon, color = ink); Txt(p.label, T.tab, ink, lines = 1) }
     }

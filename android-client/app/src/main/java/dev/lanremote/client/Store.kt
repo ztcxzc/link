@@ -101,6 +101,12 @@ object Store {
     var trials = listOf<Int>(); private set
     var trialsFor = ""; private set
 
+    /** Share USB devices that were shared before as soon as they are plugged in. Vendor and product of each. */
+    var usbAuto by mutableStateOf(false); private set
+    var usbKnown = setOf<String>(); private set
+    fun usbAuto(v: Boolean) { usbAuto = v; prefs.edit().putBoolean("usbAuto", v).apply() }
+    fun usbKnow(kin: String) { if (kin !in usbKnown) { usbKnown = usbKnown + kin; prefs.edit().putStringSet("usbKnown", usbKnown).apply() } }
+
     /** Whether the user has met the controls on the desktop. */
     var shown by mutableStateOf(false); private set
 
@@ -176,6 +182,7 @@ object Store {
             gameCodec = getInt("gameCodec", -1); gameSize = getInt("gameSize", 2560); gameFps = getInt("gameFps", 120)
             gameMbps = getInt("gameMbps", 150); gamePreset = getInt("gamePreset", 1); gameWait = getInt("gameWait", 16)
             trials = getString("trials", null)?.split(",")?.mapNotNull { it.toIntOrNull() } ?: emptyList(); trialsFor = getString("trialsFor", null) ?: ""
+            usbAuto = getBoolean("usbAuto", false); usbKnown = getStringSet("usbKnown", null)?.toSet() ?: emptySet()
             clipTime = getLong("clipTime", 0)
             clipHash = getString("clipHash", null) ?: ""
         }

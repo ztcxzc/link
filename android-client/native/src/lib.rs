@@ -6,6 +6,7 @@
 mod bridge;
 mod decoder;
 mod trial;
+mod usbfs;
 
 /// Keeps the causes of failures in the app's own cache, starting anew with each run. The HONOR
 /// Pad 9 drops all messages to Android's log.

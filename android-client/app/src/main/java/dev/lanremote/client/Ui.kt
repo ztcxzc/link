@@ -125,6 +125,7 @@ object Icons {
     val leave = icon("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9")
     val screen = icon("M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M8 21h8M12 17v4")
     val wifi = icon("M5 12.55a11 11 0 0 1 14 0", "M1.5 9a16 16 0 0 1 21 0", "M8.5 16.1a6 6 0 0 1 7 0", "M12 20h.01")
+    val usb = icon("M8 3h8v6H8z", "M6 9h12v5a6 6 0 0 1-12 0z", "M12 20v2M11 6h.01M13 6h.01")
     val next = icon("M9 6l6 6-6 6")
     val lock = icon("M5 11h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z", "M7 11V7a5 5 0 0 1 10 0v4")
     val trackpad = icon("M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M2 15h20M12 15v5")

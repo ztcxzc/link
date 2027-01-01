@@ -8,6 +8,7 @@ use crate::decoder::{kind, Decoder, Window};
 use jni::objects::{GlobalRef, JByteArray, JClass, JIntArray, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jintArray, jlong, jobject, jstring};
 use jni::{JNIEnv, JavaVM};
+use lanremote_client::usb::{lend, Lent, News};
 use lanremote_client::{connect, Connection, Error, Session, Sink};
 use lanremote_proto::beacon::Beacon;
 use lanremote_proto::control::*;
@@ -50,6 +51,8 @@ impl<T> Table<T> {
 static CONNECTIONS: LazyLock<Mutex<Table<Connection>>> = LazyLock::new(Default::default);
 static SESSIONS: LazyLock<Mutex<Table<Live>>> = LazyLock::new(Default::default);
 static FILES: LazyLock<Mutex<Table<Arc<Transfers>>>> = LazyLock::new(Default::default);
+
+static USB: LazyLock<Mutex<Table<Arc<Lent>>>> = LazyLock::new(Default::default);
 
 static STOP_TEST: AtomicBool = AtomicBool::new(false);
 
@@ -263,7 +266,7 @@ export! {
         let cb = Callback::new(&env, &cb);
         let hello = Hello { version: PROTOCOL_VERSION, name, model };
         let asking = || if let Some(c) = &cb { c.simple("onAsking") };
-        match connect(addr, &me, &hello, known.as_ref(), match purpose { 0 => Purpose::Session, 1 => Purpose::Files, _ => Purpose::Test }, asking) {
+        match connect(addr, &me, &hello, known.as_ref(), match purpose { 0 => Purpose::Session, 1 => Purpose::Files, 3 => Purpose::Usb, _ => Purpose::Test }, asking) {
             Ok(c) => CONNECTIONS.lock().unwrap().put(c),
             Err(e) => code(&e),
         }
@@ -278,10 +281,10 @@ export! {
         let n = CONNECTIONS.lock().unwrap().map.get(&h).map(|c| c.host.name.clone()).unwrap_or_default();
         jstr(&env, &n)
     }
-    /// "wireless|link Mbps|controllers|folder on the PC".
+    /// "wireless|link Mbps|controllers|USB devices|folder on the PC".
     fn Java_dev_lanremote_client_Native_hostInfo(env, h: jlong) -> jstring {
         let i = CONNECTIONS.lock().unwrap().map.get(&h).map(|c| c.info.clone()).unwrap_or_default();
-        jstr(&env, &format!("{}|{}|{}|{}", i.wireless as u8, i.link_mbps, i.pads, i.folder))
+        jstr(&env, &format!("{}|{}|{}|{}|{}", i.wireless as u8, i.link_mbps, i.pads, i.usb, i.folder))
     }
     /// Blocking. Uses up the connection. Calls onSample(number, microseconds) for each answer and
     /// returns sent, lost, average, min, max, jitter, Mbps, interruptions; null if it failed.
@@ -438,6 +441,41 @@ export! {
         if let Some(l) = l {
             l.session.close();
             l.view.decoder.set_window(None);
+        }
+    }
+
+    fn Java_dev_lanremote_client_Native_usbNew(_env) -> jlong { USB.lock().unwrap().put(Arc::default()) }
+    /// Blocking: lends the device behind `fd` over this connection until one side ends it. The file stays the caller's.
+    /// Returns why it ended, as the place in `Why`, or 10 if the tablet cannot get hold of the device.
+    fn Java_dev_lanremote_client_Native_usbLend(env, h: jlong, connection: jlong, fd: jint, maker: JString<'a>, name: JString<'a>, serial: JString<'a>, cb: JObject<'a>) -> jint {
+        let (maker, name, serial) = (text(&mut env, &maker), text(&mut env, &name), text(&mut env, &serial));
+        let c = CONNECTIONS.lock().unwrap().map.remove(&connection);
+        let l = USB.lock().unwrap().map.get(&h).cloned();
+        let (Some(c), Some(l), Some(cb)) = (c, l, Callback::new(&env, &cb)) else { return 7 };
+        let (dev, descriptors, configuration, speed) = match crate::usbfs::Usbfs::open(fd) {
+            Ok(x) => x,
+            Err(e) => { crate::note(&format!("usb: {e}")); return 10 }
+        };
+        let (rx, tx, s) = c.into_channel();
+        let offer = lanremote_proto::usb::Offer { maker, name, serial, speed, descriptors };
+        let why = lend(rx, tx, &dev, offer, configuration, &l.meter, &l.stop, &|| { let _ = s.shutdown(Shutdown::Both); }, &mut |n| {
+            cb.call("onUsb", "(I)V", |e, go| go(e, &[JValue::Int(match n { News::Asking => 1, News::Attached => 2 })]));
+        });
+        crate::note(&format!("usb: ended, {why:?}"));
+        why as jint
+    }
+    fn Java_dev_lanremote_client_Native_usbStop(_env, h: jlong) {
+        if let Some(l) = USB.lock().unwrap().map.get(&h) { l.stop.store(true, Relaxed) }
+    }
+    fn Java_dev_lanremote_client_Native_usbFree(_env, h: jlong) { USB.lock().unwrap().map.remove(&h); }
+    /// Requests, failed, cancelled, open, bytes to the device, bytes from it, microseconds per answer.
+    fn Java_dev_lanremote_client_Native_usbStats(env, h: jlong) -> jobject {
+        let l = USB.lock().unwrap().map.get(&h).cloned().unwrap_or_default();
+        let m = &l.meter;
+        let v = [m.requests.load(Relaxed), m.failed.load(Relaxed), m.cancelled.load(Relaxed), m.open.load(Relaxed) as u64, m.to_device.load(Relaxed), m.from_device.load(Relaxed), m.answer_us.load(Relaxed) as u64].map(|x| x as jlong);
+        match env.new_long_array(v.len() as i32) {
+            Ok(a) => { let _ = env.set_long_array_region(&a, 0, &v); a.into_raw() }
+            Err(_) => std::ptr::null_mut(),
         }
     }
 
