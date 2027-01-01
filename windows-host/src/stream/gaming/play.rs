@@ -129,7 +129,7 @@ impl Session {
         let (mut due, mut last, mut greeted, mut shape_id) = (clock_us(), None::<u32>, false, self.link.shape.load(Relaxed));
         let (mut meter, mut record) = (Meter::new(), Record { since: Some(began), ..Default::default() });
         // Until when a new start is on its way, and asking for another one changes nothing.
-        let (mut coming, mut silent) = (None::<Instant>, false);
+        let (mut coming, mut silent, mut good) = (None::<Instant>, false, 0);
         loop {
             loop {
                 match self.commands.try_recv() {
@@ -158,7 +158,7 @@ impl Session {
             let mut changed = false;
             while let Ok(f) = heard.try_recv() {
                 greeted = true;
-                if f.want != Want::Fresh { kept.confirm(f.good) }
+                if f.want != Want::Fresh { kept.confirm(f.good); good = f.good }
                 want = if f.want != Want::Nothing && coming.is_some_and(|t| Instant::now() < t) { Want::Nothing } else { f.want };
                 changed |= flow.hear(&f, ms);
                 pace.client(&ClientStats { refresh_us: f.refresh_us, period_us: f.period_us, lead_us: f.lead_us, ..Default::default() });
@@ -181,7 +181,7 @@ impl Session {
                 // A frame number of 0 would look like "nothing yet".
                 self.game.frame = self.game.frame.wrapping_add(1).max(1);
                 let frame = self.game.frame;
-                let bridge = if want == Want::Bridge && enc.bridges() { kept.bridge() } else { None };
+                let bridge = if want == Want::Bridge && frame.wrapping_sub(good) <= enc.bridge_span() { kept.bridge() } else { None };
                 let base = match (want, bridge) { (Want::Nothing, _) if last.is_some() => Base::Previous, (_, Some((slot, _))) => Base::Kept(slot), _ => Base::Nothing };
                 let keep = if base == Base::Nothing { kept.start(frame); Some(0) } else { kept.keep(frame) };
                 let result = match compute { Some(c) => Ok(c.result()), None => cap.picture().map_err(|e| e.message()) };

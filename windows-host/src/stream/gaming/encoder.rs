@@ -48,8 +48,14 @@ impl Encoder {
         match self { Self::Amf(e) => format!("{}, AMD AMF", name(e.codec)), Self::Other(e, _) => e.name() }
     }
     pub fn codec(&self) -> Codec { match self { Self::Amf(e) => e.codec, Self::Other(_, c) => *c } }
-    /// Whether a picture can build on a kept one.
-    pub fn bridges(&self) -> bool { matches!(self, Self::Amf(e) if e.codec != Codec::H264) }
+    /// How many pictures after the last one the tablet has a picture may come that builds on a kept one. 0: never.
+    ///
+    /// HEVC numbers its pictures in the stream with as few as four bits, and AMD uses no more. After a gap of more than
+    /// half of that range a decoder takes the next picture for an older one, and then looks for references that never
+    /// existed. AV1 names the place of a reference instead of counting.
+    pub fn bridge_span(&self) -> u32 {
+        match self { Self::Amf(e) if e.codec == Codec::Hevc => 8, Self::Amf(e) if e.codec == Codec::Av1 => u32::MAX, _ => 0 }
+    }
     /// Blocks until the picture is encoded; the result is valid until the next call. `keep` names a slot for this
     /// picture as a reference. Also says whether the picture stands alone.
     pub fn encode(&mut self, tex: &ID3D11Texture2D, base: Base, keep: Option<usize>) -> Result<(&[u8], bool), String> {
