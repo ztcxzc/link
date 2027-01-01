@@ -18,7 +18,7 @@ the PC through LAN Remote during the timing runs, which shares the encoder with 
 | Capture | DXGI Desktop Duplication, 8 bit, on the display's own chip | No copy for the encoder. One copy when the next picture is fetched |
 | Colours | Pixel shader, BGRA to NV12, or the video unit if that fails | **Queues behind the game's drawing** |
 | Encode | AMD AMF, otherwise Windows' Media Foundation (NVIDIA, Intel, Qualcomm), then the processor. HEVC, otherwise H.264 | The thread waits until the picture is done |
-| Packets | 1360 bytes each, Reed-Solomon parity of at least 3 %, ChaCha20-Poly1305 | The last 8 pictures are kept for repeats. Every packet is filled to full size |
+| Packets | 1360 bytes each, Reed-Solomon parity of at least 3 %, AES-128-GCM | The last 8 pictures are kept for repeats. Every packet is filled to full size |
 | Send | One system call for each packet, marked as live video for the Wi-Fi | Same thread as all steps above, so nothing is captured meanwhile |
 | Collect (tablet) | Pictures are released strictly in order | **One incomplete picture holds back all later ones**, for up to 40 ms |
 | Decode | MediaCodec to the display surface, low-latency decoder preferred | Up to 12 pictures may wait, and none is skipped, however old |
