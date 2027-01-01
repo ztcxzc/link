@@ -35,6 +35,8 @@ target/trace/release/examples/stress all small
 This streams a moving picture that exists only in graphics memory over a deliberately bad network, and then floods the host
 with strangers, garbage and files. Without `small` it uses the full size at 120 pictures per second.
 
+Gaming Mode has measurements of its own, described [in its report](08-gaming-mode.md#repeating-the-measurements).
+
 `cargo run --release --example testhost -- 52812 some-folder` starts a second host for trying apps in an emulator, where
 it is reached at `10.0.2.2:52812`. It leaves the PC's screen alone and devices can only watch.
 

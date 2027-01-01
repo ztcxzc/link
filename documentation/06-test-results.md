@@ -27,6 +27,8 @@ from there**. It has not been checked with a camera yet, and does not include to
 Typical stages for the desktop: capture 0 to 4 ms, encoding 3.2, network 1 to 5, decoding 11 to 12,
 display 20 to 26. The display step is the largest and depends on the 60 Hz panel.
 
+Gaming Mode has [its own report](08-gaming-mode.md).
+
 ## Under load, version 0.4.0
 
 The program `windows-host/examples/stress.rs` runs a real session on one PC, from recording to the repaired picture, and
@@ -244,6 +246,7 @@ In version 0.2.0:
 
 ## Not tested yet
 
+- Gaming Mode on the tablet and with a real game
 - Graphics chips from Intel, NVIDIA and Qualcomm, and Android devices other than the HONOR Pad 9, apart from emulated ones
 - Uninstalling, including the removal of the added screen size; signing in on the lock screen
 - The tablet's own touch keyboard: Android hides it while the keyboard cover is attached

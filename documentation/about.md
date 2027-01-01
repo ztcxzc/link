@@ -44,7 +44,9 @@ If the video of this PC's graphics chip cannot be used, step 1 finds that out an
   power cut. If Windows does not offer the size, LAN Remote adds it to the driver on AMD chips. Elsewhere it takes the best size there is.
 - Text gets grey instead of coloured edges meanwhile, because video would smear coloured ones.
 - Still pictures sharpen within a fraction of a second.
-- HEVC or H.264, chosen by what the device decodes in hardware.
+- HEVC or H.264, chosen by what the device decodes in hardware. Games can also use AV1.
+- **Gaming Mode:** while a game is in front on the PC, a second way of streaming takes over, made for little delay and quick repairs. It
+  has settings of its own, and both devices show when it is on. Afterwards everything is as before. See [Gaming Mode](08-gaming-mode.md).
 - Three qualities, Fast, Balanced and Sharp, or your own mix.
 - Zoom with two fingers, or one dot of the PC on one dot of the tablet.
 - Live numbers in a corner, if you want them.
@@ -81,7 +83,7 @@ The grip at the right edge, or Android's Back, opens it:
 | Sliders | Quality |
 | Clipboard | Sends or fetches copied text |
 | Folder | Files |
-| Dots | Ctrl+Alt+Del, trackpad mode, turning, live numbers, settings |
+| Dots | Ctrl+Alt+Del, trackpad mode, turning, live numbers, Gaming Mode, settings |
 | Red door | Leaves the desktop |
 
 Pages opened from here have a **Back to desktop** button, because the session goes on meanwhile. It is not there if you
@@ -127,6 +129,13 @@ The licenses of LAN Remote and of everything in it can be read under Settings, O
 | | Video format: HEVC, H.264 | HEVC, if the device has it |
 | | Most data: 35, 50, 80, 120 Mbit per second | 80 |
 | | Cool down when hot | on |
+| Gaming | Gaming Mode: Automatic, Always, Off | Automatic |
+| | Quality: Fast, Balanced, Sharp | Balanced |
+| | Largest picture | The screen's own |
+| | Pictures per second | The most the screen shows, up to 120 |
+| | Most data: 60, 100, 150, 250 Mbit per second | 150 |
+| | Video format: Best, HEVC, AV1, H.264 | Best |
+| | Skip late pictures: 8, 16, 33 ms | 16 ms |
 | Touch | Your finger: Touch, Trackpad, Pointer | Touch |
 | | Pointer speed, scrolling direction | Normal, natural |
 | Safety | Ask for the screen lock | off |
@@ -308,6 +317,7 @@ Measured on one pair of devices, an ASUS ROG Ally by cable and an HONOR Pad 9 ov
 ## Limits
 
 - Windows 10 and 11, 64-bit, on the PC. Android 9 and newer.
+- Gaming Mode has not been tried on a real tablet or with a real game yet. Game controllers are not supported.
 - No sound, no printing, no second screen at the same time. The screen to show can be chosen.
 - One device at a time.
 - Only within one network. Guest networks often keep devices apart; then the two cannot see each other.
@@ -339,6 +349,10 @@ firewall needs no rule for UDP.
 
 **Video** (UDP 52710 on the PC), 20 bytes before 1360 bytes of data: picture number, time of capture, time encoding took, length, keyframe flag, block,
 piece, number of repair pieces. Blocks have up to 100 pieces of data. Video is an Annex B stream without B-pictures.
+
+**Games.** If the PC's hello says that it knows Gaming Mode, the client sends `Gaming` with its wishes and its decoders. `Changed` tells the new stream. Video then has
+24 bytes before up to 1400 bytes of data: picture number, time of capture, time until encoded, length, kind, block, piece, number of repair pieces, how many pictures back the one it
+builds on is, and the last input that had been applied. The client answers on the input socket with the last picture it could use, what is missing, and whether it needs a picture built around the gap.
 
 **Input** (UDP 52711): the client's clock, the pointer shape it knows, the number of the first event, then all events not yet confirmed: move, move by,
 button, wheel, key, character, release all. Positions run from 0 to 65535 across the screen. The answer carries the PC's clock, the

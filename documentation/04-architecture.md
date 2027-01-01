@@ -27,6 +27,7 @@ A crash in the encoder or the interface therefore cannot take the agent down.
 | Area | Choice | Reason |
 |---|---|---|
 | Capture | DXGI Desktop Duplication | Measured 3 ms faster at p50, at a full 120 fps |
+| Games | A second way from the screen to the tablet, used only while a game is in front. See [Gaming Mode](08-gaming-mode.md) | What helps a game would cost everyday use memory and data, so that one stays as it is |
 | Encoder | AMD AMF called directly. On other chips, or if that fails, the driver's encoder through Media Foundation, then the other video format, then the processor at up to 1920x1200 and 30 fps | AMF is the quickest on AMD: 3.8 ms against 4.5 to 4.8 through Windows. Media Foundation is the one way every maker supports, without a library for each. The app says so when the processor has to do it |
 | Codec | HEVC, with H.264 as fallback. Balanced preset | The tablet has no hardware AV1 decoder. HEVC and H.264 decode equally fast there, and HEVC measured better in quality |
 | Copies | The encoder reads Windows' own duplication texture; it is copied only when the next picture is fetched | Encoding took 3.9 ms instead of 6.8 ms in a test on an otherwise idle PC |
