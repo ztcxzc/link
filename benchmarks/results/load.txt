@@ -1,0 +1,24 @@
+Processor in % of all 16 threads, private memory in MB, graphics chip in % by engine. 2304x1440, 120 per second, 100 Mbps.
+  4.1 s  processor 1.35  memory 142  3d 28.7, video codec 0 27.6
+  7.4 s  processor 2.14  memory 142  3d 28.2, video codec 0 27.7
+ 10.4 s  processor 1.58  memory 142  3d 28.6, video codec 0 27.4
+ 13.5 s  processor 1.51  memory 143  
+ 18.5 s  processor 1.79  memory 201  3d 8.1, compute 0 10.9, video codec 0 27.6
+ 21.5 s  processor 1.87  memory 182  3d 8.6, compute 0 11.1, video codec 0 27.9
+ 24.5 s  processor 1.62  memory 182  3d 8.4, compute 0 11.2, video codec 0 27.8
+ 27.6 s  processor 1.26  memory 182  3d 8.4, compute 0 11, video codec 0 28
+ 32.6 s  processor 2.22  memory 206  3d 7.7, compute 0 10.9, video codec 0 23.7
+ 35.6 s  processor 1.74  memory 185  3d 7.9, compute 0 11.1, video codec 0 23.8
+ 38.7 s  processor 1.65  memory 184  3d 7.8, compute 0 11, video codec 0 23.6
+ 41.7 s  processor 1.62  memory 184  3d 7.7, compute 0 10.9, video codec 0 23.6
+ 44.7 s  processor 1.55  memory 184  
+ 49.7 s  processor 0.97  memory 204  3d 7.8, compute 0 11.3, video codec 0 28.2
+ 52.8 s  processor 1.65  memory 169  3d 7.6, compute 0 11.4, video codec 0 28.1
+ 55.8 s  processor 1.38  memory 169  3d 7.6, compute 0 11.6, video codec 0 28.2
+ 58.8 s  processor 1.45  memory 169  3d 7.9, compute 0 11, video codec 0 27.8
+ 61.9 s  processor 1.61  memory 178  
+The runs, in order:
+everyday: Hevc, 119.9 per second, 100.1 Mbps
+gaming-hevc: Hevc, 119.9 per second, 94.9 Mbps
+gaming-av1: Av1, 120.0 per second, 94.1 Mbps
+gaming-h264: H264, 120.1 per second, 95.0 Mbps
