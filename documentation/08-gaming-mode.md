@@ -74,6 +74,37 @@ Measured with drawn, game-like scenes at 2560x1600, 120 pictures per second and 
 - **H.264:** VBAQ cost up to 2.3 points of VMAF. It cannot build on kept references here, so a loss needs a new start.
 - **Gradual refresh** is offered by the chip but was not compared. Kept references already repair a loss with one picture of nearly usual size.
 
+### 10 bits instead of 8
+
+Gaming Mode sends 8 bits per colour. The chip's video unit also makes HEVC Main 10, and with the same data that looks better, although the desktop itself has 8 bits.
+80 Mbps at 2560x1600 and 120 per second, 48 pictures per scene. Scene 4 is a dark one:
+
+| Scene | VMAF, 8 and 10 bits | PSNR | Visible steps (CAMBI, 0 is none) |
+|---|---|---|---|
+| 1 turning fast | 98.4 and 99.5 | 44.7 and 46.9 dB | 0.4 and 0 |
+| 2 running | 94.3 and 98.2 | 41.3 and 43.1 dB | 0.9 and 0 |
+| 3 a new place four times per second | 95.3 and 99.5 | 38.8 and 39.3 dB | 5.2 and 0.4 |
+| 4 night | 98.5 and 100 | 44.0 and 44.5 dB | 11.5 and 1.2 |
+| 5 fine text | 99.0 and 99.0 | 36.1 and 36.2 dB | 0.1 and 0 |
+
+- **Fair comparison:** these are compared with an original of 10 bits. With one of 8 bits, 10 bits win in scenes 1 to 4 as well.
+- **Time:** 3.1 to 3.2 and 3.2 to 3.4 ms in the median of three runs each, without the change of colours, while another stream ran.
+- **Not built in yet.** Whether the tablet decodes it as quickly, and shows the difference, has to be measured first.
+
+### A smaller picture on a slow network
+
+Gaming Mode lowers the data rate by itself, but not the size of the picture. Full size against 1920x1200 and 1600x1000, enlarged again, in VMAF:
+
+| Scene | 10 Mbps | 20 Mbps | 40 Mbps |
+|---|---|---|---|
+| 1 turning fast | **71.8**, 68.4, 67.4 | **84.0**, 77.8, 76.3 | **92.4**, 84.0, 82.2 |
+| 2 running | **77.0**, 62.5, 59.6 | **84.5**, 68.1, 64.7 | **90.3**, 72.3, 68.5 |
+| 3 a new place four times per second | **89.4**, 71.3, 67.7 | **93.2**, 74.1, 70.1 | **95.0**, 75.3, 71.2 |
+| 5 fine text | 86.0, **97.1**, 95.8 | 96.6, **99.0**, 98.4 | 99.0, **99.7**, 99.5 |
+
+In the three moving scenes full size was better at every rate. SSIM sees it slightly the other way round, and a smaller size wins for fine text. A change of size also needs a new encoder and a complete new
+picture, at the very moment when the network is weak. It is therefore not done. Below 10 Mbps it was not measured.
+
 Each chip needs its own answers. These settings are used on AMD only.
 
 ### The three formats
@@ -262,6 +293,8 @@ cargo run --release -p lanremote-proto --example road_lab 120
 | `full-size`, `late-limit` | Rates and speeds on a good network, late pictures. The bad networks in `full-size` were measured before the last repair of a fault |
 | `repair-simulated` | Ways to repair, simulated |
 | `tablet` | The real tablet, read from the PC's pages |
+| `ten-bit`, `ten-bit-8-bit-original` | 8 and 10 bits, compared with an original of 10 and of 8 bits |
+| `smaller-picture` | Full and smaller sizes at low rates |
 | `load` | Processor, memory and graphics chip |
 
 In `full-size` the fields `codec` and `size` name what the session began with. The field `way` names the format of the run. The later `formats` names the format really in use.
