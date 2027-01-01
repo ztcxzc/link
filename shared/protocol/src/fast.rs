@@ -242,6 +242,8 @@ pub struct Stats {
     /// Datagrams rebuilt from parity, and those asked for again.
     pub repaired: u32,
     pub resends: u32,
+    /// Of those, the ones that came twice after all.
+    pub late: u32,
     /// Times the chain of pictures broke, and pictures never given out.
     pub breaks: u32,
     pub dropped: u32,
@@ -269,15 +271,24 @@ pub struct Collector {
     stats: Stats,
     lost: u32,
     arrived: u32,
+    /// Pieces that were counted as lost, and whether they were asked for. One that comes although it is no longer needed
+    /// was late and not lost.
+    missed: VecDeque<(u32, u8, u8, bool)>,
+    /// The picture given out last had to be sent again in part: its time says nothing about the network.
+    pub resent: bool,
+    /// How long to wait for what may only be late, and when that was last changed.
+    mixed: Duration,
+    calm: Option<Instant>,
 }
 impl Default for Collector {
     fn default() -> Self {
-        Self { codecs: Codecs::default(), partial: VecDeque::new(), given: VecDeque::new(), newest: None, want: Want::Fresh, wanted: None, told: None, whole: None, patience: MIXED_UP, rounds: 3, again: Duration::from_millis(6), stats: Stats::default(), lost: 0, arrived: 0 }
+        Self { codecs: Codecs::default(), partial: VecDeque::new(), given: VecDeque::new(), newest: None, want: Want::Fresh, wanted: None, told: None, whole: None, patience: MIXED_UP, rounds: 3, again: Duration::from_millis(6), stats: Stats::default(), lost: 0, arrived: 0, missed: VecDeque::new(), resent: false, mixed: MIXED_UP, calm: None }
     }
 }
 
-/// Datagrams may overtake each other by this much.
+/// Datagrams may overtake each other by this much, until a network shows that it mixes them up more.
 const MIXED_UP: Duration = Duration::from_micros(1500);
+const MOST_MIXED_UP: Duration = Duration::from_millis(8);
 
 impl Collector {
     /// Repeating takes a round trip, which at home is shorter than the time between two pictures, so it usually wins.
@@ -290,7 +301,18 @@ impl Collector {
         let Some((h, payload)) = Header::read(plain) else { return };
         self.stats.received += 1;
         self.arrived = self.arrived.wrapping_add(1);
-        if self.given.back().is_some_and(|g| !before(*g, h.frame)) { return }
+        let missed = if self.keep(h, payload, now) { None } else { self.missed.iter().position(|m| (m.0, m.1, m.2) == (h.frame, h.block, h.shard)) };
+        if let Some((.., asked)) = missed.and_then(|i| self.missed.remove(i)) {
+            self.lost = self.lost.wrapping_sub(1);
+            self.stats.late += 1;
+            if asked { (self.mixed, self.calm) = ((self.mixed + Duration::from_micros(150)).min(MOST_MIXED_UP), Some(now)) }
+        } else if self.mixed > MIXED_UP && self.calm.is_none_or(|t| now.saturating_duration_since(t) > Duration::from_secs(1)) {
+            (self.mixed, self.calm) = ((self.mixed * 9 / 10).max(MIXED_UP), Some(now));
+        }
+    }
+    /// False if this one was no longer needed.
+    fn keep(&mut self, h: Header, payload: &[u8], now: Instant) -> bool {
+        if self.given.back().is_some_and(|g| !before(*g, h.frame)) { return false }
         if self.newest.is_none_or(|n| before(n, h.frame)) { self.newest = Some(h.frame) }
         let shape = Shape::of(h.len as usize).unwrap();
         let at = self.partial.partition_point(|p| before(p.header.frame, h.frame));
@@ -299,10 +321,10 @@ impl Collector {
             self.partial.insert(at, Partial { header: h, blocks, first: now, last: now, rounds: 0, asked: now, done: None });
         }
         let p = &mut self.partial[at];
-        if p.done.is_some() || (p.header.len, p.header.back) != (h.len, h.back) { return }
+        if p.done.is_some() || (p.header.len, p.header.back) != (h.len, h.back) { return false }
         p.last = now;
         let b = &mut p.blocks[h.block as usize];
-        if b.have >= b.data { return }
+        if b.have >= b.data { return false }
         if b.shards.is_empty() { b.shards.resize(b.data + h.parity as usize, None) }
         match b.shards.get_mut(h.shard as usize) {
             Some(s @ None) => {
@@ -311,17 +333,22 @@ impl Collector {
                 v.resize(shape.size, 0);
                 *s = Some(v);
             }
-            _ => return,
+            _ => return false,
         }
         b.have += 1;
         if b.have == b.data && b.shards[..b.data].iter().any(Option::is_none) {
             let (data, parity) = (b.data, b.shards.len() - b.data);
             let n = b.shards[..data].iter().filter(|s| s.is_none()).count() as u32;
             self.stats.repaired += n;
-            if p.rounds == 0 { self.lost = self.lost.wrapping_add(n) }
+            if p.rounds == 0 {
+                self.lost = self.lost.wrapping_add(n);
+                self.missed.extend(b.shards[..data].iter().enumerate().filter(|(_, s)| s.is_none()).map(|(i, _)| (h.frame, h.block, i as u8, false)));
+                while self.missed.len() > 256 { self.missed.pop_front(); }
+            }
             self.codecs.get(data, parity).reconstruct_data(&mut b.shards).expect("enough shards");
         }
         if p.blocks.iter().all(|b| b.have >= b.data) { p.done = Some(now) }
+        true
     }
 
     fn usable(&self, h: &Header) -> bool {
@@ -342,6 +369,7 @@ impl Collector {
         for b in &p.blocks { for s in &b.shards[..b.data] { data.extend_from_slice(s.as_ref().unwrap()) } }
         data.truncate(p.header.len as usize);
         let h = p.header;
+        self.resent = p.rounds > 0 || self.whole.is_some_and(|(until, ..)| before(h.frame, until));
         let plain = Plain { frame: h.frame, captured_us: h.captured_us, encoded_after_us: h.encoded_after_us, len: h.len, keyframe: h.back == 0, block: 0, shard: 0, parity: 0 };
         Some((h, Frame { header: plain, data, first_packet: p.first, complete: p.done.unwrap() }))
     }
@@ -366,9 +394,9 @@ impl Collector {
             let since = match self.gap() {
                 Some((_, _, t)) => t,
                 None if front.done.is_some() => return false,
-                None => self.partial.get(1).map_or(front.last + MIXED_UP, |n| n.first),
+                None => self.partial.get(1).map_or(front.last + self.mixed, |n| n.first),
             };
-            if now.saturating_duration_since(since) < self.patience && self.partial.len() <= 8 { return !self.pieces(now).is_empty() }
+            if now.saturating_duration_since(since) < self.patience.max(self.mixed) && self.partial.len() <= 8 { return !self.pieces(now).is_empty() }
             self.stats.breaks += 1;
             self.want = Want::Bridge;
         }
@@ -388,7 +416,7 @@ impl Collector {
         let mut out = Vec::new();
         let long = |t: Instant, d| now.saturating_duration_since(t) >= d;
         if let Some((first, n, since)) = self.gap() {
-            if n <= 3 && long(since, MIXED_UP) {
+            if n <= 3 && long(since, self.mixed) {
                 let due = |f: &u32| match self.whole {
                     Some((until, rounds, at)) if before(*f, until) => rounds < self.rounds && long(at, self.again),
                     _ => self.rounds > 0,
@@ -398,7 +426,7 @@ impl Collector {
         }
         for (i, p) in self.partial.iter().enumerate() {
             let clear = self.partial.get(i + 1).map_or(p.last, |n| n.first);
-            let due = if p.rounds == 0 { self.rounds > 0 && long(clear, MIXED_UP) } else { p.rounds < self.rounds && long(p.asked.max(p.last), self.again) };
+            let due = if p.rounds == 0 { self.rounds > 0 && long(clear, self.mixed) } else { p.rounds < self.rounds && long(p.asked.max(p.last), self.again) };
             // After a complete loss only a picture that stands alone is worth repairing.
             if p.done.is_some() || !due || self.want == Want::Fresh && p.header.back != 0 { continue }
             let m = p.missing();
@@ -428,9 +456,11 @@ impl Collector {
             if p.rounds == 0 {
                 self.stats.resends += n;
                 self.lost = self.lost.wrapping_add(n);
+                self.missed.extend(missing.iter().filter(|m| m.0 == p.header.frame).map(|m| (m.0, m.1, m.2, true)));
             }
             (p.rounds, p.asked) = (p.rounds + 1, now);
         }
+        while self.missed.len() > 256 { self.missed.pop_front(); }
         self.told = self.given.back().map(|g| (*g, self.want));
         Feedback { good: self.given.back().copied().unwrap_or(0), want: self.want, missing, received: self.arrived, lost: self.lost, ..Default::default() }
     }
@@ -611,6 +641,42 @@ mod tests {
         assert_eq!((k.keep(120), k.bridge()), (Some(0), Some((1, 116))));
         k.confirm(90);
         assert_eq!(k.bridge(), Some((1, 116)), "old news");
+    }
+
+    #[test]
+    fn late_is_not_lost() {
+        let (mut p, t) = (Packetizer::default(), Instant::now());
+        let mut c = running(&mut p, 1, t);
+        for f in 1..200u32 {
+            let now = t + us(f as u64 * 8000);
+            let all = cut(&mut p, f, 1, &bytes(40_000, f), 0);
+            // The last three take 4 ms longer.
+            for x in &all[..all.len() - 3] { c.push(x, now) }
+            let mut again = Vec::new();
+            for i in 1..40 { if c.check(now + us(i * 100)) { again.extend(c.feedback(now + us(i * 100)).missing) } }
+            for x in &all[all.len() - 3..] { c.push(x, now + us(4000)) }
+            for (f, b, s) in again { c.push(p.again(f, b, s).unwrap(), now + us(5000)) }
+            assert_eq!(c.pop().unwrap().0.frame, f);
+        }
+        assert_eq!(c.feedback(t + us(2_000_000)).lost, 0);
+        assert!(c.take_stats().resends < 90, "it learns to wait: {:?}", c.take_stats());
+    }
+
+    #[test]
+    fn what_was_rebuilt_too_early_is_not_lost() {
+        let (mut p, t) = (Packetizer::default(), Instant::now());
+        let mut c = running(&mut p, 1, t);
+        for f in 1..50u32 {
+            let now = t + us(f as u64 * 8000);
+            // One piece and its parity, and the parity is first. Every tenth piece never comes.
+            let all = cut(&mut p, f, 1, &bytes(900, f), 100);
+            c.push(&all[1], now);
+            assert_eq!(c.pop().unwrap().0.frame, f);
+            if f % 10 != 0 { c.push(&all[0], now + us(3000)) }
+        }
+        let s = c.take_stats();
+        assert_eq!((c.feedback(t).lost, s.repaired, s.late), (4, 49, 45));
+        assert_eq!(c.mixed, MIXED_UP, "nothing had to be asked for");
     }
 
     #[test]

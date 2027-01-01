@@ -52,8 +52,10 @@ impl Game {
             let way = at(f.complete).wrapping_add(o as u32).wrapping_sub(h.captured_us.wrapping_add(h.encoded_after_us)) as i32;
             let way = way.clamp(0, 5_000_000) as u32;
             self.network.add(way);
-            let (a, b) = self.way.unwrap_or((way, way));
-            self.way = Some((a.min(way), b.max(way)));
+            if !self.collector.resent {
+                let (a, b) = self.way.unwrap_or((way, way));
+                self.way = Some((a.min(way), b.max(way)));
+            }
         }
         if backlog >= most {
             self.collector.behind(h.frame.wrapping_sub(1));
@@ -93,7 +95,8 @@ impl Game {
     pub fn speak(&mut self, now: Instant, display: (u32, u32, u32)) -> Option<Feedback> {
         let urgent = self.collector.check(now);
         // Every few pictures, and as a sign of life when there are none.
-        let idle = self.told.is_none_or(|t| now.saturating_duration_since(t) > Duration::from_millis(50));
+        let pause = Duration::from_millis(if self.way.is_some() { 25 } else { 50 });
+        let idle = self.told.is_none_or(|t| now.saturating_duration_since(t) > pause);
         if !(urgent || self.collector.news() || idle) { return None }
         self.told = Some(now);
         let mut f = self.collector.feedback(now);
@@ -107,7 +110,7 @@ impl Game {
     pub fn timing(&mut self) -> ClientTiming {
         let c = self.collector.take_stats();
         ClientTiming {
-            pictures: std::mem::take(&mut self.pictures), dropped: c.dropped, breaks: c.breaks, packets: c.received, lost: c.repaired + c.resends, repaired: c.repaired,
+            pictures: std::mem::take(&mut self.pictures), dropped: c.dropped, breaks: c.breaks, packets: c.received, lost: (c.repaired + c.resends).saturating_sub(c.late), repaired: c.repaired,
             network: self.network.take(), decode: self.decode.take(), display: self.display.take(), total: self.total.take(),
             round_trip: self.round_trip.take(), response: self.response.take(), interval: self.interval.take(),
         }
