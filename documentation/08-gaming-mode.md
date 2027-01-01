@@ -89,7 +89,7 @@ Gaming Mode sends 8 bits per colour. The chip's video unit also makes HEVC Main 
 
 - **Fair comparison:** these are compared with an original of 10 bits. With one of 8 bits, 10 bits win in scenes 1 to 4 as well.
 - **Time:** 3.1 to 3.2 and 3.2 to 3.4 ms in the median of three runs each, without the change of colours, while another stream ran.
-- **Not built in yet.** Whether the tablet decodes it as quickly, and shows the difference, has to be measured first.
+- **Not built in yet.** The tablet's hardware decodes it, but at 2560x1600 and 120 per second without reserve, see below. Whether the difference is visible there has not been looked at.
 
 ### A smaller picture on a slow network
 
@@ -227,6 +227,30 @@ PC's own pages, seven in Gaming Mode and six in everyday use. The times compare 
 
 The test window itself stood almost still after every second start, also with no stream running at all. It starts over when that happens, and only the time after it was measured.
 
+### Where the time in the tablet goes
+
+**The decoder is almost at its limit.** Clips of 240 pictures at 80 Mbps, decoded on the tablet by a program of their own (`tools/decoder_lab.py`), so without network and display. The time is the middle and the
+95 % value at 120 per second, middle of six rounds:
+
+| Picture | Most per second, 8 and 10 bits | Time with 8 bits | Time with 10 bits |
+|---|---|---|---|
+| 2560x1600 | **125** and **123** | 12.7, 14.3 ms | 12.9, 15.8 ms |
+| 2304x1440 | 153 and 150 | 11.9, 13.2 ms | 12.1, 13.3 ms |
+| 2048x1280 | 192 and 188 | 10.7, 12.0 ms | 10.9, 12.5 ms |
+| 1920x1200 | 214, not measured | 10.3, 11.0 ms | not measured |
+
+- **Hardly any reserve:** 120 pictures per second are sent at 2560x1600. After a hiccup the decoder catches up by only five pictures per second. When the tablet was busy with other things, 10 bits
+  took 2 to 7 ms longer than 8 in some rounds, and as long in others. At 2304x1440 there was no such difference, but that was only measured while it was quiet.
+- **The data rate does not matter:** 40, 80 and 150 Mbps took equally long, and the limit is the same at 40 and 80.
+- **H.264** is no quicker: 127 per second at most, 12.6 ms.
+- **Price of a smaller picture** at 80 Mbps: in VMAF 98, 94 and 96 became 90, 78 and 80 at 2304x1440 in scenes 1 to 3. Fine text did not suffer.
+
+**The display step is 15.0 ms** in the middle, 10.7 at best and 18.7 at 95 %, from Android's own records of 126 pictures. Two reasons:
+
+- Android wants a picture 10.3 ms before it appears (one refresh and 2 ms). That part is fixed.
+- The panel is built upright. Android's graphics chip turns every picture of ours by 90 degrees, while the app's own controls already arrive turned and go to the display directly. If the PC turned the
+  picture before encoding, this step could go away. Whether that saves time has not been tried.
+
 ### What it costs the PC
 
 2304x1440, 120 per second, 100 Mbps, on an otherwise idle PC apart from the second stream. The streaming process only:
@@ -260,7 +284,7 @@ Games in exclusive or borderless full screen were not compared separately.
 | 9 | Manual choice | Tested in the emulator |
 | 10 | Input stays quick under video | Measured on the internal network |
 | 11 | No growing queue | Measured with a pretended decoder |
-| 12 | Decoder does not buffer needlessly | Its low-latency decoder is used. It takes 12 to 13 ms in the usual sample, **and why it is not less is open** |
+| 12 | Decoder does not buffer needlessly | Its low-latency decoder is used. It takes 12 to 13 ms and can hardly do more than 120 per second at 2560x1600 |
 | 13 | No endless standstill | Tested with lost, delayed and silent networks |
 | 14 | Files, clipboard, encryption, connecting | Automated tests passed |
 
@@ -295,6 +319,7 @@ cargo run --release -p lanremote-proto --example road_lab 120
 | `tablet` | The real tablet, read from the PC's pages |
 | `ten-bit`, `ten-bit-8-bit-original` | 8 and 10 bits, compared with an original of 10 and of 8 bits |
 | `smaller-picture` | Full and smaller sizes at low rates |
+| `tablet-decoder`, `tablet-decoder-limit` | The tablet's decoder at 120 per second, and as fast as it can. The first 24 rows of `tablet-decoder` always had the same order, and the next 40 as well |
 | `load` | Processor, memory and graphics chip |
 
 In `full-size` the fields `codec` and `size` name what the session began with. The field `way` names the format of the run. The later `formats` names the format really in use.
