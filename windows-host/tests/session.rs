@@ -239,6 +239,73 @@ fn real_stream_and_control() {
     assert!(!over(), "the owner ended it");
 }
 
+/// From everyday use to a game and back, with each format, over the same session.
+#[test]
+#[ignore = "needs a desktop and a video encoder"]
+fn profile_changes_and_comes_back() {
+    use lan_remote::agent::host::locked;
+    let rig = Rig::new("profile");
+    {
+        // The desktop stays as it is, and nothing here may touch it.
+        let mut s = locked(&rig.host.store);
+        let n = lan_remote::agent::store::Settings { fit_display: false, show_window: false, ..s.settings().clone() };
+        s.set_settings(n).unwrap();
+    }
+    let me = Identity::generate();
+    let mut c = connect(rig.addr, &me, &hello(), None, Purpose::Session, || {}).unwrap();
+    c.pair(&rig.host.new_code()).unwrap();
+    let key = c.host_key;
+    drop(c);
+    locked(&rig.host.store).update(&me.public, |d| d.permissions.control = false).unwrap();
+    let c = connect(rig.addr, &me, &hello(), Some(&key), Purpose::Session, || {}).unwrap();
+    assert!(c.info.gaming);
+    let got = Arc::new(Got::default());
+    let set = StreamSettings { max_width: 1280, max_height: 800, fps: 60, max_bitrate_mbps: 20, ..Default::default() };
+    let (s, first) = c.start(set, Screen { width: 1280, height: 800, hz: 60 }, got.clone()).unwrap();
+    let wait = |what: &str, f: &dyn Fn() -> bool| {
+        let t = Instant::now();
+        while !f() {
+            assert!(t.elapsed() < Duration::from_secs(8), "{what}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    };
+    let pictures = || got.frames.lock().unwrap().len();
+    let changed = || got.messages.lock().unwrap().iter().rev().find_map(|m| match m { ToClient::Changed(s) => Some(*s), _ => None });
+    wait("first picture", &|| pictures() > 0);
+    std::thread::sleep(Duration::from_millis(1200));
+    assert!(!first.gaming && !got.messages.lock().unwrap().iter().any(|m| matches!(m, ToClient::Playing(_) | ToClient::Timing(_))), "a tablet that never asked hears nothing of it");
+
+    let d = |codec| Decoder { codec, name: "test".into(), max_width: 4096, max_height: 2304, max_fps: 240, low_latency: true, decode_us: 0 };
+    let wish = |when, codec, decoders| ToHost::Gaming(GamingWishes { when, codec, max_width: 1280, max_height: 800, fps: 60, max_bitrate_mbps: 40, adaptive: true, preset: 1, decoders });
+    // What the tablet wants and has, and what may come of it.
+    for (codec, decoders, allowed) in [
+        (None, vec![d(Codec::Hevc), d(Codec::H264)], vec![Codec::Hevc, Codec::H264]),
+        (Some(Codec::H264), vec![d(Codec::Hevc), d(Codec::H264)], vec![Codec::H264]),
+        (Some(Codec::Av1), vec![d(Codec::Hevc), d(Codec::H264)], vec![Codec::Hevc, Codec::H264]),
+    ] {
+        got.messages.lock().unwrap().clear();
+        let before = pictures();
+        s.send(&wish(When::Always, codec, decoders));
+        wait("gaming", &|| changed().is_some_and(|c| c.gaming));
+        let now = changed().unwrap();
+        assert!(allowed.contains(&now.codec), "{now:?} for {codec:?}");
+        wait("a game's picture", &|| pictures() > before && s.is_playing());
+        assert!(got.frames.lock().unwrap()[before..].iter().any(|f| f.1.header.keyframe), "begins anew");
+        wait("its numbers", &|| got.messages.lock().unwrap().iter().any(|m| matches!(m, ToClient::Timing(t) if t.target_kbps <= 40_000)));
+        assert!(got.messages.lock().unwrap().iter().any(|m| matches!(m, ToClient::Playing(Some(_)))));
+        assert_eq!(locked(&rig.host.live).as_ref().map(|l| l.settings), Some(set), "everyday settings stay what they were");
+
+        got.messages.lock().unwrap().clear();
+        let before = pictures();
+        s.send(&wish(When::Never, None, vec![]));
+        wait("everyday use", &|| changed().is_some_and(|c| !c.gaming));
+        assert_eq!(changed(), Some(first), "exactly as before the game");
+        wait("everyday picture", &|| pictures() > before && !s.is_playing());
+        assert!(got.messages.lock().unwrap().iter().any(|m| matches!(m, ToClient::Playing(None))));
+    }
+    s.close();
+}
+
 #[test]
 fn network_test_measures_the_real_path() {
     use lan_remote::agent::host::locked;
