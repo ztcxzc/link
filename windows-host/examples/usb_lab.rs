@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2027 ztcxzc
 // SPDX-License-Identifier: GPL-3.0-only
-//! Tries out a USB device that an Android device lends: usb_lab PORT FOLDER [windows] [write]
+//! Tries out a USB device that an Android device lends: usb_lab PORT FOLDER [windows] [write] [image=FILE]
 //!
 //! A host on this PC only, as `testhost` is, which says yes to every USB device. Without `windows` this program itself is
 //! the USB/IP client in place of the driver, so nothing has to be installed: it reads the descriptors as Windows does, and
 //! then talks to the device in its own language. A flash drive is read, measured and (with `write`) written at its very
-//! end, where it puts back what was there. A keyboard shows what it types. With `windows` the device goes to Windows.
+//! end, where it puts back what was there; with `image` every byte is compared with what the drive is known to hold. A keyboard shows what it types. With `windows` the device goes to Windows.
 
 use lan_remote::agent::host::{locked, Answer, Host, Look};
 use lan_remote::agent::store::{Settings, Store};
@@ -84,7 +84,11 @@ impl Disk<'_> {
         }
         let s = good(self.c.done(Submit { ep: self.input, input: true, length: 13, ..Default::default() })?)?.data;
         if s.len() != 13 || &s[..4] != b"USBS" || s[4..8] != self.tag.to_le_bytes() { return Err(io::Error::other("bad status block")) }
-        if s[12] != 0 { return Err(io::Error::other(format!("command {:02x} failed", cdb[0]))) }
+        if s[12] != 0 {
+            // The disk says why: sense key, and two numbers that refine it.
+            let why = if cdb[0] == 3 { vec![0; 18] } else { self.run(&[3, 0, 0, 0, 18, 0], 18, None)? };
+            return Err(io::Error::other(format!("command {:02x} failed: {:02x} {:02x} {:02x}", cdb[0], why[2] & 15, why[12], why[13])));
+        }
         Ok(data)
     }
     fn move_blocks(&mut self, block: u32, size: u32, n: u16, out: Option<Vec<u8>>) -> io::Result<Vec<u8>> {
@@ -93,7 +97,7 @@ impl Disk<'_> {
     }
 }
 
-fn try_out(mut c: Client, write: bool) -> io::Result<()> {
+fn try_out(mut c: Client, write: bool, image: Option<Vec<u8>>) -> io::Result<()> {
     let first = c.control([0x80, 6, 0, 1, 0, 0, 18, 0])?;
     let head = c.control([0x80, 6, 0, 2, 0, 0, 9, 0])?;
     let whole = c.control([0x80, 6, 0, 2, 0, 0, head[2], head[3]])?;
@@ -124,13 +128,13 @@ fn try_out(mut c: Client, write: bool) -> io::Result<()> {
     println!("SIZE {} MB, blocks of {size}", (last as u64 + 1) * size as u64 / 1_000_000);
     for kb in [4u32, 64, 256, 1024] {
         let (n, t) = ((kb * 1024 / size) as u16, Instant::now());
-        let (mut block, mut total, mut sum) = (0, 0u64, 0u64);
+        let (mut block, mut total, mut wrong) = (0, 0u64, 0u64);
         while t.elapsed() < Duration::from_secs(2) && block + n as u32 <= last && total < 64 << 20 {
             let v = k.move_blocks(block, size, n, None)?;
-            sum = v.iter().fold(sum, |a, b| a.rotate_left(5) ^ *b as u64);
+            if let Some(i) = &image { wrong += v.iter().zip(&i[block as usize * size as usize..]).filter(|(a, b)| a != b).count() as u64; }
             (block, total) = (block + n as u32, total + v.len() as u64);
         }
-        println!("READ {kb} KB at a time: {:.1} MB/s, {:.2} ms each, sum {sum:016x} over {total}", total as f64 / 1e6 / t.elapsed().as_secs_f64(), t.elapsed().as_secs_f64() * 1000.0 / (total / (kb as u64 * 1024)).max(1) as f64);
+        println!("READ {kb} KB at a time: {:.1} MB/s, {:.2} ms each, {} MB{}", total as f64 / 1e6 / t.elapsed().as_secs_f64(), t.elapsed().as_secs_f64() * 1000.0 / (total / (kb as u64 * 1024)).max(1) as f64, total / 1_000_000, if image.is_some() { format!(", {wrong} bytes wrong") } else { String::new() });
     }
     if write {
         let (n, at) = ((65536 / size) as u16, last + 1 - 65536 / size);
@@ -144,12 +148,12 @@ fn try_out(mut c: Client, write: bool) -> io::Result<()> {
     Ok(())
 }
 
-struct Us { write: bool }
+struct Us { write: bool, image: Option<Vec<u8>> }
 impl Driver for Us {
     fn state(&self) -> DriverState { DriverState::Ready }
     fn attach(&self, port: u16, name: &str) -> io::Result<()> {
-        let (c, write) = (Client::open(port, name)?, self.write);
-        std::thread::spawn(move || println!("{}", match try_out(c, write) { Ok(()) => "FINISHED".into(), Err(e) => format!("ENDED {e}") }));
+        let (c, write, image) = (Client::open(port, name)?, self.write, self.image.clone());
+        std::thread::spawn(move || println!("{}", match try_out(c, write, image) { Ok(()) => "FINISHED".into(), Err(e) => format!("ENDED {e}") }));
         Ok(())
     }
 }
@@ -162,7 +166,7 @@ fn main() {
     store.set_settings(Settings { fit_display: false, awake: 2, ..Settings::default() }).unwrap();
     let exe = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("lan-remote.exe");
     let mut host = Host::new(store, exe);
-    if !has("windows") { host.usb.driver = Box::new(Us { write: has("write") }) }
+    if !has("windows") { host.usb.driver = Box::new(Us { write: has("write"), image: args.iter().find_map(|a| a.strip_prefix("image=")).map(|p| std::fs::read(p).unwrap()) }) }
     static HOST: OnceLock<Arc<Host>> = OnceLock::new();
     host.notify = Box::new(|look| if let (Some(h), Look::Code) = (HOST.get(), look) { println!("CODE {}", h.code().unwrap().0) });
     let host = Arc::new(host);
