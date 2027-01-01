@@ -5,7 +5,6 @@
 //! A game fills the queue for drawing, and everything else that wants to draw waits in line behind it. The compute
 //! queue runs beside it. Only Direct3D 12 can reach that queue, so the textures are shared between the two versions.
 
-use std::ffi::c_void;
 use windows::core::{Interface, Result, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, E_FAIL, GENERIC_ALL, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Graphics::Direct3D::D3D_FEATURE_LEVEL_11_0;
@@ -26,8 +25,8 @@ pub struct Compute {
     fence: ID3D12Fence,
     done: HANDLE,
     count: u64,
-    /// The picture last given, so that its description is made only once.
-    source: Option<(*mut c_void, ID3D12Resource)>,
+    /// The picture last given, so that it is opened only once. Keeping it means that no other one can get its address.
+    source: Option<(ID3D11Texture2D, ID3D12Resource)>,
     size: (u32, u32),
     /// Size of a pixel of the result in the picture, and of the picture's own pixels.
     scale: [f32; 4],
@@ -88,11 +87,11 @@ impl Compute {
     /// `picture` must come from `shared` and be finished. Returns once the result is.
     pub fn convert(&mut self, picture: &ID3D11Texture2D) -> Result<&ID3D11Texture2D> {
         unsafe {
-            if self.source.as_ref().is_none_or(|(p, _)| *p != picture.as_raw()) {
+            if self.source.as_ref().is_none_or(|(p, _)| p != picture) {
                 let r = open(&self.device, picture)?;
                 let d = D3D12_SHADER_RESOURCE_VIEW_DESC { Format: DXGI_FORMAT_B8G8R8A8_UNORM, ViewDimension: D3D12_SRV_DIMENSION_TEXTURE2D, Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING, Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 { Texture2D: D3D12_TEX2D_SRV { MipLevels: 1, ..Default::default() } } };
                 self.device.CreateShaderResourceView(&r, Some(&d), slot(&self.device, &self.heap, 0));
-                self.source = Some((picture.as_raw(), r));
+                self.source = Some((picture.clone(), r));
             }
             self.allocator.Reset()?;
             self.list.Reset(&self.allocator, &self.state)?;
