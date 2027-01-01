@@ -172,7 +172,7 @@ impl Session {
 
             let still = now.wrapping_sub(moved) >= 2 * pace.interval_us();
             let wants = have && !silent && (greeted || began.elapsed() > Duration::from_millis(1500))
-                && (ready.is_some() || want != Want::Nothing || refine > 0 && still);
+                && ms >= flow.pause && (ready.is_some() || want != Want::Nothing || refine > 0 && still);
             let mut left = (due.wrapping_sub(now) as i32).max(0) as u32;
             if let (true, Some(l)) = (unheard, last) { left = left.max(100_000u32.saturating_sub(now.wrapping_sub(l))) }
             if wants && left < 1000 {
@@ -204,6 +204,7 @@ impl Session {
                 meter.frame(shown.map(|c| t0.wrapping_sub(c)), t1.wrapping_sub(t0), data.len());
                 // A new start is several times as large, and everything depends on it.
                 let parity = flow.parity_percent() * if alone { 2 } else { 1 };
+                flow.sent(data.len(), ms);
                 let _ = post.send(Post::Picture { frame, captured_us: captured, encoded_after_us: t1.wrapping_sub(captured), back, input, parity, data: v });
                 if alone {
                     (want, coming) = (Want::Nothing, Some(Instant::now() + Duration::from_millis(40)));
