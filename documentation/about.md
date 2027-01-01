@@ -332,7 +332,7 @@ Measured on one pair of devices, an ASUS ROG Ally by cable and an HONOR Pad 9 ov
 | Packets lost over five minutes | 0.03 to 0.16 %, repaired |
 | From opening the app to the desktop | 0.5 to 2 s |
 | Memory of the waiting PC program | about 3 MB |
-| Size of the PC program / Android app | 2.6 MB / 5.2 MB |
+| Size of the PC program / Android app | 3.1 MB / 7.2 MB |
 
 ## Limits
 
