@@ -1,7 +1,7 @@
 # Gaming Mode: audit before building
 
 What the streaming path did in version 0.4.3, where the time goes when a game runs, and what follows from that for a second
-profile. Written on 1 January 2027, before any streaming code was changed.
+profile. Written on 1 January 2027, before any streaming code was changed. What came of it is in [Gaming Mode](08-gaming-mode.md).
 
 **In short:** the video format is not the problem. With a game keeping the graphics chip busy, encoding itself stays at about
 3.5 ms. What grows is the small step before it that turns the picture into video colours: it waits in line behind the game's own
