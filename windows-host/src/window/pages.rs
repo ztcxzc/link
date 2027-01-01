@@ -100,7 +100,7 @@ fn bytes(n: u64) -> String {
     match n { 0..1000 => format!("{n} B"), 1000..1_000_000 => format!("{:.0} KB", f / 1e3), 1_000_000..1_000_000_000 => format!("{:.1} MB", f / 1e6), _ => format!("{:.2} GB", f / 1e9) }
 }
 fn link(mbps: u32) -> String { if mbps >= 1000 { format!("{} Gbps", mbps as f32 / 1000.0) } else { format!("{mbps} Mbps") } }
-fn codec(c: Codec) -> &'static str { match c { Codec::Hevc => "HEVC", Codec::H264 => "H.264" } }
+fn codec(c: Codec) -> &'static str { match c { Codec::Hevc => "HEVC", Codec::H264 => "H.264", Codec::Av1 => "AV1" } }
 /// The size of the picture for a display, as the host will compute it.
 fn fit(w: u32, h: u32, bw: u32, bh: u32) -> (u32, u32) {
     let k = (bw as f32 / w as f32).min(bh as f32 / h as f32).min(1.0);
@@ -1369,7 +1369,7 @@ mod tests {
         let device = |n: u8, name: &str, trusted| Device { key: [n; 32], name: name.into(), model: "HEY2-W09".into(), address: "192.168.1.20".into(), paired: 1_790_000_000, last_seen: 1_798_700_000, trusted, permissions, screen: Screen { width: 2560, height: 1600, hz: 60 },
             history: (0..4).map(|i| PastSession { started: 1_798_700_000 - i * 90_000, seconds: 3600 + i as u32 * 700, rtt_us: 4100, bytes: 9_000_000_000 }).collect() };
         let item = |id, name: &str, outgoing, done, state| Item { id, name: name.into(), outgoing, size: 48_000_000, done, state, bytes_per_second: 12_000_000 };
-        let stream = Stream { codec: Codec::Hevc, width: 2560, height: 1440, screen_width: 2560, screen_height: 1440, fps: 60, attention: false };
+        let stream = Stream { codec: Codec::Hevc, width: 2560, height: 1440, screen_width: 2560, screen_height: 1440, fps: 60, attention: false, gaming: false };
         State {
             pc: "TEST-PC".into(), fingerprint: "A1B2 C3D4 E5F6 0718 2930 4152 6374 8596".into(), port: CONTROL_PORT, blocked: (state == 3).then(|| "TCP port 52712 is in use by another program".into()),
             adapters: vec![crate::agent::discovery::Adapter { name: "Ethernet".into(), description: "Realtek USB GbE Family Controller".into(), address: [192, 168, 1, 10].into(), prefix: 24, gateway: Some([192, 168, 1, 1].into()), mbps: 1000, wireless: false }],

@@ -5,9 +5,12 @@
 use lanremote_proto::datagram::{Opener, Sealer};
 use lanremote_proto::input::{Event, HostState, Receiver};
 use lanremote_proto::control::MediaKeys;
+use super::gaming::Post;
 use super::road::Road;
+use lanremote_proto::fast::Feedback;
 use std::net::UdpSocket;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed};
+use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{POINT, RECT};
@@ -24,6 +27,28 @@ pub struct Link {
     pub stop: AtomicBool,
     pub silent: AtomicBool,
     allowed: bool,
+    /// A game is streamed: the tablet says more, and the game may want movement instead of positions.
+    pub gaming: AtomicBool,
+    pub ear: Mutex<Option<Ear>>,
+    /// When the tablet was last heard.
+    pub heard_us: AtomicU32,
+    /// Microseconds from each datagram's arrival until Windows had its input, during a game.
+    pub took: Mutex<Vec<u32>>,
+}
+
+/// Where the tablet's word on a game's pictures goes: what it misses straight to the sender, the rest to the loop.
+pub struct Ear {
+    pub feedback: Sender<Feedback>,
+    pub repeat: Sender<Post>,
+}
+
+/// Whether the program in front has taken the pointer for itself, as games do in which the mouse turns the view.
+fn held_by_game(rect: &RECT) -> bool {
+    let (mut ci, mut clip) = (CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() }, RECT::default());
+    let hidden = unsafe { GetCursorInfo(&mut ci) }.is_ok() && ci.flags.0 & CURSOR_SHOWING.0 == 0;
+    // Some leave it visible and hold it in one spot.
+    let caught = unsafe { GetClipCursor(&mut clip) }.is_ok() && (clip.right - clip.left) * 4 < rect.right - rect.left && (clip.bottom - clip.top) * 4 < rect.bottom - rect.top;
+    hidden || caught
 }
 
 impl Link {
@@ -38,7 +63,15 @@ impl Link {
             stop: AtomicBool::new(false),
             silent: AtomicBool::new(false),
             allowed,
+            gaming: AtomicBool::new(false),
+            ear: Mutex::default(),
+            heard_us: AtomicU32::new(0),
+            took: Mutex::default(),
         }
+    }
+    /// The lower half of the first input that Windows has not been told.
+    pub fn next_input(&self) -> u16 {
+        self.next_input.load(Relaxed) as u16
     }
     pub fn set_rect(&self, r: &RECT) {
         for (a, v) in self.rect.iter().zip([r.left, r.top, r.right, r.bottom]) {
@@ -63,6 +96,7 @@ impl Link {
             cursor_x: x - r.left,
             cursor_y: y - r.top,
             cursor_shape: self.shape.load(Relaxed),
+            cursor_held: self.gaming.load(Relaxed) && held_by_game(&r),
         };
         let mut g = self.sealer.lock().unwrap();
         let (s, buf) = &mut *g;
@@ -73,15 +107,36 @@ impl Link {
     /// Runs until `stop`. Everything still held down is released at the end.
     pub fn run(&self, keys: &MediaKeys) {
         let (mut opener, mut rx, mut held, mut buf) = (Opener::new(&keys.input_up), Receiver::default(), Held::default(), [0u8; 2048]);
-        let (mut last, mut last_report) = (None::<Instant>, Instant::now());
+        let (mut last, mut last_report, mut newest) = (None::<Instant>, Instant::now(), 0u32);
         self.report(0); // opens the way through the firewall for the client's first datagram
         while !self.stop.load(Relaxed) {
             // A reset only means the client's socket is not open yet.
             if let Some(n) = self.road.recv(&mut buf) {
+                let arrived = super::clock_us();
                 if let Some(plain) = opener.open(&mut buf[..n]) {
-                    let rect = self.get_rect();
-                    if let Some(clock) = rx.read(plain, |e| if self.allowed { held.apply(e, &rect) }) {
+                    let (rect, gaming, before) = (self.get_rect(), self.gaming.load(Relaxed), rx.next());
+                    let grabbed = gaming && held_by_game(&rect);
+                    let apply = |e| match e {
+                        _ if !self.allowed => {}
+                        // The game adds these up itself; Windows' pointer, and its acceleration, play no part.
+                        Event::MoveBy { dx, dy } if grabbed => send(&[mouse(MOUSEEVENTF_MOVE, dx as i32, dy as i32, 0)]),
+                        e => held.apply(e, &rect),
+                    };
+                    if let Some((clock, rest)) = rx.read_all(plain, apply) {
                         self.next_input.store(rx.next(), Relaxed);
+                        self.heard_us.store(arrived, Relaxed);
+                        if gaming {
+                            if rx.next() != before { let mut t = self.took.lock().unwrap(); if t.len() < 4096 { t.push(super::clock_us().wrapping_sub(arrived)) } }
+                            // Of two that overtook each other, the older one knows less.
+                            if let Some(mut f) = Feedback::read(rest).filter(|_| clock.wrapping_sub(newest) as i32 > 0) {
+                                newest = clock;
+                                if let Some(ear) = &*self.ear.lock().unwrap() {
+                                    let missing = std::mem::take(&mut f.missing);
+                                    if !missing.is_empty() { let _ = ear.repeat.send(Post::Again(missing)); }
+                                    let _ = ear.feedback.send(f);
+                                }
+                            }
+                        }
                         self.report(clock.max(1));
                         last = Some(Instant::now());
                         last_report = Instant::now();

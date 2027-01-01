@@ -21,6 +21,7 @@ fn main() {
     shader("color.hlsl", "luma", "ps_5_0");
     shader("color.hlsl", "chroma", "ps_5_0");
     shader("gaming_color.hlsl", "convert", "cs_5_1");
+    shader("gaming_color.hlsl", "shrink", "cs_5_1");
     // Loaded when first used: some editions of Windows lack the media parts, and waiting for a tablet needs none of these.
     for dll in ["mfplat", "qwave", "winhttp", "d3d11", "d3d12", "dxgi", "pdh", "dwrite", "dwmapi"] {
         println!("cargo:rustc-link-arg-bins=/DELAYLOAD:{dll}.dll");
@@ -30,7 +31,7 @@ fn main() {
     println!("cargo:rerun-if-changed=res");
     let mut native = cc::Build::new();
     native.cpp(true).std("c++17").static_crt(true).include("third_party/amf").include("third_party/adlx");
-    native.file("native/amf_shim.cpp").file("native/adlx_shim.cpp");
+    native.file("native/amf_shim.cpp").file("native/adlx_shim.cpp").file("native/gaming_shim.cpp");
     if std::env::var_os("CARGO_FEATURE_TRACE").is_some() { native.file("native/lab_shim.cpp"); }
     native.compile("amf_shim");
     winresource::WindowsResource::new()

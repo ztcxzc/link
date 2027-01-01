@@ -149,6 +149,8 @@ impl Capture {
             let (tw, th) = (dd.ModeDesc.Width, dd.ModeDesc.Height);
             let latest_size = if matches!(dd.Rotation, DXGI_MODE_ROTATION_ROTATE90 | DXGI_MODE_ROTATION_ROTATE270) { (th, tw) } else { (tw, th) };
             let latest = texture(&device, latest_size.0, latest_size.1)?;
+            #[cfg(feature = "trace")]
+            let latest = if std::env::var_os("LANREMOTE_PATTERN").is_some() { super::gaming::compute::shared(&device, latest_size.0, latest_size.1, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_FLAG(D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0))? } else { latest };
             let out_size = fit(tw, th, max_w, max_h);
             let rotated = !matches!(dd.Rotation, DXGI_MODE_ROTATION_IDENTITY | DXGI_MODE_ROTATION_UNSPECIFIED);
             let color = Color::new(&device, &context, out_size.0, out_size.1).ok();
@@ -198,6 +200,22 @@ impl Capture {
             }
             Next::Update(u)
         }
+    }
+
+    /// For games: Windows' own picture, if there is one. It may be read until `give_back`.
+    pub fn held(&self) -> Option<&ID3D11Texture2D> {
+        #[cfg(feature = "trace")]
+        if self.pattern.is_some() { return Some(&self.latest) }
+        self.held.as_ref()
+    }
+    /// Returns it without keeping a copy. False if the capture is lost.
+    pub fn give_back(&mut self) -> bool {
+        self.held.take().is_none() || unsafe { self.dup.ReleaseFrame().is_ok() }
+    }
+    /// The size of Windows' picture, and whether it lies on its side.
+    pub fn source(&self) -> ((u32, u32), bool) {
+        let d = unsafe { self.dup.GetDesc() };
+        ((d.ModeDesc.Width, d.ModeDesc.Height), !matches!(d.Rotation, DXGI_MODE_ROTATION_IDENTITY | DXGI_MODE_ROTATION_UNSPECIFIED))
     }
 
     /// The picture to encode, scaled if needed, in the encoder's colours.
@@ -281,6 +299,7 @@ struct Pattern {
     step: u32,
     at: u32,
     due: std::time::Instant,
+    done: ID3D11Query,
 }
 #[cfg(feature = "trace")]
 impl Pattern {
@@ -307,7 +326,9 @@ impl Pattern {
         let d = D3D11_TEXTURE2D_DESC { Width: w, Height: h * 2, MipLevels: 1, ArraySize: 1, Format: DXGI_FORMAT_B8G8R8A8_UNORM, SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 }, Usage: D3D11_USAGE_IMMUTABLE, BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32, ..Default::default() };
         let mut t = None;
         unsafe { dev.CreateTexture2D(&d, Some(&D3D11_SUBRESOURCE_DATA { pSysMem: px.as_ptr().cast(), SysMemPitch: w * 4, SysMemSlicePitch: 0 }), Some(&mut t))? };
-        Ok(Self { source: t.unwrap(), size: (w, h), step, at: 0, due: std::time::Instant::now() })
+        let mut q = None;
+        unsafe { dev.CreateQuery(&D3D11_QUERY_DESC { Query: D3D11_QUERY_EVENT, MiscFlags: 0 }, Some(&mut q))? };
+        Ok(Self { source: t.unwrap(), size: (w, h), step, at: 0, due: std::time::Instant::now(), done: q.unwrap() })
     }
     fn next(&mut self, ctx: &ID3D11DeviceContext, to: &ID3D11Texture2D, timeout_ms: u32) -> Next {
         let (now, most) = (std::time::Instant::now(), std::time::Duration::from_millis(timeout_ms as u64));
@@ -322,6 +343,10 @@ impl Pattern {
         let mut t = 0;
         unsafe {
             ctx.CopySubresourceRegion(to, 0, 0, 0, 0, &self.source, 0, Some(&from));
+            // The gaming profile reads it with another version of Direct3D, which does not wait for this one.
+            ctx.End(&self.done);
+            let mut b = windows::core::BOOL(0);
+            while ctx.GetData(&self.done, Some(&mut b as *mut _ as *mut _), 4, 0).is_ok() && !b.as_bool() { std::thread::yield_now() }
             let _ = windows::Win32::System::Performance::QueryPerformanceCounter(&mut t);
         }
         Next::Update(Update { presented: Some(t), ..Default::default() })

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Messages between the host's own processes, over anonymous pipes.
 
-use lanremote_proto::control::{ClientStats, EndReason, HostStats, MediaKeys, Stream, StreamSettings};
+use lanremote_proto::control::{ClientStats, EndReason, GamingWishes, HostStats, HostTiming, MediaKeys, Stream, StreamSettings};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::net::IpAddr;
@@ -32,6 +32,7 @@ pub enum ToWorker {
     Stop,
     /// The host is about to close, and probably comes back.
     Close,
+    Gaming(GamingWishes),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -44,6 +45,9 @@ pub enum FromWorker {
     /// The tablet stopped answering on the input channel, or started again.
     Silent(bool),
     Notice(String),
+    /// A game gets the gaming profile, with its name if one was found; `None` when it is over.
+    Playing(Option<String>),
+    Timing(HostTiming),
     Ended(EndReason, String),
 }
 

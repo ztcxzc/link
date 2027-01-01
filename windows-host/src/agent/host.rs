@@ -112,6 +112,12 @@ pub struct Live {
     /// In force now, and what the tablet asked for.
     pub settings: StreamSettings,
     wanted: StreamSettings,
+    /// What the tablet wants for games; older versions of it say nothing.
+    pub gaming: Option<GamingWishes>,
+    /// The game that has the gaming profile now. Empty if it has no name.
+    pub playing: Option<String>,
+    /// The last second of it, here and on the tablet.
+    pub timing: Option<(HostTiming, ClientTiming)>,
     pub screen: Screen,
     pub permissions: Permissions,
     rtt: (u64, u32),
@@ -501,6 +507,7 @@ impl Host {
             folder: locked(&self.store).settings().receive_dir.display().to_string(),
             wireless: a.as_ref().is_some_and(|a| a.wireless),
             link_mbps: a.map_or(0, |a| a.mbps),
+            gaming: true,
         }
     }
     pub fn answer(&self, a: Answer) {
@@ -534,6 +541,8 @@ impl Host {
         if set.profile != 0 {
             s = set.stream;
         }
+        // Only games may use this one, and they have settings of their own.
+        if s.codec == Codec::Av1 { s.codec = Codec::Hevc }
         s.max_bitrate_mbps = s.max_bitrate_mbps.clamp(5, 200);
         s.max_width = s.max_width.clamp(320, 4096);
         s.max_height = s.max_height.clamp(240, 4096);
@@ -542,6 +551,17 @@ impl Host {
         // 3 leaves the choice to whoever chose the rest.
         s.preset = if set.preset < 3 { set.preset } else { s.preset.min(2) };
         s
+    }
+
+    /// The same for games. Their data rate has its own limit, so that the one above stays what it is.
+    fn limited_game(&self, mut g: GamingWishes, screen: Screen) -> GamingWishes {
+        g.max_bitrate_mbps = g.max_bitrate_mbps.clamp(5, 500);
+        g.max_width = g.max_width.clamp(320, 4096);
+        g.max_height = g.max_height.clamp(240, 4096);
+        g.fps = g.fps.min(if screen.hz == 0 { 120 } else { screen.hz.max(30) }).clamp(30, 240);
+        g.preset = g.preset.min(2);
+        g.decoders.truncate(16);
+        g
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -584,7 +604,7 @@ impl Host {
         let id = self.next_id.fetch_add(1, Relaxed);
         *locked(&self.live) = Some(Live {
             key, name: name.clone(), address: peer.ip(), since: Instant::now(), started: unix_now(), stream: None,
-            host: HostStats::default(), client: ClientStats::default(), silent_since: None, ended_here: false, fallback: None, encoder: String::new(), bytes: 0, settings, wanted, screen, permissions,
+            host: HostStats::default(), client: ClientStats::default(), silent_since: None, ended_here: false, fallback: None, encoder: String::new(), bytes: 0, gaming: None, playing: None, timing: None, settings, wanted, screen, permissions,
             rtt: (0, 0), tx: tx.clone(), socket: s.try_clone()?, to_worker: to_worker.clone(), id,
         });
         (self.notify)(Look::Change);
@@ -621,6 +641,19 @@ impl Host {
                             me.note(Level::Info, "Bitrate adjusted", format!("Target set to {} Mbps", h.target_kbps / 1000));
                         }
                         say(&tx2, &ToClient::Stats(h))
+                    }
+                    FromWorker::Playing(game) => {
+                        me.with_live(id, |l| (l.playing, l.timing) = (game.clone(), None));
+                        match &game {
+                            Some(n) if n.is_empty() => me.note(Level::Info, "Gaming Mode", "On"),
+                            Some(n) => me.note(Level::Info, "Gaming Mode", format!("On for {n}")),
+                            None => me.note(Level::Info, "Gaming Mode", "Off"),
+                        }
+                        say(&tx2, &ToClient::Playing(game))
+                    }
+                    FromWorker::Timing(t) => {
+                        me.with_live(id, |l| l.timing = Some((t, l.timing.map_or_else(Default::default, |x| x.1))));
+                        say(&tx2, &ToClient::Timing(t))
                     }
                     FromWorker::Silent(q) => {
                         me.with_live(id, |l| l.silent_since = q.then(Instant::now));
@@ -677,6 +710,15 @@ impl Host {
                     let n = self.limited(n, screen);
                     self.with_live(id, |l| l.settings = n);
                     work(ToWorker::Change(n))
+                }
+                Ok(ToHost::Gaming(g)) => {
+                    let g = self.limited_game(g, screen);
+                    self.with_live(id, |l| l.gaming = Some(g.clone()));
+                    work(ToWorker::Gaming(g))
+                }
+                Ok(ToHost::Played(t)) => {
+                    self.with_live(id, |l| if let Some(x) = &mut l.timing { x.1 = t });
+                    Ok(())
                 }
                 Ok(ToHost::Clipboard(t)) => {
                     if permissions.clipboard && t.len() <= MAX_CLIPBOARD {

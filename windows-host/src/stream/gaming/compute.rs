@@ -29,6 +29,8 @@ pub struct Compute {
     /// The picture last given, so that its description is made only once.
     source: Option<(*mut c_void, ID3D12Resource)>,
     size: (u32, u32),
+    /// Size of a pixel of the result in the picture, and of the picture's own pixels.
+    scale: [f32; 4],
     pub realtime: bool,
     /// The result, as the encoder's side knows it.
     target: ID3D11Texture2D,
@@ -47,7 +49,8 @@ pub fn shared(dev: &ID3D11Device, w: u32, h: u32, format: DXGI_FORMAT, bind: D3D
 }
 
 impl Compute {
-    pub fn new(dev: &ID3D11Device, w: u32, h: u32) -> Result<Self> {
+    /// `from` is the size of the pictures, `w` x `h` that of the result.
+    pub fn new(dev: &ID3D11Device, from: (u32, u32), w: u32, h: u32) -> Result<Self> {
         unsafe {
             let adapter = dev.cast::<IDXGIDevice>()?.GetAdapter()?;
             let mut device: Option<ID3D12Device> = None;
@@ -60,7 +63,7 @@ impl Compute {
                 if let Ok(q) = device.CreateCommandQueue::<ID3D12CommandQueue>(&d) { made = Some((q, p == D3D12_COMMAND_QUEUE_PRIORITY_GLOBAL_REALTIME)); break }
             }
             let (queue, realtime) = made.ok_or(E_FAIL)?;
-            let code: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/convert.cso"));
+            let code: &[u8] = if from == (w, h) { include_bytes!(concat!(env!("OUT_DIR"), "/convert.cso")) } else { include_bytes!(concat!(env!("OUT_DIR"), "/shrink.cso")) };
             let signature: ID3D12RootSignature = device.CreateRootSignature(0, code)?;
             let state = device.CreateComputePipelineState(&D3D12_COMPUTE_PIPELINE_STATE_DESC {
                 pRootSignature: std::mem::transmute_copy(&signature),
@@ -78,7 +81,7 @@ impl Compute {
                 device.CreateUnorderedAccessView(&target12, None, Some(&d), slot(&device, &heap, i));
             }
             let fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
-            Ok(Self { queue, allocator, list, signature, state, fence, done: CreateEventW(None, false, false, PCWSTR::null())?, count: 0, source: None, size: (w, h), realtime, target, _target12: target12, heap, device })
+            Ok(Self { queue, allocator, list, signature, state, fence, done: CreateEventW(None, false, false, PCWSTR::null())?, count: 0, source: None, size: (w, h), scale: [from.0 as f32 / w as f32, from.1 as f32 / h as f32, 1.0 / from.0 as f32, 1.0 / from.1 as f32], realtime, target, _target12: target12, heap, device })
         }
     }
 
@@ -96,6 +99,7 @@ impl Compute {
             self.list.SetDescriptorHeaps(&[Some(self.heap.clone())]);
             self.list.SetComputeRootSignature(&self.signature);
             self.list.SetComputeRootDescriptorTable(0, self.heap.GetGPUDescriptorHandleForHeapStart());
+            self.list.SetComputeRoot32BitConstants(1, 4, self.scale.as_ptr().cast(), 0);
             self.list.Dispatch(self.size.0.div_ceil(16), self.size.1.div_ceil(16), 1);
             self.list.Close()?;
             self.queue.ExecuteCommandLists(&[Some(self.list.cast()?)]);
@@ -108,6 +112,10 @@ impl Compute {
         }
         Ok(&self.target)
     }
+}
+impl Compute {
+    /// The last result.
+    pub fn result(&self) -> &ID3D11Texture2D { &self.target }
 }
 impl Drop for Compute {
     fn drop(&mut self) {

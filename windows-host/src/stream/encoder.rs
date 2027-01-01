@@ -67,6 +67,7 @@ impl Encoder {
         match self {
             Self::Amf(_, Codec::Hevc) => "HEVC, AMD AMF".into(),
             Self::Amf(_, Codec::H264) => "H.264, AMD AMF".into(),
+            Self::Amf(_, Codec::Av1) => unreachable!("only for games"),
             Self::Windows(_, true) => "H.264, processor".into(),
             Self::Windows(e, _) => format!("{}, {}", if e.codec() == Codec::Hevc { "HEVC" } else { "H.264" }, e.name),
         }

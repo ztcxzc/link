@@ -1,0 +1,154 @@
+// SPDX-FileCopyrightText: 2027 ztcxzc
+// SPDX-License-Identifier: GPL-3.0-only
+//! Both streaming profiles on the same moving picture, one after the other, through a real host and a real client on
+//! this PC: play [seconds] [WORDS...]
+//!
+//!     codec=hevc,av1,h264   formats for the gaming profile       mbps=100   size=2560x1600   fps=120
+//!     road=NAME,...         only these ways, see ROADS           out=DIR    keeps the pictures and has ffmpeg check them
+//!
+//! Needs a trace build (cargo build --release --features lan-remote/trace -p lan-remote --example play --target-dir target/trace).
+//! Capture, colours, encoder, encryption and repair are the real ones. The network is this PC's own, made worse on
+//! purpose, and nobody decodes: nothing here says how a tablet performs.
+
+use lan_remote::agent::host::{locked, Host};
+use lan_remote::agent::store::{Settings, Store};
+use lanremote_client::{clock_us, connect, Session, Sink};
+use lanremote_proto::control::*;
+use lanremote_proto::input::{Event, HostState};
+use lanremote_proto::secure::Identity;
+use lanremote_proto::video::Frame;
+use lanremote_proto::PROTOCOL_VERSION;
+use std::io::Write;
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, Weak};
+use std::time::{Duration, Instant};
+
+const ROADS: [(&str, &str); 6] = [
+    ("good", ""), ("loss1", "loss=1 burst=1 delay=1"), ("rows8", "loss=1 burst=8 delay=1"), ("rows40", "loss=1 burst=40 delay=1"), ("jitter", "delay=1 jitter=6"), ("narrow", "mbps=60 queue=100 delay=1"),
+];
+
+#[derive(Default)]
+struct Eye {
+    session: Mutex<Weak<Session>>,
+    /// When each picture came and how long it had been under way since it was encoded, if it was a new one.
+    seen: Mutex<Vec<(Instant, u32, bool)>>,
+    file: Mutex<Option<std::fs::File>>,
+    host: Mutex<Vec<HostTiming>>,
+    every: Mutex<Vec<HostStats>>,
+    gaming: AtomicBool,
+    log: Mutex<Vec<String>>,
+}
+impl Sink for Eye {
+    fn frame(&self, f: Frame) {
+        // Both ends run on this PC but have clocks of their own; `frame_done` works that out, this keeps the order.
+        self.seen.lock().unwrap().push((Instant::now(), f.data.len() as u32, f.header.keyframe));
+        if let Some(o) = &mut *self.file.lock().unwrap() { let _ = o.write_all(&f.data); }
+        let now = clock_us();
+        if let Some(s) = self.session.lock().unwrap().upgrade() { s.frame_done(f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), now, now, Some(now), (now, 8333)) }
+    }
+    fn pointer(&self, _: &HostState) {}
+    fn message(&self, m: ToClient) {
+        match m {
+            ToClient::Timing(t) => self.host.lock().unwrap().push(t),
+            ToClient::Stats(s) => self.every.lock().unwrap().push(s),
+            ToClient::Changed(s) => { self.gaming.store(s.gaming, Relaxed); self.log.lock().unwrap().push(format!("{:?} {}x{} gaming={}", s.codec, s.width, s.height, s.gaming)) }
+            ToClient::Playing(p) => self.log.lock().unwrap().push(format!("playing {p:?}")),
+            _ => {}
+        }
+    }
+    fn closed(&self, r: Option<EndReason>) { self.log.lock().unwrap().push(format!("closed {r:?}")) }
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let get = |k: &str, d: &str| a.iter().find_map(|x| x.strip_prefix(k)?.strip_prefix('=').map(str::to_string)).unwrap_or(d.into());
+    let seconds: f32 = a.first().and_then(|s| s.parse().ok()).unwrap_or(4.0);
+    let (w, h) = { let s = get("size", "2560x1600"); let (w, h) = s.split_once('x').unwrap(); (w.parse::<u16>().unwrap(), h.parse::<u16>().unwrap()) };
+    let (fps, mbps): (u8, u16) = (get("fps", "120").parse().unwrap(), get("mbps", "100").parse().unwrap());
+    let (out, roads) = (get("out", ""), get("road", "good,loss1,rows8,rows40,jitter,narrow"));
+    let codecs: Vec<Codec> = get("codec", "hevc").split(',').map(|c| match c { "av1" => Codec::Av1, "h264" => Codec::H264, _ => Codec::Hevc }).collect();
+
+    let dir = std::env::temp_dir().join(format!("lr-play-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let net = dir.join("net.txt");
+    std::env::set_var("LANREMOTE_NET", &net);
+    std::env::set_var("LANREMOTE_PATTERN", "8");
+    let (mut store, _) = Store::open(&dir.join("host.dat")).unwrap();
+    store.set_settings(Settings { fit_display: false, show_window: false, receive_dir: dir.join("in"), awake: 2, ..Settings::default() }).unwrap();
+    let host = Arc::new(Host::new(store, std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("lan-remote.exe")));
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = SocketAddr::from(([127, 0, 0, 1], l.local_addr().unwrap().port()));
+    let listener = host.clone();
+    std::thread::spawn(move || listener.listen(l));
+    let me = Identity::generate();
+    let hello = Hello { version: PROTOCOL_VERSION, name: "Play".into(), model: "test".into() };
+    let mut c = connect(addr, &me, &hello, None, Purpose::Session, || {}).unwrap();
+    c.pair(&host.new_code()).unwrap();
+    let key = c.host_key;
+    drop(c);
+    // It may watch, nothing more.
+    locked(&host.store).update(&me.public, |d| d.permissions.control = false).unwrap();
+
+    let decoders = [Codec::Hevc, Codec::Av1, Codec::H264].map(|codec| Decoder { codec, name: "test".into(), max_width: 4096, max_height: 2304, max_fps: 240, low_latency: true, decode_us: 0 }).to_vec();
+    for (road, words) in ROADS.iter().filter(|r| roads.split(',').any(|x| x == r.0)) {
+        for way in std::iter::once(None).chain(codecs.iter().copied().map(Some)) {
+            std::fs::write(&net, "").unwrap();
+            let eye = Arc::new(Eye::default());
+            let c = connect(addr, &me, &hello, Some(&key), Purpose::Session, || {}).unwrap();
+            assert!(c.info.gaming);
+            let s = StreamSettings { codec: Codec::Hevc, max_width: w, max_height: h, fps, max_bitrate_mbps: mbps, adaptive: true, preset: 1 };
+            let (session, first) = c.start(s, Screen { width: w, height: h, hz: fps }, eye.clone()).unwrap();
+            *eye.session.lock().unwrap() = Arc::downgrade(&session);
+            std::thread::sleep(Duration::from_millis(500));
+            if let Some(codec) = way {
+                session.send(&ToHost::Gaming(GamingWishes { when: When::Always, codec: Some(codec), max_width: w, max_height: h, fps, max_bitrate_mbps: mbps, adaptive: true, preset: 1, decoders: decoders.clone() }));
+                let t = Instant::now();
+                while !eye.gaming.load(Relaxed) && t.elapsed() < Duration::from_secs(4) { std::thread::sleep(Duration::from_millis(5)) }
+            }
+            std::thread::sleep(Duration::from_millis(1000));
+            std::fs::write(&net, words).unwrap();
+            std::thread::sleep(Duration::from_millis(400));
+            let name = way.map_or("everyday".into(), |c| format!("gaming-{c:?}").to_lowercase());
+            let file = (!out.is_empty()).then(|| std::path::Path::new(&out).join(format!("{name}-{road}.{}", match way { Some(Codec::H264) => "h264", Some(Codec::Av1) => "obu", _ => "hevc" })));
+            eye.seen.lock().unwrap().clear();
+            (eye.host.lock().unwrap().clear(), eye.every.lock().unwrap().clear());
+            let _ = session.stats();
+            let (began, mut total, mut net_us) = (Instant::now(), Vec::new(), Vec::new());
+            while began.elapsed().as_secs_f32() < seconds {
+                session.input(&[Event::MoveBy { dx: 1, dy: 0 }]);
+                std::thread::sleep(Duration::from_millis(20));
+                if began.elapsed().as_millis() % 1000 < 20 { let t = session.timing(); total.push(t.total); net_us.push(t.network) }
+            }
+            let (seen, host_side, every, stats, t) = (std::mem::take(&mut *eye.seen.lock().unwrap()), eye.host.lock().unwrap().clone(), eye.every.lock().unwrap().clone(), session.stats(), session.timing());
+            if let (Some(f), Some(_)) = (&file, way) {
+                // From a new start on, so that a player can read it: leaving and coming back makes one.
+                *eye.file.lock().unwrap() = Some(std::fs::File::create(f).unwrap());
+                session.decoder_restarted();
+                std::thread::sleep(Duration::from_secs(2));
+                *eye.file.lock().unwrap() = None;
+            }
+            let gaps: Vec<u32> = seen.windows(2).map(|w| (w[1].0 - w[0].0).as_micros() as u32).collect();
+            let frozen = gaps.iter().filter(|g| **g > 2_500_000 / fps as u32).map(|g| *g as f32 / 1000.0).sum::<f32>();
+            let g = spread(&mut gaps.clone());
+            println!("{{\"loopback\":true,\"road\":\"{road}\",\"way\":\"{name}\",\"codec\":\"{:?}\",\"size\":\"{}x{}\",\"fps\":{:.1},\"gap_us\":{g:?},\"frozen_ms\":{frozen:.0},\"starts\":{},\"everyday_fps\":{:.1},\"client\":{},\"host\":{},\"mbps\":{:.1}}}",
+                first.codec, first.width, first.height, seen.len() as f32 / began.elapsed().as_secs_f32().min(seconds + 0.05), seen.iter().filter(|s| s.2).count(),
+                every.last().map_or(0.0, |s| s.fps),
+                if way.is_some() { format!("{{\"total\":{:?},\"network\":{:?},\"round_trip\":{:?},\"breaks\":{},\"dropped\":{},\"lost\":{},\"packets\":{}}}", t.total, t.network, t.round_trip, t.breaks, t.dropped, t.lost, t.packets) } else { format!("{{\"total_average\":{},\"network_average\":{},\"lost_frames\":{}}}", stats.total_us, stats.network_us, stats.lost_frames) },
+                host_side.last().map_or("null".into(), |h| format!("{{\"capture\":{:?},\"colour\":{:?},\"encode\":{:?},\"send\":{:?},\"interval\":{:?},\"bridges\":{},\"starts\":{},\"repeated\":{},\"repair_percent\":{},\"target_kbps\":{}}}", h.capture, h.colour, h.encode, h.send, h.interval, h.bridges, h.starts, h.repeated, h.repair_percent, h.target_kbps)),
+                seen.iter().map(|s| s.1 as u64).sum::<u64>() as f32 * 8.0 / 1e6 / seconds);
+            // Going back must bring the everyday stream back as it was.
+            if way.is_some() {
+                session.send(&ToHost::Gaming(GamingWishes { when: When::Never, decoders: decoders.clone(), ..Default::default() }));
+                std::thread::sleep(Duration::from_millis(900));
+                let n = eye.seen.lock().unwrap().len();
+                std::thread::sleep(Duration::from_millis(500));
+                let after = (eye.seen.lock().unwrap().len() - n) * 2;
+                eprintln!("{road} {name}: {} pictures per second afterwards; {}", after, eye.log.lock().unwrap().join(" | "));
+            }
+            session.close();
+            std::thread::sleep(Duration::from_millis(400));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

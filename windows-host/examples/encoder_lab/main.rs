@@ -30,10 +30,10 @@ use windows::Win32::Graphics::Dxgi::Common::*;
 
 extern "C" {
     fn lr_lab_describe(dev: *mut c_void, component: *const c_char, say: extern "C" fn(*mut c_void, *const c_char), to: *mut c_void);
-    fn lr_lab_open(dev: *mut c_void, component: *const c_char, w: c_int, h: c_int, bgra: c_int, settings: *const c_char, err: *mut c_char, cap: c_int) -> *mut c_void;
-    fn lr_lab_submit(e: *mut c_void, tex: *mut c_void, settings: *const c_char, err: *mut c_char, cap: c_int) -> c_int;
-    fn lr_lab_query(e: *mut c_void, data: *mut *const u8, len: *mut c_int, want: *const c_char, said: *mut c_char, cap: c_int) -> c_int;
-    fn lr_lab_close(e: *mut c_void);
+    fn lr_amf_open(dev: *mut c_void, component: *const c_char, w: c_int, h: c_int, bgra: c_int, settings: *const c_char, err: *mut c_char, cap: c_int) -> *mut c_void;
+    fn lr_amf_submit(e: *mut c_void, tex: *mut c_void, settings: *const c_char, err: *mut c_char, cap: c_int) -> c_int;
+    fn lr_amf_query(e: *mut c_void, data: *mut *const u8, len: *mut c_int, want: *const c_char, said: *mut c_char, cap: c_int) -> c_int;
+    fn lr_amf_close(e: *mut c_void);
 }
 extern "C" fn say(_: *mut c_void, t: *const c_char) { println!("  {}", unsafe { CStr::from_ptr(t) }.to_string_lossy()) }
 fn c(s: &str) -> CString { CString::new(s).unwrap() }
@@ -225,11 +225,11 @@ fn run(a: &[String], scene: i32, size: (u32, u32), fps: u32, frames: u32) -> Res
     // For time: a store of pictures, run through forwards and backwards.
     let store: Vec<ID3D11Texture2D> = if paced { (0..STORE).map(|n| { let t = p.video(scene, n as u32, fps)?; let t = if path == "ready" { t } else { &p.picture }; let s = if path == "compute" { shared(&p.gpu.dev, size.0, size.1, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET)? } else { nv12(&p.gpu.dev, t, false)? }; unsafe { p.gpu.ctx.CopyResource(&s, t) }; Ok(s) }).collect::<Result<_>>()? } else { Vec::new() };
     p.gpu.finish();
-    let mut compute = if path == "compute" { let c = Compute::new(&p.gpu.dev, size.0, size.1)?; eprintln!("compute queue, realtime: {}", c.realtime); Some(c) } else { None };
+    let mut compute = if path == "compute" { let c = Compute::new(&p.gpu.dev, size, size.0, size.1)?; eprintln!("compute queue, realtime: {}", c.realtime); Some(c) } else { None };
     // Compute needs its picture in a shared texture.
     let share = if path == "compute" && !paced { Some(shared(&p.gpu.dev, size.0, size.1, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET)?) } else { None };
     let mut convert = Vec::new();
-    let e = unsafe { lr_lab_open(p.gpu.dev.as_raw(), c(component(codec)).as_ptr(), size.0 as i32, size.1 as i32, (path == "chip") as i32, c(&settings).as_ptr(), err.as_mut_ptr().cast(), 400) };
+    let e = unsafe { lr_amf_open(p.gpu.dev.as_raw(), c(component(codec)).as_ptr(), size.0 as i32, size.1 as i32, (path == "chip") as i32, c(&settings).as_ptr(), err.as_mut_ptr().cast(), 400) };
     if e.is_null() { fail(&words(&err)); return Ok(()) }
     // The first picture starts the stream.
     let first = c(match codec { "hevc" => "HevcForcePictureType=2\nHevcInsertHeader=true", "h264" => "ForcePictureType=2\nInsertSPS=true\nInsertPPS=true", _ => "Av1ForceFrameType=1\nAv1ForceInsertSequenceHeader=true" });
@@ -266,10 +266,10 @@ fn run(a: &[String], scene: i32, size: (u32, u32), fps: u32, frames: u32) -> Res
         let t0 = Instant::now();
         let t = if let Some(c) = &mut compute { c.convert(t)? } else if path == "shader" { p.color.convert(t)? } else { t };
         convert.push(t0.elapsed().as_micros() as u32);
-        if unsafe { lr_lab_submit(e, t.as_raw(), orders.as_ptr(), err.as_mut_ptr().cast(), 400) } == 0 { fail(&words(&err)); return Ok(()) }
+        if unsafe { lr_amf_submit(e, t.as_raw(), orders.as_ptr(), err.as_mut_ptr().cast(), 400) } == 0 { fail(&words(&err)); return Ok(()) }
         let (mut data, mut len) = (std::ptr::null(), 0);
         loop {
-            match unsafe { lr_lab_query(e, &mut data, &mut len, none.as_ptr(), err.as_mut_ptr().cast(), 400) } {
+            match unsafe { lr_amf_query(e, &mut data, &mut len, none.as_ptr(), err.as_mut_ptr().cast(), 400) } {
                 1 => break,
                 0 if t0.elapsed() > Duration::from_millis(400) => { fail(&format!("no result for picture {n}")); return Ok(()) }
                 0 => std::thread::yield_now(),
@@ -287,7 +287,7 @@ fn run(a: &[String], scene: i32, size: (u32, u32), fps: u32, frames: u32) -> Res
     let mean = rest.iter().map(|b| *b as f64).sum::<f64>() / rest.len() as f64;
     println!("{{\"codec\":\"{codec}\",\"scene\":{scene},\"size\":\"{}x{}\",\"fps\":{fps},\"mbps\":{mbps},\"extra\":\"{}\",\"path\":\"{path}\",\"gpu\":\"{}\",\"priority\":\"{}\",\"paced\":{paced},\"frames\":{frames},\"encode_us\":{},\"convert_us\":{},\"bytes\":{},\"real_mbps\":{:.1},\"key_bytes\":{},\"late\":{late},\"after_loss_bytes\":{after},\"core_percent\":{:.1}}}",
         size.0, size.1, extra.join(" "), get("gpu").unwrap_or(""), get("priority").unwrap_or(""), spread(took), spread(convert), spread(rest), mean * 8.0 * fps as f64 / 1e6, bytes[0], used / wall * 100.0);
-    unsafe { lr_lab_close(e) };
+    unsafe { lr_amf_close(e) };
     Ok(())
 }
 
@@ -311,7 +311,7 @@ fn desktop() -> Result<()> {
                     println!("{}x{} format {} bind {:#x} misc {:#x} usage {}", d.Width, d.Height, d.Format.0, d.BindFlags, d.MiscFlags, d.Usage.0);
                     let handle = t.cast::<IDXGIResource1>().and_then(|r| r.CreateSharedHandle(None, 0x10000000, windows::core::PCWSTR::null()));
                     println!("new kind of handle: {handle:?}, old kind: {:?}", t.cast::<IDXGIResource>()?.GetSharedHandle());
-                    compute = Some(Compute::new(&g.dev, d.Width, d.Height)?);
+                    compute = Some(Compute::new(&g.dev, (d.Width, d.Height), d.Width, d.Height)?);
                     copy = Some(shared(&g.dev, d.Width, d.Height, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET)?);
                 }
                 let (mut now, mut f) = (0, 0);

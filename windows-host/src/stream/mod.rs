@@ -131,7 +131,7 @@ pub fn run(pipe: Option<String>) {
         l.run(&k)
     });
     unsafe { let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); }
-    let (why, text) = Session { out: out.clone(), link: link.clone(), video: Road::new(video), sealer: Sealer::new(&job.keys.video), settings: job.settings, display: job.display, commands }.run();
+    let (why, text) = Session { out: out.clone(), link: link.clone(), video: Arc::new(Road::new(video)), sealer: Sealer::new(&job.keys.video), settings: job.settings, display: job.display, commands, game: Default::default() }.run();
     link.stop.store(true, Relaxed);
     if let Ok(h) = hands {
         let _ = h.join();
@@ -143,11 +143,12 @@ pub fn run(pipe: Option<String>) {
 struct Session {
     out: Out,
     link: Arc<input::Link>,
-    video: Road,
+    video: Arc<Road>,
     sealer: Sealer,
     settings: StreamSettings,
     display: String,
     commands: Receiver<ToWorker>,
+    game: gaming::Gaming,
 }
 
 /// After the desktop stops changing, the last picture is sent this many times more, so that a
@@ -170,6 +171,13 @@ impl Session {
         let mut told = None;
         // Reopens capture and encoder after a desktop switch or a settings change.
         'open: loop {
+            if started && self.game.now().is_some() {
+                // What is set and learned here stays as it is, and counts again when the game is over.
+                let before = self.settings;
+                if let Some(end) = self.play() { return end }
+                if self.settings != before { rate.settings(&self.settings) }
+                shape_id = self.link.shape.load(Relaxed);
+            }
             let mut s = self.settings;
             let wanted = (s.codec, s.max_width, s.max_height, s.fps, s.preset);
             let processor = skip == Way::all(s.codec).len() - 1;
@@ -210,7 +218,7 @@ impl Session {
             }
             self.link.set_rect(&cap.rect);
             let r = cap.rect;
-            let stream = Stream { codec, width: w as u16, height: h as u16, screen_width: (r.right - r.left) as u16, screen_height: (r.bottom - r.top) as u16, fps: s.fps, attention: EVERYWHERE.load(Relaxed) };
+            let stream = Stream { codec, width: w as u16, height: h as u16, screen_width: (r.right - r.left) as u16, screen_height: (r.bottom - r.top) as u16, fps: s.fps, attention: EVERYWHERE.load(Relaxed), gaming: false };
             tell(&self.out, if started { FromWorker::Changed(stream, enc.name()) } else { FromWorker::Started(stream, enc.name()) });
             started = true;
 
@@ -271,11 +279,13 @@ impl Session {
                                 continue 'open;
                             }
                         }
+                        Ok(ToWorker::Gaming(w)) => self.game.set(w),
                         Ok(ToWorker::Stop) => return (EndReason::ByHost, String::new()),
                         Ok(ToWorker::Close) | Err(TryRecvError::Disconnected) => return (EndReason::HostClosing, String::new()),
                         Err(TryRecvError::Empty) => break,
                     }
                 }
+                if self.game.now().is_some() { continue 'open }
                 let is_silent = self.link.silent.load(Relaxed);
                 if is_silent != silent {
                     silent = is_silent;
@@ -369,6 +379,7 @@ impl Session {
                 Ok(ToWorker::Close) => return Some((EndReason::HostClosing, String::new())),
                 Ok(ToWorker::Change(n)) => { self.settings = n; rate.settings(&n) }
                 Ok(ToWorker::Display(d)) => self.display = d,
+                Ok(ToWorker::Gaming(w)) => self.game.set(w),
                 Ok(_) => {}
                 Err(TryRecvError::Disconnected) => return Some((EndReason::HostClosing, String::new())),
                 Err(TryRecvError::Empty) => return None,
