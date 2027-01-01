@@ -8,6 +8,7 @@ use lanremote_proto::control::*;
 use lanremote_proto::datagram::{Opener, Sealer};
 use lanremote_proto::input::{Event as Input, HostState, Sender};
 use lanremote_proto::secure::{handshake, Identity, Pairing, PublicKey, Rx, Tx};
+use lanremote_proto::fast::{is_fast, Feedback};
 use lanremote_proto::video::{Assembler, Frame, Request};
 use lanremote_proto::PROTOCOL_VERSION;
 use std::io;
@@ -17,6 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod game;
 mod nettest;
 
 type R = Rx<TcpStream>;
@@ -155,6 +157,10 @@ impl Connection {
             input_to: Mutex::new(None),
             out: Mutex::new(Outgoing { sealer: Sealer::new(&keys.input_up), queue: Sender::default(), buf: Vec::with_capacity(1200), sent: Instant::now() }),
             asm: Mutex::new(Assembler::default()),
+            game: Mutex::default(),
+            playing: AtomicBool::new(false),
+            most_waiting: AtomicU32::new(3),
+            timing: Mutex::default(),
             clock: Mutex::new(Clock::default()),
             tally: Mutex::new(Tally::default()),
             stop: AtomicBool::new(false),
@@ -182,6 +188,8 @@ pub trait Sink: Send + Sync {
     /// The connection is gone. `None` means it broke rather than being ended on purpose.
     fn closed(&self, reason: Option<EndReason>);
     fn thread_started(&self, _video: bool) {}
+    /// Pictures the decoder has not finished.
+    fn backlog(&self) -> usize { 0 }
 }
 
 struct Outgoing {
@@ -236,6 +244,8 @@ struct Tally {
     total: u64,
     /// From the end of encoding to the end of decoding, per picture.
     leads: Vec<u32>,
+    /// What nearly all pictures of the second before took at most.
+    lead: u32,
     /// A deadline of the display on `clock_us`, and the time between two.
     refresh: (u32, u32),
 }
@@ -247,6 +257,12 @@ pub struct Session {
     input_to: Mutex<Option<SocketAddr>>,
     out: Mutex<Outgoing>,
     asm: Mutex<Assembler>,
+    game: Mutex<game::Game>,
+    /// A game is being streamed.
+    playing: AtomicBool,
+    /// During a game, a picture is thrown away when the decoder has this many others.
+    most_waiting: AtomicU32,
+    timing: Mutex<ClientTiming>,
     clock: Mutex<Clock>,
     tally: Mutex<Tally>,
     stop: AtomicBool,
@@ -262,18 +278,34 @@ impl Session {
     pub fn input(&self, events: &[Input]) {
         let mut o = self.out.lock().unwrap();
         events.iter().for_each(|e| o.queue.push(*e));
-        self.flush(&mut o);
+        let last = o.queue.last();
+        self.flush(&mut o, None);
+        drop(o);
+        if self.playing.load(Relaxed) { self.game.lock().unwrap().sent_input(last, clock_us()) }
     }
-    fn flush(&self, o: &mut Outgoing) {
+    /// Games are about to be shown, or are over. The PC says so before the first picture.
+    fn play(&self, on: bool) {
+        if self.playing.swap(on, Relaxed) != on { self.game.lock().unwrap().switch() }
+    }
+    /// How old a picture may get in the decoder's queue, as a number of pictures.
+    pub fn set_most_waiting(&self, n: u32) { self.most_waiting.store(n.clamp(1, 12), Relaxed) }
+    /// Percentiles of the last second of a game.
+    pub fn timing(&self) -> ClientTiming { *self.timing.lock().unwrap() }
+    pub fn is_playing(&self) -> bool { self.playing.load(Relaxed) }
+    fn flush(&self, o: &mut Outgoing, f: Option<&Feedback>) {
         let Some(to) = *self.input_to.lock().unwrap() else { return };
         let Outgoing { sealer, queue, buf, sent } = o;
-        sealer.seal(buf, |b| queue.write(clock_us().max(1), b));
+        sealer.seal(buf, |b| {
+            queue.write(clock_us().max(1), b);
+            if let Some(f) = f { f.write(b) }
+        });
         let _ = self.input.send_to(buf, to);
         *sent = Instant::now();
     }
     /// The decoder lost its state and needs a keyframe.
     pub fn decoder_restarted(&self) {
         self.asm.lock().unwrap().restart();
+        if self.playing.load(Relaxed) { self.game.lock().unwrap().collector.restart() }
     }
     pub fn set_thermal(&self, status: u8) {
         self.thermal.store(status as u32, Relaxed);
@@ -282,6 +314,7 @@ impl Session {
     /// `sent_us` is the end of encoding on the host's clock, `refresh` a deadline of the display and its period.
     pub fn frame_done(&self, captured_us: u32, sent_us: u32, handed_over: u32, decoded: u32, shown: Option<u32>, refresh: (u32, u32)) {
         let offset = self.clock.lock().unwrap().offset();
+        if self.playing.load(Relaxed) { self.game.lock().unwrap().done(captured_us, handed_over, decoded, shown, offset) }
         let mut t = self.tally.lock().unwrap();
         t.decoded += 1;
         t.decode += decoded.wrapping_sub(handed_over) as u64;
@@ -312,16 +345,24 @@ impl Session {
         sink.thread_started(true);
         let mut buf = [0u8; 2048];
         let _ = socket.set_read_timeout(Some(Duration::from_millis(4)));
+        let mut fine = false;
         while !self.stop.load(Relaxed) {
             let got = socket.recv_from(&mut buf);
             let now = Instant::now();
+            let plain = match got {
+                Ok((n, from)) if from.ip() == host => opener.open(&mut buf[..n]).map(|p| &*p),
+                _ => None,
+            };
+            if self.playing.load(Relaxed) {
+                // Looking for gaps takes finer steps than everyday repair.
+                if !fine { fine = socket.set_read_timeout(Some(Duration::from_millis(1))).is_ok() }
+                self.game_step(plain.filter(|p| is_fast(p).is_some()), now, sink);
+                continue;
+            }
+            if fine { fine = socket.set_read_timeout(Some(Duration::from_millis(4))).is_err() }
             let mut asm = self.asm.lock().unwrap();
-            if let Ok((n, from)) = got {
-                if from.ip() == host {
-                    if let Some(p) = opener.open(&mut buf[..n]) {
-                        asm.push(p, now);
-                    }
-                }
+            if let Some(p) = plain {
+                asm.push(p, now);
             }
             while let Some(f) = asm.pop() {
                 drop(asm);
@@ -341,6 +382,25 @@ impl Session {
                 }
             }
         }
+    }
+    fn game_step(&self, plain: Option<&[u8]>, now: Instant, sink: &dyn Sink) {
+        let offset = self.clock.lock().unwrap().offset();
+        let mut g = self.game.lock().unwrap();
+        if let Some(p) = plain { g.collector.push(p, now) }
+        loop {
+            let Some((_, f)) = g.pop(sink.backlog(), self.most_waiting.load(Relaxed) as usize, offset, clock_at) else { break };
+            drop(g);
+            self.count_frame(&f);
+            sink.frame(f);
+            g = self.game.lock().unwrap();
+        }
+        let display = {
+            let t = self.tally.lock().unwrap();
+            offset.filter(|_| t.refresh.1 > 0).map_or((0, 0, 0), |o| (t.refresh.0.wrapping_add(o as u32), t.refresh.1, t.lead))
+        };
+        let f = g.speak(now, display);
+        drop(g);
+        if let Some(f) = f { self.flush(&mut self.out.lock().unwrap(), Some(&f)) }
     }
     fn count_frame(&self, f: &Frame) {
         if let Some(o) = self.clock.lock().unwrap().offset() {
@@ -367,12 +427,16 @@ impl Session {
             let first = self.input_to.lock().unwrap().replace(from).is_none();
             if s.echo_us != 0 {
                 self.clock.lock().unwrap().add(now, s.echo_us, got, s.host_clock_us);
+                if self.playing.load(Relaxed) {
+                    let (us, usual) = (got.wrapping_sub(s.echo_us), self.stats().rtt_us);
+                    self.game.lock().unwrap().round_trip(us, if usual == 0 { us } else { usual });
+                }
             }
             {
                 let mut o = self.out.lock().unwrap();
                 o.queue.acked(s.next_input);
                 if first {
-                    self.flush(&mut o);
+                    self.flush(&mut o, None);
                 }
             }
             sink.pointer(&s);
@@ -386,7 +450,7 @@ impl Session {
                 let mut o = self.out.lock().unwrap();
                 let pending = o.queue.pending() > 0;
                 if o.sent.elapsed() > Duration::from_millis(if pending { 12 } else { 100 }) {
-                    self.flush(&mut o);
+                    self.flush(&mut o, None);
                 }
                 pending
             };
@@ -394,6 +458,11 @@ impl Session {
                 report = Instant::now();
                 let s = self.take_stats();
                 self.send(&ToHost::Stats(s));
+                if self.playing.load(Relaxed) {
+                    let t = self.game.lock().unwrap().timing();
+                    *self.timing.lock().unwrap() = t;
+                    self.send(&ToHost::Played(t));
+                }
             } else if ping.elapsed() >= Duration::from_secs(2) {
                 ping = Instant::now();
                 self.send(&ToHost::Ping);
@@ -403,8 +472,14 @@ impl Session {
     }
     fn take_stats(&self) -> ClientStats {
         let v = self.asm.lock().unwrap().take_stats();
-        let mut t = std::mem::take(&mut *self.tally.lock().unwrap());
-        t.leads.sort_unstable();
+        let t = {
+            let mut g = self.tally.lock().unwrap();
+            let mut t = std::mem::take(&mut *g);
+            t.leads.sort_unstable();
+            let lead = if t.leads.len() >= 10 { t.leads[t.leads.len() * 19 / 20] } else { t.lead };
+            (g.lead, g.refresh) = (lead, t.refresh);
+            t
+        };
         let mut c = self.clock.lock().unwrap();
         let avg = |sum: u64, n: u32| (sum / n.max(1) as u64) as u32;
         // A few pictures say too little about how long most of them take.
@@ -439,7 +514,12 @@ impl Session {
             match hear(rx) {
                 Ok(ToClient::Pong) => {}
                 Ok(ToClient::Ended(r)) => break Some(r),
-                Ok(m) => sink.message(m),
+                Ok(m) => {
+                    let gaming = match &m { ToClient::Changed(s) => Some(s.gaming), _ => None };
+                    // The decoder first, so that nobody asks for pictures it cannot take yet.
+                    sink.message(m);
+                    if let Some(g) = gaming { self.play(g) }
+                }
                 Err(_) => break None,
             }
         };

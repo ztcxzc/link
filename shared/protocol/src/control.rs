@@ -4,13 +4,15 @@
 
 use crate::datagram::Key;
 
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Codec {
     Hevc,
     H264,
+    /// Only for games, and only with a client that named a decoder for it.
+    Av1,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -101,6 +103,8 @@ pub struct HostInfo {
     pub folder: String,
     pub wireless: bool,
     pub link_mbps: u32,
+    /// The PC understands `ToHost::Gaming`.
+    pub gaming: bool,
 }
 
 /// The client's own display.
@@ -156,6 +160,113 @@ pub enum ToHost {
     /// Like `Open`, from a client that does not know this host's key. Only the pairing code can tell it
     /// that this is the right PC, so it is needed even if the host still knows the client.
     Introduce(Purpose),
+    /// How games are to be streamed. Only for hosts that set `HostInfo::gaming`; from then on the client gets
+    /// the messages below `ToClient::Playing`, and `Stream::gaming` may become true.
+    Gaming(GamingWishes),
+    /// Once per second while a game is streamed.
+    Played(ClientTiming),
+}
+
+/// When a game gets the gaming profile.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum When {
+    #[default]
+    Automatic,
+    Always,
+    Never,
+}
+
+/// What the client's hardware decodes, as its system reports it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Decoder {
+    pub codec: Codec,
+    pub name: String,
+    pub max_width: u16,
+    pub max_height: u16,
+    /// At the largest size the client wants.
+    pub max_fps: u16,
+    pub low_latency: bool,
+    /// Measured here earlier: most pictures were decoded within this time. 0 if never tried.
+    pub decode_us: u32,
+}
+
+/// Settings of the gaming profile. They never touch `StreamSettings`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GamingWishes {
+    pub when: When,
+    /// `None` leaves the choice to the two devices.
+    pub codec: Option<Codec>,
+    pub max_width: u16,
+    pub max_height: u16,
+    pub fps: u8,
+    pub max_bitrate_mbps: u16,
+    pub adaptive: bool,
+    /// 0 speed, 1 balanced, 2 quality.
+    pub preset: u8,
+    pub decoders: Vec<Decoder>,
+}
+impl Default for GamingWishes {
+    fn default() -> Self {
+        Self { when: When::Automatic, codec: None, max_width: 2560, max_height: 1600, fps: 120, max_bitrate_mbps: 150, adaptive: true, preset: 1, decoders: Vec::new() }
+    }
+}
+
+/// 50 %, 90 %, 95 %, 99 % of all values are at most this, and the largest one. Microseconds.
+pub type Spread = [u32; 5];
+/// Sorts the values. Zeros if there are none.
+pub fn spread(v: &mut [u32]) -> Spread {
+    v.sort_unstable();
+    let at = |p: usize| v.get((v.len() * p).div_ceil(100).saturating_sub(1)).copied().unwrap_or(0);
+    [at(50), at(90), at(95), at(99), at(100)]
+}
+
+/// The PC's side of a second of gaming.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HostTiming {
+    pub pictures: u32,
+    /// New pictures by Windows that were not sent because a newer one came first.
+    pub skipped: u32,
+    pub bitrate_kbps: u32,
+    /// The busiest tenth of this second.
+    pub peak_kbps: u32,
+    pub target_kbps: u32,
+    pub repair_percent: u8,
+    pub repeated: u32,
+    /// Pictures built around a loss, and complete new starts.
+    pub bridges: u32,
+    pub starts: u32,
+    /// From Windows showing a picture until we had it, its colours, its encoding, and its datagrams.
+    pub capture: Spread,
+    pub colour: Spread,
+    pub encode: Spread,
+    pub send: Spread,
+    /// Between two encoded pictures.
+    pub interval: Spread,
+    /// From a datagram with input arriving until Windows had been told.
+    pub input: Spread,
+}
+
+/// The client's side of it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ClientTiming {
+    pub pictures: u32,
+    pub dropped: u32,
+    pub breaks: u32,
+    pub packets: u32,
+    pub lost: u32,
+    pub repaired: u32,
+    /// From the end of encoding until complete; the clocks are compared, so this is an estimate.
+    pub network: Spread,
+    pub decode: Spread,
+    /// From decoded until visible, as the system predicts it.
+    pub display: Spread,
+    pub total: Spread,
+    /// There and back, for input.
+    pub round_trip: Spread,
+    /// From an input until the first picture that can show its effect is visible; an estimate as well.
+    pub response: Spread,
+    /// Between two decoded pictures.
+    pub interval: Spread,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -180,6 +291,9 @@ pub enum ToClient {
     BulkEnd,
     /// The PC's owner wants the client to measure the path.
     RunTest,
+    /// A game gets the gaming profile, and its name if there is one; `None` when it is over.
+    Playing(Option<String>),
+    Timing(HostTiming),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -193,6 +307,8 @@ pub struct Stream {
     pub fps: u8,
     /// The host can send Ctrl+Alt+Del and show the lock screen.
     pub attention: bool,
+    /// Pictures come as `fast` describes.
+    pub gaming: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -212,6 +328,37 @@ pub const MAX_CLIPBOARD: usize = 1 << 20;
 pub fn encode<T: Serialize>(m: &T) -> Vec<u8> {
     postcard::to_allocvec(m).expect("in-memory serialisation")
 }
-pub fn decode<'a, T: Deserialize<'a>>(b: &'a [u8]) -> Option<T> {
-    postcard::from_bytes(b).ok()
+/// Newer versions may add fields at the end of a message. Older ones do not see them, and what an older one did not
+/// send reads as zero.
+pub fn decode<T: DeserializeOwned>(b: &[u8]) -> Option<T> {
+    postcard::from_bytes(b).ok().or_else(|| postcard::from_bytes(&[b, &[0; 8]].concat()).ok())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Messages as versions before the gaming profile wrote and read them.
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    struct OldInfo { folder: String, wireless: bool, link_mbps: u32 }
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    struct OldStream { codec: Codec, width: u16, height: u16, screen_width: u16, screen_height: u16, fps: u8, attention: bool }
+
+    #[test]
+    fn old_and_new_versions_understand_each_other() {
+        let old = OldStream { codec: Codec::H264, width: 2560, height: 1600, screen_width: 1920, screen_height: 1200, fps: 120, attention: true };
+        let new = Stream { codec: Codec::H264, width: 2560, height: 1600, screen_width: 1920, screen_height: 1200, fps: 120, attention: true, gaming: false };
+        assert_eq!(decode::<Stream>(&encode(&old)), Some(new));
+        assert_eq!(postcard::from_bytes::<OldStream>(&encode(&new)).unwrap(), old);
+        let (old, new) = (OldInfo { folder: "x".into(), wireless: true, link_mbps: 9 }, HostInfo { folder: "x".into(), wireless: true, link_mbps: 9, gaming: true });
+        assert_eq!(decode::<HostInfo>(&encode(&old)), Some(HostInfo { gaming: false, ..new.clone() }));
+        assert_eq!(postcard::from_bytes::<OldInfo>(&encode(&new)).unwrap(), old);
+    }
+
+    #[test]
+    fn spreads() {
+        assert_eq!(spread(&mut []), [0; 5]);
+        assert_eq!(spread(&mut [7]), [7; 5]);
+        assert_eq!(spread(&mut (1..=200).rev().collect::<Vec<_>>()), [100, 180, 190, 198, 200]);
+    }
 }

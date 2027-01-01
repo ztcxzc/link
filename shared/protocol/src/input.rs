@@ -76,6 +76,8 @@ impl Sender {
         }
         self.waiting.push_back(e);
     }
+    /// The number of the latest event.
+    pub fn last(&self) -> u32 { self.first.wrapping_add(self.waiting.len() as u32).wrapping_sub(1) }
     pub fn pending(&self) -> usize {
         self.waiting.len()
     }
@@ -103,13 +105,15 @@ pub struct Receiver {
 
 impl Receiver {
     /// Returns the sender's clock and calls `apply` for each event not seen before.
-    pub fn read(&mut self, d: &[u8], mut apply: impl FnMut(Event)) -> Option<u32> {
+    pub fn read(&mut self, d: &[u8], apply: impl FnMut(Event)) -> Option<u32> {
+        self.read_all(d, apply).filter(|r| r.1.is_empty()).map(|r| r.0)
+    }
+    /// The same, and whatever follows the events: during a game, the client's word on the pictures.
+    pub fn read_all<'a>(&mut self, d: &'a [u8], mut apply: impl FnMut(Event)) -> Option<(u32, &'a [u8])> {
         let (head, events) = d.split_at_checked(9)?;
         let clock = u32::from_le_bytes(head[..4].try_into().unwrap());
         let first = u32::from_le_bytes(head[4..8].try_into().unwrap());
-        if events.len() != head[8] as usize * SIZE {
-            return None;
-        }
+        let (events, rest) = events.split_at_checked(head[8] as usize * SIZE)?;
         let skip = self.next.wrapping_sub(first) as i32;
         if skip < 0 {
             return None; // cannot happen with an honest sender: it never skips unconfirmed events
@@ -120,7 +124,7 @@ impl Receiver {
                 apply(e);
             }
         }
-        Some(clock)
+        Some((clock, rest))
     }
     pub fn next(&self) -> u32 {
         self.next
@@ -140,6 +144,8 @@ pub struct HostState {
     pub cursor_y: i32,
     /// Id of the shape sent on the control channel.
     pub cursor_shape: u32,
+    /// A game holds the pointer: only movement counts, not where the finger is. Only said while a game is streamed.
+    pub cursor_held: bool,
 }
 
 impl HostState {
@@ -147,14 +153,14 @@ impl HostState {
         for v in [self.echo_us, self.host_clock_us, self.next_input, self.cursor_x as u32, self.cursor_y as u32, self.cursor_shape] {
             o.extend_from_slice(&v.to_le_bytes());
         }
-        o.push(self.cursor_visible as u8);
+        o.push(self.cursor_visible as u8 | (self.cursor_held as u8) << 1);
     }
     pub fn read(d: &[u8]) -> Option<Self> {
         if d.len() != 25 {
             return None;
         }
         let u = |i: usize| u32::from_le_bytes(d[i * 4..i * 4 + 4].try_into().unwrap());
-        Some(Self { echo_us: u(0), host_clock_us: u(1), next_input: u(2), cursor_x: u(3) as i32, cursor_y: u(4) as i32, cursor_shape: u(5), cursor_visible: d[24] != 0 })
+        Some(Self { echo_us: u(0), host_clock_us: u(1), next_input: u(2), cursor_x: u(3) as i32, cursor_y: u(4) as i32, cursor_shape: u(5), cursor_visible: d[24] & 1 != 0, cursor_held: d[24] & 2 != 0 })
     }
 }
 
@@ -207,7 +213,7 @@ mod tests {
             r.read(&vec![255; n], |_| panic!());
             HostState::read(&vec![9; n]);
         }
-        let h = HostState { echo_us: 1, host_clock_us: 2, next_input: 3, cursor_visible: true, cursor_x: -4, cursor_y: 5, cursor_shape: 6 };
+        let h = HostState { echo_us: 1, host_clock_us: 2, next_input: 3, cursor_visible: true, cursor_x: -4, cursor_y: 5, cursor_shape: 6, cursor_held: true };
         let mut o = Vec::new();
         h.write(&mut o);
         assert_eq!(HostState::read(&o), Some(h));
