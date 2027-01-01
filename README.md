@@ -81,6 +81,7 @@ Touch, *Keyboard shortcuts go to the PC*. Android asks you to switch it on yours
 ## More
 
 - [Everything about LAN Remote](documentation/about.md): features, design, colours, technology and security
+- [How it adapts to different PCs and Android devices](documentation/09-devices.md)
 - [Test results](documentation/06-test-results.md) and [Gaming Mode](documentation/08-gaming-mode.md)
 - [Building it yourself](documentation/building.md) and [helping](CONTRIBUTING.md)
 

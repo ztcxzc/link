@@ -363,6 +363,9 @@ piece, number of repair pieces. Blocks have up to 100 pieces of data. Video is a
 24 bytes before up to 1400 bytes of data: picture number, time of capture, time until encoded, length, kind, block, piece, number of repair pieces, how many pictures back the one it
 builds on is, and the last input that had been applied. The client answers on the input socket with the last picture it could use, what is missing, and whether it needs a picture built around the gap.
 
+**Other devices.** `Start` names the client's decoders, and the PC answers with a format both have, see [Any PC with any Android device](09-devices.md). If the PC's
+hello says `adapts`, the client sends `Device` when its screen or its decoders change.
+
 **Input** (UDP 52711): the client's clock, the pointer shape it knows, the number of the first event, then all events not yet confirmed: move, move by,
 button, wheel, key, character, release all, controller on or off, its buttons and triggers, one of its sticks. Positions run from 0 to 65535 across the screen. The answer carries the PC's clock, the
 number of the next event, and position, visibility and shape of the pointer, which the client draws itself.
