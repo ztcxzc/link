@@ -80,7 +80,7 @@ Named* lr_amf_open(ID3D11Device* dev, const char* component, int w, int h, int b
     if (r == AMF_OK) r = f->CreateComponent(e->ctx, lr_widen(component).c_str(), &e->enc);
     if (r != AMF_OK) { snprintf(err, cap, "no such encoder (AMF result %d)", int(r)); lr_amf_close(e); return nullptr; }
     if (!apply(e->enc, e->enc, settings, err, cap)) { lr_amf_close(e); return nullptr; }
-    r = e->enc->Init(bgra ? amf::AMF_SURFACE_BGRA : amf::AMF_SURFACE_NV12, w, h);
+    r = e->enc->Init(bgra == 2 ? amf::AMF_SURFACE_P010 : bgra ? amf::AMF_SURFACE_BGRA : amf::AMF_SURFACE_NV12, w, h);
     if (r != AMF_OK) { snprintf(err, cap, "these settings do not start (AMF result %d)", int(r)); lr_amf_close(e); return nullptr; }
     return e;
 }

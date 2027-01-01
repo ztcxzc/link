@@ -3,10 +3,12 @@
 //! Finds out what the AMD encoder in this PC can do, and what each of its settings is worth.
 //!
 //!     encoder_lab caps
-//!     encoder_lab reference FILE  [scene=2] [size=2560x1600] [frames=120]
+//!     encoder_lab reference FILE  [scene=2] [size=2560x1600] [frames=120] [bits=10]
 //!     encoder_lab run [codec=hevc|h264|av1] [scene=..] [size=..] [fps=120] [mbps=80] [frames=..] [out=FILE] [paced] [base] [Setting=value ..]
 //!         path=ready|shader|chip|compute   the encoder gets finished video colours (default), or the time includes turning desktop
 //!                        colours into them, with our shader, inside the encoder, or on the compute queue
+//!         bits=10        video colours with 10 bits, made by a shader of this program (HEVC and AV1)
+//!         to=1920x1200   a smaller video than the picture, with path=compute
 //!         priority=7     of our work on the graphics chip, 0 if not given; gpu=4 high, gpu=5 realtime for the process
 //!         lose=30-32     leaves pictures out of the file, as if they had got lost
 //!         ltr=2 keep=4   keeps every 4th picture as a long-term reference, in turns of 2
@@ -40,6 +42,56 @@ fn c(s: &str) -> CString { CString::new(s).unwrap() }
 fn words(b: &[u8]) -> String { String::from_utf8_lossy(b.split(|b| *b == 0).next().unwrap()).into_owned() }
 
 fn component(codec: &str) -> &'static str { match codec { "hevc" => "AMFVideoEncoderHW_HEVC", "h264" => "AMFVideoEncoderVCE_AVC", "av1" => "AMFVideoEncoderHW_AV1", _ => panic!("codec {codec}") } }
+
+/// The same colours as in windows-host/native/color.hlsl, rounded to 10 bits instead of 8.
+const TEN: &str = "
+Texture2D<float4> desktop : register(t0);
+RWTexture2D<unorm float> luma : register(u0);
+RWTexture2D<unorm float2> chroma : register(u1);
+static const float3 L = float3(0.2126, 0.7152, 0.0722);
+float bright(int2 p) { return round(64 + 876 * dot(desktop[p].rgb, L)) * 64 / 65535; }
+[numthreads(8, 8, 1)] void main(uint2 at : SV_DispatchThreadID) {
+    uint w, h; desktop.GetDimensions(w, h);
+    int2 p = int2(at) * 2, last = int2(w, h) - 1;
+    luma[p] = bright(p); luma[p + int2(1, 0)] = bright(p + int2(1, 0)); luma[p + int2(0, 1)] = bright(p + int2(0, 1)); luma[p + 1] = bright(p + 1);
+    float3 s = (desktop[clamp(p + int2(-1, 0), 0, last)].rgb + desktop[clamp(p + int2(-1, 1), 0, last)].rgb
+        + 2 * (desktop[p].rgb + desktop[p + int2(0, 1)].rgb) + desktop[p + int2(1, 0)].rgb + desktop[p + 1].rgb) / 8;
+    float l = dot(s, L);
+    chroma[at] = round(512 + 896 * float2((s.b - l) / 1.8556, (s.r - l) / 1.5748)) * 64 / 65535;
+}";
+struct Ten { code: ID3D11ComputeShader, from: ID3D11ShaderResourceView, to: [Option<ID3D11UnorderedAccessView>; 2], target: ID3D11Texture2D, size: (u32, u32) }
+impl Ten {
+    fn new(p: &Painter) -> Result<Self> {
+        let (dev, size) = (&p.gpu.dev, p.size);
+        unsafe {
+            let (mut b, mut code, mut from, mut target) = (None, None, None, None);
+            D3DCompile(TEN.as_ptr().cast(), TEN.len(), PCSTR::null(), None, None, PCSTR(c"main".as_ptr().cast()), PCSTR(c"cs_5_0".as_ptr().cast()), D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &mut b, None)?;
+            let b = b.unwrap();
+            dev.CreateComputeShader(std::slice::from_raw_parts(b.GetBufferPointer().cast::<u8>(), b.GetBufferSize()), None, Some(&mut code))?;
+            dev.CreateShaderResourceView(&p.picture, None, Some(&mut from))?;
+            let d = D3D11_TEXTURE2D_DESC { Width: size.0, Height: size.1, MipLevels: 1, ArraySize: 1, Format: DXGI_FORMAT_P010, SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 }, BindFlags: (D3D11_BIND_UNORDERED_ACCESS.0 | D3D11_BIND_RENDER_TARGET.0) as u32, ..Default::default() };
+            dev.CreateTexture2D(&d, None, Some(&mut target))?;
+            let target = target.unwrap();
+            let mut to = [None, None];
+            for (v, f) in to.iter_mut().zip([DXGI_FORMAT_R16_UNORM, DXGI_FORMAT_R16G16_UNORM]) {
+                dev.CreateUnorderedAccessView(&target, Some(&D3D11_UNORDERED_ACCESS_VIEW_DESC { Format: f, ViewDimension: D3D11_UAV_DIMENSION_TEXTURE2D, ..Default::default() }), Some(v))?;
+            }
+            Ok(Self { code: code.unwrap(), from: from.unwrap(), to, target, size })
+        }
+    }
+    /// Of the picture painted last.
+    fn convert(&self, g: &ID3D11DeviceContext) -> &ID3D11Texture2D {
+        unsafe {
+            g.CSSetShader(&self.code, None);
+            g.CSSetShaderResources(0, Some(&[Some(self.from.clone())]));
+            g.CSSetUnorderedAccessViews(0, 2, Some(self.to.as_ptr()), None);
+            g.Dispatch(self.size.0.div_ceil(16), self.size.1.div_ceil(16), 1);
+            g.CSSetUnorderedAccessViews(0, 2, Some([None, None].as_ptr()), None);
+            g.CSSetShaderResources(0, Some(&[None]));
+        }
+        &self.target
+    }
+}
 
 /// Pictures kept for timing.
 const STORE: usize = 24;
@@ -132,18 +184,20 @@ fn nv12(dev: &ID3D11Device, like: &ID3D11Texture2D, read: bool) -> Result<ID3D11
     }
 }
 
-fn reference(path: &str, scene: i32, size: (u32, u32), fps: u32, frames: u32) -> Result<()> {
+fn reference(path: &str, scene: i32, size: (u32, u32), fps: u32, frames: u32, ten: bool) -> Result<()> {
     let p = Painter::new(size)?;
+    let (deep, wide) = (if ten { Some(Ten::new(&p)?) } else { None }, size.0 as usize * if ten { 2 } else { 1 });
     let mut f = std::io::BufWriter::with_capacity(8 << 20, std::fs::File::create(path).unwrap());
     let mut copy = None;
     for n in 0..frames {
         let t = p.video(scene, n, fps)?;
+        let t = deep.as_ref().map_or(t, |d| d.convert(&p.gpu.ctx));
         let copy = match &copy { Some(c) => c, None => copy.insert(nv12(&p.gpu.dev, t, true)?) };
         unsafe {
             p.gpu.ctx.CopyResource(copy, t);
             let mut m = D3D11_MAPPED_SUBRESOURCE::default();
             p.gpu.ctx.Map(copy, 0, D3D11_MAP_READ, 0, Some(&mut m))?;
-            for y in 0..size.1 as usize * 3 / 2 { f.write_all(std::slice::from_raw_parts((m.pData as *const u8).add(y * m.RowPitch as usize), size.0 as usize)).unwrap() }
+            for y in 0..size.1 as usize * 3 / 2 { f.write_all(std::slice::from_raw_parts((m.pData as *const u8).add(y * m.RowPitch as usize), wide)).unwrap() }
             p.gpu.ctx.Unmap(copy, 0);
         }
     }
@@ -184,7 +238,7 @@ fn main() -> Result<()> {
             let g = Gpu::new()?;
             for codec in ["hevc", "av1", "h264"] { println!("{codec}"); unsafe { lr_lab_describe(g.dev.as_raw(), c(component(codec)).as_ptr(), say, std::ptr::null_mut()) } }
         }
-        Some("reference") => reference(&a[1], scene, size, fps, num("frames", 120))?,
+        Some("reference") => reference(&a[1], scene, size, fps, num("frames", 120), num("bits", 8) == 10)?,
         Some("burn") => {
             let (p, t, mut n) = (Painter::new(size)?, Instant::now(), 0u32);
             // Like a game: many commands for each picture, and the next one prepared while this one is still being drawn.
@@ -222,14 +276,17 @@ fn run(a: &[String], scene: i32, size: (u32, u32), fps: u32, frames: u32) -> Res
     let p = Painter::new(size)?;
     if let Some(n) = get("priority").and_then(|v| v.parse().ok()) { unsafe { eprintln!("thread priority {n}: {:?}", p.gpu.dev.cast::<windows::Win32::Graphics::Dxgi::IDXGIDevice>()?.SetGPUThreadPriority(n)) } }
     let mut err = [0u8; 400];
+    let deep = if get("bits") == Some("10") { Some(Ten::new(&p)?) } else { None };
+    let to = get("to").map_or(size, |v| { let (w, h) = v.split_once('x').unwrap(); (w.parse().unwrap(), h.parse().unwrap()) });
+    assert!(to == size || path == "compute" && deep.is_none(), "to= needs path=compute and 8 bits");
     // For time: a store of pictures, run through forwards and backwards.
-    let store: Vec<ID3D11Texture2D> = if paced { (0..STORE).map(|n| { let t = p.video(scene, n as u32, fps)?; let t = if path == "ready" { t } else { &p.picture }; let s = if path == "compute" { shared(&p.gpu.dev, size.0, size.1, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET)? } else { nv12(&p.gpu.dev, t, false)? }; unsafe { p.gpu.ctx.CopyResource(&s, t) }; Ok(s) }).collect::<Result<_>>()? } else { Vec::new() };
+    let store: Vec<ID3D11Texture2D> = if paced { (0..STORE).map(|n| { let t = p.video(scene, n as u32, fps)?; let t = deep.as_ref().map_or(t, |d| d.convert(&p.gpu.ctx)); let t = if path == "ready" { t } else { &p.picture }; let s = if path == "compute" { shared(&p.gpu.dev, size.0, size.1, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET)? } else { nv12(&p.gpu.dev, t, false)? }; unsafe { p.gpu.ctx.CopyResource(&s, t) }; Ok(s) }).collect::<Result<_>>()? } else { Vec::new() };
     p.gpu.finish();
-    let mut compute = if path == "compute" { let c = Compute::new(&p.gpu.dev, size, size.0, size.1)?; eprintln!("compute queue, realtime: {}", c.realtime); Some(c) } else { None };
+    let mut compute = if path == "compute" { let c = Compute::new(&p.gpu.dev, size, to.0, to.1)?; eprintln!("compute queue, realtime: {}", c.realtime); Some(c) } else { None };
     // Compute needs its picture in a shared texture.
     let share = if path == "compute" && !paced { Some(shared(&p.gpu.dev, size.0, size.1, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET)?) } else { None };
     let mut convert = Vec::new();
-    let e = unsafe { lr_amf_open(p.gpu.dev.as_raw(), c(component(codec)).as_ptr(), size.0 as i32, size.1 as i32, (path == "chip") as i32, c(&settings).as_ptr(), err.as_mut_ptr().cast(), 400) };
+    let e = unsafe { lr_amf_open(p.gpu.dev.as_raw(), c(component(codec)).as_ptr(), to.0 as i32, to.1 as i32, if deep.is_some() { 2 } else { (path == "chip") as i32 }, c(&settings).as_ptr(), err.as_mut_ptr().cast(), 400) };
     if e.is_null() { fail(&words(&err)); return Ok(()) }
     // The first picture starts the stream.
     let first = c(match codec { "hevc" => "HevcForcePictureType=2\nHevcInsertHeader=true", "h264" => "ForcePictureType=2\nInsertSPS=true\nInsertPPS=true", _ => "Av1ForceFrameType=1\nAv1ForceInsertSequenceHeader=true" });
@@ -243,7 +300,7 @@ fn run(a: &[String], scene: i32, size: (u32, u32), fps: u32, frames: u32) -> Res
     let began = Instant::now();
     let cpu = cpu_us();
     for n in 0..frames {
-        let t = if paced { let k = n as usize % (2 * STORE - 2); &store[if k < STORE { k } else { 2 * STORE - 2 - k }] } else { let t = p.video(scene, n, fps)?; p.gpu.finish(); if let Some(s) = &share { unsafe { p.gpu.ctx.CopyResource(s, &p.picture) }; p.gpu.finish(); s } else if path == "ready" { t } else { &p.picture } };
+        let t = if paced { let k = n as usize % (2 * STORE - 2); &store[if k < STORE { k } else { 2 * STORE - 2 - k }] } else { let t = p.video(scene, n, fps)?; let t = deep.as_ref().map_or(t, |d| d.convert(&p.gpu.ctx)); p.gpu.finish(); if let Some(s) = &share { unsafe { p.gpu.ctx.CopyResource(s, &p.picture) }; p.gpu.finish(); s } else if path == "ready" { t } else { &p.picture } };
         if paced {
             let due = began + Duration::from_secs_f64(n as f64 / fps as f64);
             if Instant::now() > due + Duration::from_secs_f64(0.5 / fps as f64) { late += 1 }
@@ -285,8 +342,8 @@ fn run(a: &[String], scene: i32, size: (u32, u32), fps: u32, frames: u32) -> Res
     // The start of the stream is large and would hide everything else.
     let (took, rest) = (took.split_off(5.min(took.len() - 1)), bytes.split_off(5.min(bytes.len() - 1)));
     let mean = rest.iter().map(|b| *b as f64).sum::<f64>() / rest.len() as f64;
-    println!("{{\"codec\":\"{codec}\",\"scene\":{scene},\"size\":\"{}x{}\",\"fps\":{fps},\"mbps\":{mbps},\"extra\":\"{}\",\"path\":\"{path}\",\"gpu\":\"{}\",\"priority\":\"{}\",\"paced\":{paced},\"frames\":{frames},\"encode_us\":{},\"convert_us\":{},\"bytes\":{},\"real_mbps\":{:.1},\"key_bytes\":{},\"late\":{late},\"after_loss_bytes\":{after},\"core_percent\":{:.1}}}",
-        size.0, size.1, extra.join(" "), get("gpu").unwrap_or(""), get("priority").unwrap_or(""), spread(took), spread(convert), spread(rest), mean * 8.0 * fps as f64 / 1e6, bytes[0], used / wall * 100.0);
+    println!("{{\"codec\":\"{codec}\",\"scene\":{scene},\"size\":\"{}x{}\",\"fps\":{fps},\"mbps\":{mbps},\"extra\":\"{}\",\"path\":\"{path}\",\"bits\":{},\"to\":\"{}x{}\",\"gpu\":\"{}\",\"priority\":\"{}\",\"paced\":{paced},\"frames\":{frames},\"encode_us\":{},\"convert_us\":{},\"bytes\":{},\"real_mbps\":{:.1},\"key_bytes\":{},\"late\":{late},\"after_loss_bytes\":{after},\"core_percent\":{:.1}}}",
+        size.0, size.1, extra.join(" "), if deep.is_some() { 10 } else { 8 }, to.0, to.1, get("gpu").unwrap_or(""), get("priority").unwrap_or(""), spread(took), spread(convert), spread(rest), mean * 8.0 * fps as f64 / 1e6, bytes[0], used / wall * 100.0);
     unsafe { lr_amf_close(e) };
     Ok(())
 }

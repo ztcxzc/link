@@ -7,7 +7,8 @@
     python tools/encoder_lab.py show    RESULT.jsonl
 
 A comma tries several values, a - a range of numbers. Scores: VMAF (model vmaf_4k_v0.6.1), SSIM and PSNR of the brightness, from ffmpeg,
-over every picture (VMAF: every third). All scenes are drawn ones, see examples/encoder_lab/scenes.hlsl.
+over every picture (VMAF: every third), and CAMBI for visible steps in smooth areas (0 is none).
+With LAB_BITS=10 everything is compared with an original of 10 bits. Smaller videos are enlarged like a display does it (bilinear). All scenes are drawn ones, see examples/encoder_lab/scenes.hlsl.
 Build first: cargo build --release -p lan-remote --features lan-remote/trace --example encoder_lab --target-dir target/trace
 """
 import collections, itertools, json, os, re, subprocess, sys, tempfile, time
@@ -18,6 +19,7 @@ LAB = os.path.join(ROOT, "target", "trace", "release", "examples", "encoder_lab.
 WORK = os.path.join(tempfile.gettempdir(), "encoder_lab")
 SCENES = ["desktop", "turning", "running", "cuts", "night", "detail"]
 SIZE, FRAMES = os.environ.get("LAB_SIZE", "2560x1600"), int(os.environ.get("LAB_FRAMES", 72))
+TEN = os.environ.get("LAB_BITS") == "10"
 
 
 def each(spec):
@@ -39,10 +41,10 @@ def lab(args):
 
 
 def reference(scene, fps):
-    path = os.path.join(WORK, f"s{scene}-{SIZE}-{fps}-{FRAMES}.nv12")
-    want = eval(SIZE.replace("x", "*")) * 3 // 2 * FRAMES
+    path = os.path.join(WORK, f"s{scene}-{SIZE}-{fps}-{FRAMES}.{'p010' if TEN else 'nv12'}")
+    want = eval(SIZE.replace("x", "*")) * 3 // 2 * FRAMES * (2 if TEN else 1)
     if not os.path.exists(path) or os.path.getsize(path) != want:
-        subprocess.run([LAB, "reference", path, f"scene={scene}", f"size={SIZE}", f"fps={fps}", f"frames={FRAMES}"], check=True)
+        subprocess.run([LAB, "reference", path, f"scene={scene}", f"size={SIZE}", f"fps={fps}", f"frames={FRAMES}", f"bits={10 if TEN else 8}"], check=True)
     return path
 
 
@@ -57,8 +59,9 @@ def score(job):
         # Pictures left out on purpose are left out of the original too.
         gap = get("lose", None)
         skip = f"select=not(between(n\\,{gap.split('-')[0]}\\,{gap.split('-')[1]}))," if gap else ""
-        graph = f"[0:v]settb=1/1000,setpts=N*10,format=yuv420p[a];[1:v]{skip}settb=1/1000,setpts=N*10,format=yuv420p[b];[a][b]libvmaf=model=version=vmaf_4k_v0.6.1:n_threads=5:n_subsample={1 if gap else 3}:feature=name=psnr|name=float_ssim:log_fmt=json:log_path={log}"
-        p = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-f", "rawvideo", "-pix_fmt", "nv12", "-s", SIZE, "-i", reference(scene, fps), "-lavfi", graph, "-f", "null", "-"], capture_output=True, text=True, cwd=WORK)
+        dots = "yuv420p10le" if TEN else "yuv420p"
+        graph = f"[0:v]scale={SIZE.replace('x', ':')}:flags=bilinear,settb=1/1000,setpts=N*10,format={dots}[a];[1:v]{skip}settb=1/1000,setpts=N*10,format={dots}[b];[a][b]libvmaf=model=version=vmaf_4k_v0.6.1:n_threads=5:n_subsample={1 if gap else 3}:feature=name=psnr|name=float_ssim|name=cambi:log_fmt=json:log_path={log}"
+        p = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-f", "rawvideo", "-pix_fmt", "p010le" if TEN else "nv12", "-s", SIZE, "-i", reference(scene, fps), "-lavfi", graph, "-f", "null", "-"], capture_output=True, text=True, cwd=WORK)
         try:
             with open(os.path.join(WORK, log)) as f: d = json.load(f)
             if gap:
@@ -68,7 +71,7 @@ def score(job):
                 r.update(psnr_before=round(sum(at[a - 6:a]) / 6, 2), psnr_first=round(at[a], 2), psnr_after=round(sum(at[a + 1:a + 13]) / 12, 2))
             v = sorted(x["metrics"]["vmaf"] for x in d["frames"][1:])
             m = d["pooled_metrics"]
-            r.update(vmaf=round(sum(v) / len(v), 2), vmaf_p5=round(v[len(v) // 20], 2), psnr=round(m["psnr_y"]["mean"], 2), ssim=round(m["float_ssim"]["mean"], 4))
+            r.update(vmaf=round(sum(v) / len(v), 2), vmaf_p5=round(v[len(v) // 20], 2), psnr=round(m["psnr_y"]["mean"], 2), ssim=round(m["float_ssim"]["mean"], 4), cambi=round(m["cambi"]["mean"], 2))
         except (OSError, KeyError, ValueError) as e: r["error"] = f"{e!r} {p.stderr[-200:]}"
     for f in (video, os.path.join(WORK, log)):
         if os.path.exists(f): os.remove(f)
@@ -91,7 +94,7 @@ def show(rows):
         if "error" in r: print(f"{r.get('codec', '?'):5}{r.get('extra', '')}: {r['error']}"); continue
         e, b = r["encode_us"], r["bytes"]
         line = f"{r['codec']:5}{SCENES[r['scene']]:8}{r['size']:>10}@{r['fps']:<4}{r['mbps']:4.0f}/{r['real_mbps']:5.1f} Mbps  "
-        line += f"vmaf {r['vmaf']:5.1f} (5 %: {r['vmaf_p5']:5.1f}) ssim {r['ssim']:.4f} psnr {r['psnr']:5.2f}" if "vmaf" in r else f"encode {e['p50']:5}/{e['p95']:5}/{e['p99']:5}/{e['max']:5} us"
+        line += f"vmaf {r['vmaf']:5.1f} (5 %: {r['vmaf_p5']:5.1f}) ssim {r['ssim']:.4f} psnr {r['psnr']:5.2f} steps {r.get('cambi', 0):5.2f} {r.get('bits', 8)} bit {r.get('to', '')}" if "vmaf" in r else f"encode {e['p50']:5}/{e['p95']:5}/{e['p99']:5}/{e['max']:5} us"
         if "psnr_first" in r: line += f"  psnr before {r['psnr_before']} first {r['psnr_first']} then {r['psnr_after']}, first picture {r['after_loss_bytes']} bytes"
         print(line + f"  bytes {b['p50']:6}/{b['max']:6} start {r['key_bytes']:6} {'load ' if r.get('load') else ''}{'SESSION ' if r.get('session') else ''}{r.get('path', '')} {'class ' + r['gpu'] if r.get('gpu') else ''} {'priority ' + r['priority'] if r.get('priority') else ''} {r['extra']}")
 
