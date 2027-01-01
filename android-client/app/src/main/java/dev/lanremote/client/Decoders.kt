@@ -61,9 +61,10 @@ object Decoders {
     /** Waits until no measurement is running. */
     fun ready() = synchronized(this) {}
 
-    /** One line per hardware decoder that can show [w] x [h], see gaming() in bridge.rs. */
+    /** One line per hardware decoder that can show [w] x [h], see gaming() in bridge.rs. Without any, the PC is told of
+     *  the program for H.264, the least work of the three. */
     fun list(w: Int, h: Int, without: Set<Int>): String = kinds.mapIndexedNotNull { i, k ->
-        val c = k.fast?.takeIf { i !in without } ?: return@mapIndexedNotNull null
+        val c = (k.fast ?: k.list.firstOrNull().takeIf { k === avc && kinds.all { it.fast == null } })?.takeIf { i !in without } ?: return@mapIndexedNotNull null
         val caps = runCatching { c.getCapabilitiesForType(k.mime) }.getOrNull() ?: return@mapIndexedNotNull null
         val v = caps.videoCapabilities ?: return@mapIndexedNotNull null
         val (us, fps) = Store.trials.let { if (it.size == 6) it[2 * i] to it[2 * i + 1] else 0 to 0 }

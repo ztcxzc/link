@@ -141,7 +141,7 @@ private fun Games(activity: MainActivity) {
     Option("Pictures per second", if (hz < 85) "This ${Look.device}'s screen shows $hz." else "More means less delay.", hz < 85) { Choice(listOf(60, most), if (Store.gameFps > 60 && hz >= 85) most else 60, { "$it" }, Modifier.fillMaxWidth(), off = { it > 60 && hz < 85 }) { changed { Store.gameFps(if (it > 60) 120 else 60) } } }
     Option("Most data", "Mbit per second. It stays inside your own network.", true) { Choice(listOf(60, 100, 150, 250), Store.gameMbps, { "$it" }, Modifier.fillMaxWidth()) { changed { Store.gameMbps(it) } } }
     Option("Video format", "Best takes what is quickest on both devices.", true) { Choice(listOf(-1, 0, 2, 1), Store.gameCodec.takeIf { it < 0 || Decoders.has(it) } ?: -1, { if (it < 0) "Best" else CODECS[it] }, Modifier.fillMaxWidth(), off = { it >= 0 && !Decoders.has(it) }) { changed { Store.gameCodec(it) } } }
-    Option("Skip late pictures", "Newer ones come first when this ${Look.device} falls behind by this much.") { Choice(listOf(8, 16, 33), Store.gameWait, { "$it ms" }, Modifier.fillMaxWidth()) { changed { Store.gameWait(it) } } }
+    Option("Skip late pictures", "Newer ones come first when this ${Look.device} falls behind by this much.", true) { Choice(listOf(8, 16, 33), Store.gameWait, { "$it ms" }, Modifier.fillMaxWidth()) { changed { Store.gameWait(it) } } }
     if (Remote.phase == Phase.Live && !Remote.canPlay) Txt("The app on your PC is older and does not know Gaming Mode yet.", T.small, C.muted, Modifier.padding(top = 16.dp))
 }
 
