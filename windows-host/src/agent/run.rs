@@ -120,8 +120,11 @@ pub fn run(background: bool) {
     // When signing in, the PC has enough to do at first. A session in the meantime goes by what its encoders do then.
     let h = host.clone();
     let _ = std::thread::Builder::new().stack_size(64 << 10).spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(20));
-        if locked(&h.live).is_none() { h.probe() }
+        // A device that connects by itself is often here before that, and then its session comes first.
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(20));
+            if locked(&h.live).is_none() { return h.probe() }
+        }
     });
     let agent = Agent {
         host: host.clone(), files, id: Beacon::id_of(&me), port: CONTROL_PORT, blocked, window: Mutex::default(), dirty: Default::default(),
