@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 mod game;
 pub use game::Usual;
 mod nettest;
+pub mod usb;
 
 type R = Rx<TcpStream>;
 type W = Tx<TcpStream>;

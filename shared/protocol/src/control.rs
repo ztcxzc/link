@@ -49,6 +49,8 @@ pub enum Purpose {
     Files,
     /// Network test: echo and throughput.
     Test,
+    /// Lends one USB device to the PC; see `usb`. Only for a PC whose `HostInfo` speaks of it.
+    Usb,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +111,8 @@ pub struct HostInfo {
     pub pads: u8,
     /// The PC understands `ToHost::Device`.
     pub adapts: bool,
+    /// USB devices: 0 if the PC does not know about them, 1 if it lacks the driver, 2 if they work.
+    pub usb: u8,
 }
 
 /// The client's own display.
