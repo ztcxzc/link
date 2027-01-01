@@ -1,6 +1,6 @@
 # Everything about LAN Remote
 
-Version 0.5.1. This page describes the whole project: what it does, how it looks, how it is built and why. It is
+Version 0.5.2. This page describes the whole project: what it does, how it looks, how it is built and why. It is
 also the starting point for clients on other systems.
 
 **Contents:** [Idea](#the-idea) · [First start](#first-start) · [Features](#features) · [Look](#look) ·
