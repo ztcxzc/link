@@ -27,6 +27,7 @@ struct Live {
     session: Arc<Session>,
     /// The PC knows the gaming profile.
     gaming: bool,
+    adapts: bool,
     view: Arc<View>,
 }
 struct Table<T> {
@@ -147,6 +148,17 @@ impl Sink for View {
     }
 }
 
+/// One decoder per line: format, name, width, height, pictures per second, low latency, measured microseconds; separated by tabs.
+fn decoders_of(list: &str) -> Vec<lanremote_proto::control::Decoder> {
+    list.lines().filter_map(|l| {
+        let p: Vec<&str> = l.split('\t').collect();
+        let n = |i: usize| p.get(i).and_then(|x| x.parse::<u32>().ok());
+        Some(lanremote_proto::control::Decoder {
+            codec: codec_of(n(0)? as i32)?, name: p.get(1)?.to_string(), max_width: n(2)?.min(65535) as u16, max_height: n(3)?.min(65535) as u16,
+            max_fps: n(4)?.min(65535) as u16, low_latency: n(5)? != 0, decode_us: n(6)?,
+        })
+    }).collect()
+}
 fn code(e: &Error) -> i64 {
     // The number says what to tell the user; the log keeps the cause.
     crate::note(&match e { Error::Unreachable(e) => format!("unreachable: {e}"), Error::Broken(e) => format!("broken: {e}"), Error::KeyChanged => "key changed".into(), Error::Refused(r) => format!("refused: {r:?}") });
@@ -308,17 +320,17 @@ export! {
     }
 
     /// Blocking. Turns a connection into a running session.
-    fn Java_dev_lanremote_client_Native_start(env, h: jlong, set: JIntArray<'a>, cb: JObject<'a>) -> jlong {
+    fn Java_dev_lanremote_client_Native_start(env, h: jlong, set: JIntArray<'a>, decoders: JString<'a>, cb: JObject<'a>) -> jlong {
         let Some(c) = CONNECTIONS.lock().unwrap().map.remove(&h) else { return -3 };
-        let v = ints(&env, &set, 10);
+        let (v, decoders) = (ints(&env, &set, 10), decoders_of(&text(&mut env, &decoders)));
         let Some(cb) = Callback::new(&env, &cb).filter(|_| v.len() == 10) else { return -3 };
         let view = Arc::new(View { decoder: Decoder::new(), cb, host: Mutex::default(), timing: Mutex::default() });
-        let gaming = c.info.gaming;
-        match c.start(settings(&v), Screen { width: v[7] as u16, height: v[8] as u16, hz: v[9].clamp(1, 240) as u8 }, view.clone()) {
+        let (gaming, adapts) = (c.info.gaming, c.info.adapts);
+        match c.start(settings(&v), Screen { width: v[7] as u16, height: v[8] as u16, hz: v[9].clamp(1, 240) as u8 }, decoders, view.clone()) {
             Ok((session, stream)) => {
                 view.decoder.attach(&session);
                 view.stream(stream);
-                SESSIONS.lock().unwrap().put(Live { session, gaming, view })
+                SESSIONS.lock().unwrap().put(Live { session, gaming, adapts, view })
             }
             Err(e) => code(&e),
         }
@@ -358,20 +370,19 @@ export! {
             s.send(&ToHost::Change(settings(&v)));
         }
     }
+    /// The screen as in start, and the decoders. Older PCs are not told; they keep what they know from the start.
+    fn Java_dev_lanremote_client_Native_device(env, h: jlong, screen: JIntArray<'a>, decoders: JString<'a>) {
+        let (v, decoders) = (ints(&env, &screen, 3), decoders_of(&text(&mut env, &decoders)));
+        let Some(s) = SESSIONS.lock().unwrap().map.get(&h).filter(|l| l.adapts && v.len() == 3).map(|l| l.session.clone()) else { return };
+        s.send(&ToHost::Device { screen: Screen { width: v[0] as u16, height: v[1] as u16, hz: v[2].clamp(1, 240) as u8 }, decoders });
+    }
     /// When (0 automatic, 1 always, 2 never), format (-1 for the best), width, height, pictures per second, Mbps, adaptive,
     /// preset, and how many microseconds a picture may wait. One decoder per line: format, name, width, height, pictures
     /// per second, low latency, measured microseconds; separated by tabs. False if the PC is too old for it.
     fn Java_dev_lanremote_client_Native_gaming(env, h: jlong, set: JIntArray<'a>, decoders: JString<'a>) -> jboolean {
         let (v, list) = (ints(&env, &set, 9), text(&mut env, &decoders));
         let Some(s) = SESSIONS.lock().unwrap().map.get(&h).filter(|l| l.gaming).map(|l| l.session.clone()).filter(|_| v.len() == 9) else { return 0 };
-        let decoders = list.lines().filter_map(|l| {
-            let p: Vec<&str> = l.split('\t').collect();
-            let n = |i: usize| p.get(i).and_then(|x| x.parse::<u32>().ok());
-            Some(lanremote_proto::control::Decoder {
-                codec: codec_of(n(0)? as i32)?, name: p.get(1)?.to_string(), max_width: n(2)?.min(65535) as u16, max_height: n(3)?.min(65535) as u16,
-                max_fps: n(4)?.min(65535) as u16, low_latency: n(5)? != 0, decode_us: n(6)?,
-            })
-        }).collect();
+        let decoders = decoders_of(&list);
         s.set_most_late(v[8].max(0) as u32);
         s.send(&ToHost::Gaming(GamingWishes {
             when: match v[0] { 1 => When::Always, 2 => When::Never, _ => When::Automatic }, codec: codec_of(v[1]), max_width: v[2] as u16, max_height: v[3] as u16,

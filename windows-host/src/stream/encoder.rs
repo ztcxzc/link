@@ -28,10 +28,9 @@ impl Way {
     pub fn codec(self) -> Codec {
         match self { Self::Amf(c) | Self::Windows(c) => c, Self::Processor => Codec::H264 }
     }
-    /// All ways, best first.
-    pub fn all(wanted: Codec) -> [Self; 5] {
-        let other = if wanted == Codec::Hevc { Codec::H264 } else { Codec::Hevc };
-        [Self::Amf(wanted), Self::Windows(wanted), Self::Amf(other), Self::Windows(other), Self::Processor]
+    /// All ways to make these formats, best first, and the processor last.
+    pub fn all(codecs: &[Codec]) -> Vec<Self> {
+        codecs.iter().flat_map(|c| [Self::Amf(*c), Self::Windows(*c)]).chain([Self::Processor]).collect()
     }
 }
 
@@ -50,9 +49,9 @@ impl Encoder {
     }
     /// The first way that works, not looking at the first `skip`; also why the ones before did not.
     #[allow(clippy::too_many_arguments)]
-    pub fn best(dev: &ID3D11Device, wanted: Codec, skip: usize, w: u32, h: u32, fps: u32, bps: i64, preset: u8) -> Result<(Self, usize, String), String> {
+    pub fn best(dev: &ID3D11Device, ways: &[Way], skip: usize, w: u32, h: u32, fps: u32, bps: i64, preset: u8) -> Result<(Self, usize, String), String> {
         let mut why = Vec::new();
-        for (i, way) in Way::all(wanted).into_iter().enumerate().skip(skip) {
+        for (i, way) in ways.iter().copied().enumerate().skip(skip) {
             // The processor needs a smaller picture, which only the caller can arrange.
             if way == Way::Processor && skip < i { break }
             match Self::open(dev, way, w, h, fps, bps, preset) {

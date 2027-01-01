@@ -212,7 +212,7 @@ object Remote {
         val info = Native.hostInfo(c).split("|", limit = 4)
         step(g)
         val settings = settings(!viewer)
-        val s = Native.start(c, settings + screen(), events)
+        val s = Native.start(c, settings + screen(), decoders(settings), events)
         if (s < 0) return failed(g, t, s.toInt())
         step(g)
         main.post {
@@ -456,14 +456,32 @@ object Remote {
     /** Codec, width, height, fps, Mbps, adaptive, preset. While the desktop is hidden a trickle is enough. */
     private fun settings(hidden: Boolean): IntArray {
         val (w, h) = Panel.size(app)
-        val a = Decoders.best(Store.h264, w, h, Store.fullResolution, Panel.fps(), down, !Store.modest)
+        val h264 = if (0 in broken) true else if (1 in broken) false else Store.h264
+        val a = Decoders.best(h264, Decoders.sizes(w, h, Panel.dpi(app), Store.fullResolution), Panel.fps(), down, !Store.modest)
         return intArrayOf(if (a.h264) 1 else 0, a.width, a.height, if (hidden) 15 else a.fps, if (hidden) 5 else Store.mbps, 1, Store.preset)
     }
     /** Width and height the PC's desktop should have to be sharp here, and this screen's highest refresh rate. */
     private fun screen(): IntArray {
-        val (w, h) = Panel.size(app).let { Decoders.size(it.first, it.second, 2560, 1600) }
+        val (w, h) = Panel.size(app).let { Decoders.sharpest(it.first, it.second, Panel.dpi(app)) }
         return intArrayOf(w, h, Panel.hz(Panel.of(app)))
     }
+    private fun decoders(settings: IntArray) = Decoders.list(settings[1], settings[2], broken)
+    /** Folded, unfolded, or moved to another screen. The PC gets the new shape, and the picture the new size. */
+    fun otherScreen() {
+        val s = session
+        if (s == 0L) return
+        down = 0
+        applySettings()
+        tellDevice()
+    }
+    private fun tellDevice() {
+        val s = session
+        if (s == 0L) return
+        val (v, d) = screen() to decoders(settings(false))
+        io.execute { Native.device(s, v, d) }
+    }
+    /** Formats whose decoder did not even start, until the app is opened anew. */
+    private var broken = setOf<Int>()
     /** How often this device could not keep up with the pictures, and seconds since it last did. */
     private var down = 0
     private var behind = 0
@@ -471,6 +489,14 @@ object Remote {
         behind = if (s.failed || s.decode > 70 && s.hostFps > 10) behind + 1 else 0
         if (behind < (if (s.failed) 2 else 6) || down >= 4 || !viewer) return
         behind = 0
+        val now = stream?.format
+        if (s.failed && now != null && now !in broken && (0..1).any { it != now && it !in broken && Decoders.has(it) }) {
+            // Another format helps more than a smaller picture that cannot be shown either.
+            broken = broken + now
+            applySettings()
+            tellDevice()
+            return say("${CODECS[now]} does not work on this ${Look.device}, so your PC now uses another format")
+        }
         // First back to what the maker promises, and for good; then further down for this session.
         val before = settings(false).toList()
         if (!Store.modest) Store.modest(true)

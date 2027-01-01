@@ -202,7 +202,7 @@ fn real_stream_and_control() {
     let key = c.host_key;
     let got = Arc::new(Got::default());
     let t = Instant::now();
-    let (s, stream) = c.start(StreamSettings::default(), Screen { width: 2560, height: 1600, hz: 60 }, got.clone()).unwrap();
+    let (s, stream) = c.start(StreamSettings::default(), Screen { width: 2560, height: 1600, hz: 60 }, vec![], got.clone()).unwrap();
     println!("{stream:?} after {:?}", t.elapsed());
     let mut before = POINT::default();
     unsafe { GetCursorPos(&mut before).unwrap() };
@@ -244,7 +244,7 @@ fn real_stream_and_control() {
 
     // Ended from the PC: nobody waits for the tablet to come back.
     let c = connect(rig.addr, &me, &hello(), Some(&key), Purpose::Session, || {}).unwrap();
-    let _s = c.start(StreamSettings::default(), Screen { width: 2560, height: 1600, hz: 60 }, got).unwrap();
+    let _s = c.start(StreamSettings::default(), Screen { width: 2560, height: 1600, hz: 60 }, vec![], got).unwrap();
     rig.host.end_session();
     assert!(!over(), "the owner ended it");
 }
@@ -271,7 +271,7 @@ fn profile_changes_and_comes_back() {
     assert!(c.info.gaming);
     let got = Arc::new(Got::default());
     let set = StreamSettings { max_width: 1280, max_height: 800, fps: 60, max_bitrate_mbps: 20, ..Default::default() };
-    let (s, first) = c.start(set, Screen { width: 1280, height: 800, hz: 60 }, got.clone()).unwrap();
+    let (s, first) = c.start(set, Screen { width: 1280, height: 800, hz: 60 }, vec![], got.clone()).unwrap();
     *got.decoder.lock().unwrap() = Arc::downgrade(&s);
     let wait = |what: &str, f: &dyn Fn() -> bool| {
         let t = Instant::now();
@@ -314,6 +314,58 @@ fn profile_changes_and_comes_back() {
         wait("everyday picture", &|| pictures() > before && !s.is_playing());
         assert!(got.messages.lock().unwrap().iter().any(|m| matches!(m, ToClient::Playing(None))));
     }
+    s.close();
+}
+
+/// The PC sends what this client can unpack, and follows when that, or its screen, changes.
+#[test]
+#[ignore = "needs a desktop and encoders for HEVC and H.264"]
+fn the_format_fits_both_devices() {
+    use lan_remote::agent::host::locked;
+    let rig = Rig::new("format");
+    {
+        let mut s = locked(&rig.host.store);
+        let n = lan_remote::agent::store::Settings { fit_display: false, show_window: false, ..s.settings().clone() };
+        s.set_settings(n).unwrap();
+    }
+    let me = Identity::generate();
+    let mut c = connect(rig.addr, &me, &hello(), None, Purpose::Session, || {}).unwrap();
+    c.pair(&rig.host.new_code()).unwrap();
+    let key = c.host_key;
+    drop(c);
+    locked(&rig.host.store).update(&me.public, |d| d.permissions.control = false).unwrap();
+    let c = connect(rig.addr, &me, &hello(), Some(&key), Purpose::Session, || {}).unwrap();
+    assert!(c.info.adapts);
+    let got = Arc::new(Got::default());
+    let set = StreamSettings { codec: Codec::Hevc, max_width: 1280, max_height: 800, fps: 60, max_bitrate_mbps: 20, ..Default::default() };
+    let screen = Screen { width: 1280, height: 800, hz: 60 };
+    let d = |codec| Decoder { codec, name: "test".into(), max_width: 4096, max_height: 2304, max_fps: 120, low_latency: false, decode_us: 0 };
+    let (s, first) = c.start(set, screen, vec![d(Codec::H264)], got.clone()).unwrap();
+    *got.decoder.lock().unwrap() = Arc::downgrade(&s);
+    assert_eq!(first.codec, Codec::H264, "no decoder for HEVC, so none is sent");
+    let changed = || got.messages.lock().unwrap().iter().rev().find_map(|m| match m { ToClient::Changed(s) => Some(*s), _ => None });
+    let wait = |what: &str, f: &dyn Fn() -> bool| {
+        let t = Instant::now();
+        while !f() {
+            assert!(t.elapsed() < Duration::from_secs(8), "{what}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    };
+    wait("first picture", &|| !got.frames.lock().unwrap().is_empty());
+    // Another data rate is no reason to start over, though HEVC stays the wish.
+    s.send(&ToHost::Change(StreamSettings { max_bitrate_mbps: 15, ..set }));
+    // Neither is news that changes nothing.
+    s.send(&ToHost::Device { screen, decoders: vec![Decoder { decode_us: 5000, ..d(Codec::H264) }] });
+    std::thread::sleep(Duration::from_millis(1000));
+    assert_eq!(changed(), None);
+    for (decoders, codec) in [(vec![d(Codec::Hevc), d(Codec::H264)], Codec::Hevc), (vec![d(Codec::H264)], Codec::H264)] {
+        let before = got.frames.lock().unwrap().len();
+        s.send(&ToHost::Device { screen: Screen { width: 1812, height: 2176, hz: 120 }, decoders });
+        wait("the other format", &|| changed().is_some_and(|c| c.codec == codec));
+        wait("a new start", &|| got.frames.lock().unwrap()[before..].iter().any(|f| f.1.header.keyframe));
+    }
+    assert_eq!(locked(&rig.host.live).as_ref().map(|l| l.screen.width), Some(1812));
+    assert!(!locked(&rig.host.log).iter().any(|e| e.event == "Encoder"), "a choice is not a failure");
     s.close();
 }
 

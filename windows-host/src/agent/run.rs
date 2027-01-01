@@ -117,6 +117,12 @@ pub fn run(background: bool) {
     if let Some(b) = &blocked {
         host.note(super::host::Level::Error, "Not reachable", b.clone());
     }
+    // When signing in, the PC has enough to do at first. A session in the meantime goes by what its encoders do then.
+    let h = host.clone();
+    let _ = std::thread::Builder::new().stack_size(64 << 10).spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        if locked(&h.live).is_none() { h.probe() }
+    });
     let agent = Agent {
         host: host.clone(), files, id: Beacon::id_of(&me), port: CONTROL_PORT, blocked, window: Mutex::default(), dirty: Default::default(),
         updates: Mutex::new(Updates::new(&folder)), incoming: Mutex::default(), exchanged: Mutex::default(),

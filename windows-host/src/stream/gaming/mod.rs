@@ -15,7 +15,8 @@ mod sender;
 pub use sender::Post;
 
 use crate::ipc::FromWorker;
-use lanremote_proto::control::{Codec, Decoder, GamingWishes, When};
+use lanremote_proto::choose::{self, Maker};
+use lanremote_proto::control::{Codec, GamingWishes, When};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -68,23 +69,14 @@ impl Drop for Gaming {
     fn drop(&mut self) { self.watching.store(false, Relaxed) }
 }
 
-/// The formats worth trying, best first.
-///
-/// Measured on this project's PC, HEVC and AV1 look the same at the same rate and H.264 needs 1.6 times as much. So
-/// what counts is how fast the tablet decodes: if it has tried both, the faster one comes first. Without that, HEVC,
-/// which nearly every tablet decodes in hardware. H.264 is for those that do not.
-pub fn formats(w: &GamingWishes, size: (u32, u32), fps: u32) -> Vec<Codec> {
-    let fits = |d: &&Decoder| d.max_width as u32 >= size.0 && d.max_height as u32 >= size.1 && d.max_fps as u32 * 100 >= fps * 95;
-    let time = |c: Codec| w.decoders.iter().filter(fits).filter(|d| d.codec == c).map(|d| d.decode_us).filter(|t| *t > 0).min();
-    let has = |c: Codec| w.decoders.iter().filter(fits).any(|d| d.codec == c);
-    let mut list: Vec<Codec> = [Codec::Hevc, Codec::Av1, Codec::H264].into_iter().filter(|c| has(*c)).collect();
-    if let (Some(h), Some(a)) = (time(Codec::Hevc), time(Codec::Av1)) {
-        // A difference smaller than what varies from one day to the next is none.
-        if a + 500 < h { list.sort_by_key(|c| match c { Codec::Av1 => 0, Codec::Hevc => 1, Codec::H264 => 2 }) }
-    }
+/// The formats worth trying, best first: what both devices do, by the time they need together, see `choose`. `makers` is what this
+/// PC's encoders have shown they can do, or empty.
+pub fn formats(w: &GamingWishes, makers: &[Maker], size: (u32, u32), fps: u32) -> Vec<Codec> {
+    let mut list = choose::order(&w.decoders, makers, &[Codec::Hevc, Codec::Av1, Codec::H264], size, fps);
+    let av1 = list.contains(&Codec::Av1);
     // A client that says nothing about its decoders has at least those of the everyday stream.
     if list.is_empty() { list = vec![Codec::Hevc, Codec::H264] }
-    if let Some(c) = w.codec.filter(|c| *c != Codec::Av1 || has(*c)) { list.retain(|x| *x != c); list.insert(0, c) }
+    if let Some(c) = w.codec.filter(|c| *c != Codec::Av1 || av1) { list.retain(|x| *x != c); list.insert(0, c) }
     list
 }
 
@@ -93,9 +85,10 @@ pub(super) fn notice(out: &super::Out, t: String) { super::tell(out, FromWorker:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lanremote_proto::control::Decoder;
 
     fn d(codec: Codec, fps: u16, decode_us: u32) -> Decoder { Decoder { codec, name: String::new(), max_width: 4096, max_height: 2304, max_fps: fps, low_latency: true, decode_us } }
-    fn order(decoders: Vec<Decoder>, codec: Option<Codec>) -> Vec<Codec> { formats(&GamingWishes { decoders, codec, ..Default::default() }, (2560, 1600), 120) }
+    fn order(decoders: Vec<Decoder>, codec: Option<Codec>) -> Vec<Codec> { formats(&GamingWishes { decoders, codec, ..Default::default() }, &[], (2560, 1600), 120) }
 
     #[test]
     fn the_format_follows_the_tablet() {

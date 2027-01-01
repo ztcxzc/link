@@ -11,6 +11,7 @@ fn main() -> ExitCode {
         Some("--stream") => stream::run(arg(2)),
         Some("--selftest") => stream::selftest::run(),
         Some("--encoder") => stream::selftest::name(),
+        Some("--probe") => stream::probe::run(),
         Some("--update-check") => update::check(),
         Some("--window") => window::run(),
         Some("--helper") => helper::run(),

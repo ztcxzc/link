@@ -8,6 +8,7 @@ import android.hardware.display.DisplayManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.SystemClock
+import android.util.DisplayMetrics
 import android.view.Choreographer
 import android.view.Display
 import android.view.Surface
@@ -16,11 +17,27 @@ import kotlin.math.roundToInt
 
 /** The device's own screen and radio, asked for their best while the desktop is shown. */
 object Panel {
-    fun of(c: Context): Display = c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+    /** The screen the app is on: a foldable's, or one that was connected. */
+    private var at = Display.DEFAULT_DISPLAY
+    private var last = 0 to 0
+    fun of(c: Context): Display = c.getSystemService(DisplayManager::class.java).let { it.getDisplay(at) ?: it.getDisplay(Display.DEFAULT_DISPLAY) }
+    fun use(d: Display?) { if (d != null) at = d.displayId; look() }
+    private fun look() { val s = size(app); if (s != last) { val first = last.first == 0; last = s; if (!first) Remote.otherScreen() } }
+    /** Dots per inch, across the screen as it is made. */
+    @Suppress("DEPRECATION")
+    fun dpi(c: Context) = DisplayMetrics().also { of(c).getRealMetrics(it) }.let { if (it.xdpi in 100f..900f) it.xdpi else it.densityDpi.toFloat() }
     /** Long side, short side, in dots. */
     fun size(c: Context) = of(c).mode.let { maxOf(it.physicalWidth, it.physicalHeight) to minOf(it.physicalWidth, it.physicalHeight) }
     private lateinit var app: Context
-    fun init(c: Context) { app = c }
+    fun init(c: Context) {
+        app = c
+        // Folding and unfolding, or another resolution chosen in Android's settings.
+        c.getSystemService(DisplayManager::class.java).registerDisplayListener(object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(id: Int) {}
+            override fun onDisplayRemoved(id: Int) { if (id == at) at = Display.DEFAULT_DISPLAY }
+            override fun onDisplayChanged(id: Int) { if (id == at) look() }
+        }, null)
+    }
     /** Pictures per second to ask for: what the user wants, if the screen can show it. */
     fun fps(): Int = hz(of(app)).let { if (Store.fps <= 60 || Store.held || it < 85) 60 else it.coerceAtMost(120) }
 

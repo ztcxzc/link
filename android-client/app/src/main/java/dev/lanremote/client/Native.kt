@@ -29,10 +29,13 @@ object Native {
     external fun test(connection: Long, seconds: Int, everyMs: Int, events: TestEvents): IntArray?
     external fun stopTest()
 
-    external fun start(connection: Long, settings: IntArray, events: SessionEvents): Long
+    /** [decoders] as from [Decoders.list]. */
+    external fun start(connection: Long, settings: IntArray, decoders: String, events: SessionEvents): Long
     external fun setSurface(session: Long, surface: Surface?)
     external fun input(session: Long, events: IntArray, count: Int)
     external fun change(session: Long, settings: IntArray)
+    /** Another screen (width, height, Hz), or other decoders than at the start. */
+    external fun device(session: Long, screen: IntArray, decoders: String)
     /** What a game should get, see bridge.rs. False if the PC does not know how. */
     external fun gaming(session: Long, wishes: IntArray, decoders: String): Boolean
     /** See [Timing]; null while no game is streamed. */

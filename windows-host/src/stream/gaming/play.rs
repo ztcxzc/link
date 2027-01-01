@@ -74,6 +74,7 @@ impl Session {
                     Ok(ToWorker::Change(n)) => { self.settings = n; Done::Over }
                     Ok(ToWorker::Display(d)) => { self.display = d; Done::Over }
                     Ok(ToWorker::Gaming(w)) => { self.game.set(w); Done::Over }
+                    Ok(ToWorker::Decoders(d)) => { self.decoders = d; Done::Over }
                     _ => Done::Over,
                 };
             }
@@ -81,7 +82,7 @@ impl Session {
         let ((w, h), (source, rotated)) = (cap.out_size, cap.source());
         let mut flow = Flow::new(wishes.max_bitrate_mbps, wishes.adaptive);
         let mut opened = None;
-        for c in formats(&wishes, (w, h), wishes.fps as u32) {
+        for c in formats(&wishes, self.found.on(&cap.device), (w, h), wishes.fps as u32) {
             if self.game.failed.contains(&c) { continue }
             match Encoder::open(&cap.device, c, w, h, wishes.fps as u32, flow.bps(), wishes.preset) {
                 Ok(e) => { opened = Some(e); break }
@@ -143,6 +144,7 @@ impl Session {
                     }
                     // For the everyday stream, when it goes on.
                     Ok(ToWorker::Change(n)) => self.settings = n,
+                    Ok(ToWorker::Decoders(d)) => self.decoders = d,
                     Ok(ToWorker::Display(d)) => if d != self.display { self.display = d; return Done::Again },
                     Ok(ToWorker::Keyframe | ToWorker::Resend { .. } | ToWorker::Stats(_)) => {}
                     Ok(ToWorker::Stop) => return Done::End((EndReason::ByHost, String::new())),

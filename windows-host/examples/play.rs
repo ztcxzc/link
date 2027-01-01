@@ -146,7 +146,7 @@ fn main() {
             let c = connect(addr, &me, &hello, Some(&key), Purpose::Session, || {}).unwrap();
             assert!(c.info.gaming);
             let s = StreamSettings { codec: Codec::Hevc, max_width: w, max_height: h, fps, max_bitrate_mbps: mbps, adaptive: true, preset: 1 };
-            let (session, first) = c.start(s, Screen { width: w, height: h, hz: fps }, eye.clone()).unwrap();
+            let (session, first) = c.start(s, Screen { width: w, height: h, hz: fps }, vec![], eye.clone()).unwrap();
             *eye.session.lock().unwrap() = Arc::downgrade(&session);
             session.set_most_late(late * 1000);
             std::thread::sleep(Duration::from_millis(500));

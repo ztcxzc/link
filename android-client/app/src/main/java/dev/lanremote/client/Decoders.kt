@@ -88,12 +88,25 @@ object Decoders {
         return ((w * s).toInt() and 1.inv()) to ((h * s).toInt() and 1.inv())
     }
 
+    /** The largest size with a use here. Dots too small to see cost time and data, so very fine screens get an even share of them,
+     *  but never less than Full HD. */
+    fun sharpest(w: Int, h: Int, dpi: Float): Pair<Int, Int> {
+        val (n, d) = listOf(1 to 1, 3 to 4, 2 to 3, 1 to 2).let { l -> l.firstOrNull { (n, d) -> dpi * n / d <= 430 || l.drop(l.indexOf(n to d) + 1).none { (a, b) -> h * a / b >= 1080 } } ?: l.last() }
+        return size(w * n / d, h * n / d, 4096, 2304)
+    }
+    /** What to ask for, largest first. */
+    fun sizes(w: Int, h: Int, dpi: Float, large: Boolean): List<Pair<Int, Int>> {
+        val top = sharpest(w, h, dpi)
+        val less = listOf(size(w, h, 1920, 1200), size(w, h, 1280, 800))
+        return ((if (large) listOf(top, (top.first * 3 / 4 and 1.inv()) to (top.second * 3 / 4 and 1.inv())) else emptyList()) + less)
+            .filter { it.first <= top.first && (large || it.first <= less[0].first) }.distinct().sortedByDescending { it.first }
+    }
+
     /** [down] counts how often this device could not keep up; each time something gives way. [hope] is over once it has not. */
-    fun best(h264: Boolean, screenW: Int, screenH: Int, large: Boolean, fps: Int, down: Int, hope: Boolean): Ask {
+    fun best(h264: Boolean, sizes: List<Pair<Int, Int>>, fps: Int, down: Int, hope: Boolean): Ask {
         val old = h264 || !hasHevc
         val k = if (old) avc else hevc
-        val sizes = (if (large) listOf(2560 to 1600) else emptyList()) + listOf(1920 to 1200, 1280 to 800)
-        val all = sizes.map { (w, h) -> size(screenW, screenH, w, h) }.distinct().flatMap { (w, h) -> listOf(fps, 60, 30).filter { it <= fps }.distinct().map { Ask(old, w, h, it) } }
+        val all = sizes.flatMap { (w, h) -> listOf(fps, 60, 30).filter { it <= fps }.distinct().map { Ask(old, w, h, it) } }
             // Fluent motion is worth more than the last bit of sharpness, but 30 only comes at the very end.
             .sortedBy { it.fps < 60 }
         // Without any hardware decoder a small picture is all a processor can take.

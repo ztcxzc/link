@@ -107,6 +107,8 @@ pub struct HostInfo {
     pub gaming: bool,
     /// Game controllers: 0 if the PC does not know about them, 1 if it lacks the driver, 2 if they work.
     pub pads: u8,
+    /// The PC understands `ToHost::Device`.
+    pub adapts: bool,
 }
 
 /// The client's own display.
@@ -143,7 +145,11 @@ pub enum ToHost {
     PairStart { spake: Vec<u8> },
     PairConfirm { mac: [u8; 32] },
     /// The client's own UDP ports. The host opens both flows, so its firewall needs no UDP rule.
-    Start { settings: StreamSettings, screen: Screen, video_port: u16, input_port: u16 },
+    Start {
+        settings: StreamSettings, screen: Screen, video_port: u16, input_port: u16,
+        /// For everyday use, at the size of `settings`. Empty from older clients.
+        decoders: Vec<Decoder>,
+    },
     Change(StreamSettings),
     Resend { frame: u32, missing: Vec<(u8, u8)> },
     Keyframe,
@@ -167,6 +173,9 @@ pub enum ToHost {
     Gaming(GamingWishes),
     /// Once per second while a game is streamed.
     Played(ClientTiming),
+    /// The client is shown on another screen, was folded or unfolded, or a decoder has failed. Only for hosts that set
+    /// `HostInfo::adapts`.
+    Device { screen: Screen, decoders: Vec<Decoder> },
 }
 
 /// When a game gets the gaming profile.
@@ -352,9 +361,18 @@ mod tests {
         let new = Stream { codec: Codec::H264, width: 2560, height: 1600, screen_width: 1920, screen_height: 1200, fps: 120, attention: true, gaming: false };
         assert_eq!(decode::<Stream>(&encode(&old)), Some(new));
         assert_eq!(postcard::from_bytes::<OldStream>(&encode(&new)).unwrap(), old);
-        let (old, new) = (OldInfo { folder: "x".into(), wireless: true, link_mbps: 9 }, HostInfo { folder: "x".into(), wireless: true, link_mbps: 9, gaming: true, pads: 2 });
-        assert_eq!(decode::<HostInfo>(&encode(&old)), Some(HostInfo { gaming: false, pads: 0, ..new.clone() }));
+        let (old, new) = (OldInfo { folder: "x".into(), wireless: true, link_mbps: 9 }, HostInfo { folder: "x".into(), wireless: true, link_mbps: 9, gaming: true, pads: 2, adapts: true });
+        assert_eq!(decode::<HostInfo>(&encode(&old)), Some(HostInfo { gaming: false, pads: 0, adapts: false, ..new.clone() }));
         assert_eq!(postcard::from_bytes::<OldInfo>(&encode(&new)).unwrap(), old);
+
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        enum OldToHost { Open(Purpose), PairStart { spake: Vec<u8> }, PairConfirm { mac: [u8; 32] }, Start { settings: StreamSettings, screen: Screen, video_port: u16, input_port: u16 } }
+        let (settings, screen) = (StreamSettings::default(), Screen { width: 2400, height: 1080, hz: 120 });
+        let start = |decoders| ToHost::Start { settings, screen, video_port: 7, input_port: 8, decoders };
+        let old = OldToHost::Start { settings, screen, video_port: 7, input_port: 8 };
+        assert_eq!(decode::<ToHost>(&encode(&old)), Some(start(vec![])));
+        let d = Decoder { codec: Codec::Hevc, name: "x".into(), max_width: 4096, max_height: 2304, max_fps: 120, low_latency: true, decode_us: 9000 };
+        assert_eq!(postcard::from_bytes::<OldToHost>(&encode(&start(vec![d]))).unwrap(), old);
     }
 
     #[test]

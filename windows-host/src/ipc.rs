@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Messages between the host's own processes, over anonymous pipes.
 
-use lanremote_proto::control::{ClientStats, EndReason, GamingWishes, HostStats, HostTiming, MediaKeys, Stream, StreamSettings};
+use lanremote_proto::control::{ClientStats, Decoder, EndReason, GamingWishes, HostStats, HostTiming, MediaKeys, Stream, StreamSettings};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::net::IpAddr;
@@ -20,6 +20,8 @@ pub struct Job {
     pub control: bool,
     /// 0 keep display and system awake, 1 system only, 2 follow the power plan.
     pub awake: u8,
+    pub decoders: Vec<Decoder>,
+    pub found: crate::stream::probe::Found,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -33,6 +35,7 @@ pub enum ToWorker {
     /// The host is about to close, and probably comes back.
     Close,
     Gaming(GamingWishes),
+    Decoders(Vec<Decoder>),
 }
 
 #[derive(Debug, Serialize, Deserialize)]

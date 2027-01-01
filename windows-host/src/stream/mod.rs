@@ -13,6 +13,7 @@ mod input;
 mod mf;
 mod pace;
 pub mod pad;
+pub mod probe;
 mod rate;
 mod road;
 pub mod selftest;
@@ -20,7 +21,8 @@ pub mod selftest;
 use crate::ipc::{self, FromWorker, Job, ToWorker};
 use capture::{Capture, Next};
 use encoder::{Encoder, Way};
-use lanremote_proto::control::{EndReason, HostStats, Stream, StreamSettings};
+use lanremote_proto::choose;
+use lanremote_proto::control::{Decoder, EndReason, HostStats, Stream, StreamSettings};
 use lanremote_proto::datagram::Sealer;
 use lanremote_proto::video::{Packetizer, Resend};
 use pace::Pace;
@@ -132,7 +134,7 @@ pub fn run(pipe: Option<String>) {
         l.run(&k)
     });
     unsafe { let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); }
-    let (why, text) = Session { out: out.clone(), link: link.clone(), video: Arc::new(Road::new(video)), sealer: Sealer::new(&job.keys.video), settings: job.settings, display: job.display, commands, game: Default::default() }.run();
+    let (why, text) = Session { out: out.clone(), link: link.clone(), video: Arc::new(Road::new(video)), sealer: Sealer::new(&job.keys.video), settings: job.settings, display: job.display, commands, game: Default::default(), decoders: job.decoders, found: job.found }.run();
     link.stop.store(true, Relaxed);
     if let Ok(h) = hands {
         let _ = h.join();
@@ -150,6 +152,9 @@ struct Session {
     display: String,
     commands: Receiver<ToWorker>,
     game: gaming::Gaming,
+    /// What the client can unpack, and what this PC's encoders have shown they can do.
+    decoders: Vec<Decoder>,
+    found: probe::Found,
 }
 
 /// After the desktop stops changing, the last picture is sent this many times more, so that a
@@ -164,11 +169,10 @@ impl Session {
         let (mut started, mut lost_since) = (false, None::<Instant>);
         // Outlives a reopening, or nobody would hear that the client is back.
         let mut silent = false;
-        // How many ways to encode have been given up on, see `encoder::Way`.
-        #[allow(unused_mut)]
-        let mut skip = 0;
+        // How many ways to encode have been given up on, see `encoder::Way`; in the end only the processor is left.
+        let (mut skip, mut processor) = (0, false);
         #[cfg(feature = "trace")]
-        if let Some(n) = std::env::var("LANREMOTE_ENCODER").ok().and_then(|v| v.parse().ok()) { skip = n }
+        if let Some(n) = std::env::var("LANREMOTE_ENCODER").ok().and_then(|v| v.parse().ok()) { (skip, processor) = (n, n >= 4) }
         let mut told = None;
         // Reopens capture and encoder after a desktop switch or a settings change.
         'open: loop {
@@ -181,7 +185,6 @@ impl Session {
             }
             let mut s = self.settings;
             let wanted = (s.codec, s.max_width, s.max_height, s.fps, s.preset);
-            let processor = skip == Way::all(s.codec).len() - 1;
             if processor {
                 // What a processor can do beside its other work.
                 (s.max_width, s.max_height, s.fps) = (s.max_width.min(1920), s.max_height.min(1200), s.fps.min(30));
@@ -202,20 +205,32 @@ impl Session {
                 }
             };
             lost_since = None;
+            let makers = self.found.on(&cap.device);
+            let codecs = choose::everyday(s.codec, &self.decoders, makers, cap.out_size, s.fps as u32);
+            let ways = Way::all(&codecs);
+            if !processor && skip == 0 {
+                // A chip that is too slow for this size would make the picture jerk.
+                let (w, h) = choose::affordable(makers, codecs[0], cap.out_size, s.fps as u32);
+                if (w, h) != cap.out_size {
+                    drop(cap);
+                    cap = match Capture::open(&self.display, w, h) { Ok(c) => c, Err(_) => continue };
+                }
+            }
             let (w, h) = cap.out_size;
-            let (mut enc, way, why) = match Encoder::best(&cap.device, s.codec, skip, w, h, s.fps as u32, rate.target_bps(), s.preset) {
+            let first = if processor { ways.len() - 1 } else { skip };
+            let (mut enc, way, why) = match Encoder::best(&cap.device, &ways, first, w, h, s.fps as u32, rate.target_bps(), s.preset) {
                 Ok(x) => x,
                 Err(e) if processor => return (EndReason::EncoderFailed, e),
                 Err(e) => {
                     tell(&self.out, FromWorker::Notice(format!("This PC's graphics chip cannot make the video, so the processor does it, with a smaller picture at 30 per second: {e}")));
-                    skip = Way::all(s.codec).len() - 1;
+                    processor = true;
                     continue;
                 }
             };
-            let codec = Way::all(s.codec)[way].codec();
-            if codec != s.codec && !processor && told != Some(codec) {
+            let codec = ways[way].codec();
+            if codec != codecs[0] && !processor && told != Some(codec) {
                 told = Some(codec);
-                tell(&self.out, FromWorker::Notice(format!("{:?} is unavailable, using {codec:?}: {why}", s.codec)));
+                tell(&self.out, FromWorker::Notice(format!("{:?} is unavailable, using {codec:?}: {why}", codecs[0])));
             }
             self.link.set_rect(&cap.rect);
             let r = cap.rect;
@@ -268,8 +283,8 @@ impl Session {
                             self.settings = n;
                             rate.settings(&n);
                             // With the other codec as a stand-in, any change is a chance to get the wanted one back.
-                            if codec != n.codec || (n.codec, n.max_width, n.max_height, n.fps, n.preset) != wanted {
-                                (skip, told) = (0, None);
+                            if codec != codecs[0] || (n.codec, n.max_width, n.max_height, n.fps, n.preset) != wanted {
+                                (skip, processor, told) = (0, false, None);
                                 continue 'open;
                             }
                             enc.set_bitrate(bits(&rate, slower));
@@ -281,6 +296,14 @@ impl Session {
                             }
                         }
                         Ok(ToWorker::Gaming(w)) => self.game.set(w),
+                        Ok(ToWorker::Decoders(d)) => {
+                            self.decoders = d;
+                            // Only another answer is worth a break in the picture.
+                            if choose::everyday(s.codec, &self.decoders, self.found.on(&cap.device), (w, h), s.fps as u32) != codecs {
+                                (skip, processor, told) = (0, false, None);
+                                continue 'open;
+                            }
+                        }
                         Ok(ToWorker::Stop) => return (EndReason::ByHost, String::new()),
                         Ok(ToWorker::Close) | Err(TryRecvError::Disconnected) => return (EndReason::HostClosing, String::new()),
                         Err(TryRecvError::Empty) => break,
@@ -318,6 +341,7 @@ impl Session {
                                 // This way does not work after all. The next one may.
                                 if processor { return (EndReason::EncoderFailed, e) }
                                 skip = way + 1;
+                                processor = skip == ways.len() - 1;
                             }
                             continue 'open;
                         }
@@ -381,6 +405,7 @@ impl Session {
                 Ok(ToWorker::Change(n)) => { self.settings = n; rate.settings(&n) }
                 Ok(ToWorker::Display(d)) => self.display = d,
                 Ok(ToWorker::Gaming(w)) => self.game.set(w),
+                Ok(ToWorker::Decoders(d)) => self.decoders = d,
                 Ok(_) => {}
                 Err(TryRecvError::Disconnected) => return Some((EndReason::HostClosing, String::new())),
                 Err(TryRecvError::Empty) => return None,

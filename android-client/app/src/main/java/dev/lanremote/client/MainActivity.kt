@@ -51,8 +51,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(0), androidx.activity.SystemBarStyle.dark(0))
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         Remote.open = ::connect
+        where()
         setContent { Root(this) }
     }
+    @Suppress("DEPRECATION")
+    private fun where() = Panel.use(if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay)
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); where() }
     override fun onStart() { super.onStart(); Remote.entered() }
     override fun onStop() { super.onStop(); inFront = false; Remote.left() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); inFront = has; if (has) Remote.shareClipboard() }

@@ -110,12 +110,12 @@ private fun Picture(activity: MainActivity) {
     fun changed(f: () -> Unit) { f(); Remote.applySettings() }
     val hz = Panel.hz(Panel.of(activity))
     val (long, short) = Panel.size(activity)
-    fun size(w: Int, h: Int) = Decoders.size(long, short, w, h).let { "${it.first} × ${it.second}" }
+    fun size(large: Boolean) = Decoders.sizes(long, short, Panel.dpi(activity), large).first().let { "${it.first} × ${it.second}" }
     Option("Quality", Store.profile?.text ?: "Your own mix of the choices below.") { Choice(Profile.entries, Store.profile, { it.label }, Modifier.fillMaxWidth()) { changed { Store.profile(it) } } }
     Option("Size on the ${Look.device}", "Pinch with two fingers for any other size.") { Choice(Scale.entries, Store.scale, { it.label }, Modifier.fillMaxWidth()) { Store.scale(it) } }
     Toggle("Turn with the ${Look.device}", "Held upright, the lower half becomes a trackpad.", Store.rotate) { Store.rotate(it) }
     Toggle("Show live numbers", "Delay and pictures per second in the corner of the desktop.", Store.overlay) { Store.overlay(it) }
-    if (size(2560, 1600) != size(1920, 1200)) Option("Largest picture", "The PC never sends more than its own screen shows.") { Choice(listOf(false, true), Store.fullResolution, { if (it) size(2560, 1600) else size(1920, 1200) }, Modifier.fillMaxWidth()) { changed { Store.fullResolution(it) } } }
+    if (size(true) != size(false)) Option("Largest picture", "The PC never sends more than its own screen shows.") { Choice(listOf(false, true), Store.fullResolution, { size(it) }, Modifier.fillMaxWidth()) { changed { Store.fullResolution(it) } } }
     val most = if (hz < 85) 120 else hz.coerceAtMost(120)
     Option("Pictures per second", if (hz < 85) "This ${Look.device}'s screen shows $hz." else "More is smoother and quicker, and uses more battery.", hz < 85) { Choice(listOf(60, most), if (Store.fps > 60 && hz >= 85) most else 60, { "$it" }, Modifier.fillMaxWidth(), off = { it > 60 && hz < 85 }) { changed { Store.fps(if (it > 60) 120 else 60) } } }
     if (Store.held && Store.fps > 60) Option("Your ${Look.device} holds this app at 60", "Allow LAN Remote in Android's list of apps with a high refresh rate.", true) {

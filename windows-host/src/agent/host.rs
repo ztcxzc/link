@@ -6,7 +6,9 @@ use super::display::Fitter;
 use super::store::{unix_now, Device, PastSession, Permissions, Store};
 use crate::ipc::{self, FromWorker, Job, ToWorker};
 use crate::view::Sample;
+use lanremote_proto::choose::Maker;
 use lanremote_proto::control::*;
+use crate::stream::probe::Found;
 use lanremote_proto::secure::{self, handshake, pairing_code, Pairing, PublicKey, Rx, Secured, Tx};
 use lanremote_proto::PROTOCOL_VERSION;
 use std::collections::VecDeque;
@@ -508,6 +510,7 @@ impl Host {
             wireless: a.as_ref().is_some_and(|a| a.wireless),
             link_mbps: a.map_or(0, |a| a.mbps),
             gaming: true,
+            adapts: true,
             pads: 1 + crate::stream::pad::possible() as u8,
         }
     }
@@ -533,6 +536,23 @@ impl Host {
             let (to, from) = (c.stdin.take().unwrap(), c.stdout.take().unwrap());
             (Some(c), Box::new(to) as ToPipe, Box::new(from) as _)
         })
+    }
+
+    /// Lets a process of its own find out what the graphics chip encodes, if that is not known yet. Blocks for some seconds.
+    pub fn probe(&self) {
+        use std::os::windows::process::CommandExt;
+        let (folder, display) = { let s = locked(&self.store); (s.folder().to_path_buf(), s.settings().display.clone()) };
+        let Ok(mut c) = Command::new(&self.worker).arg("--probe").arg(folder).arg(display).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(0x0800_0000).spawn() else { return };
+        let from = c.stdout.take();
+        // A driver that hangs must not leave it behind for ever.
+        let end = Instant::now() + Duration::from_secs(40);
+        while matches!(c.try_wait(), Ok(None)) && Instant::now() < end { thread::sleep(Duration::from_millis(200)) }
+        let _ = c.kill();
+        let _ = c.wait();
+        if let Some(l) = from.and_then(|mut f| ipc::recv::<Vec<Maker>>(&mut f).ok()) {
+            let t: Vec<_> = l.iter().map(|m| format!("{} {:.1} ms", m.name, m.encode_us as f32 / 1000.0)).collect();
+            self.note(Level::Info, "Encoders tried", if t.is_empty() { "None in the graphics chip works; the processor will do it".into() } else { format!("{} at 1920 x 1080", t.join("; ")) });
+        }
     }
 
     /// What the tablet asked for, within the limits set on this PC.
@@ -567,9 +587,9 @@ impl Host {
 
     #[allow(clippy::too_many_arguments)]
     fn session(self: &Arc<Self>, mut rx: R, tx: Arc<Mutex<W>>, s: TcpStream, key: PublicKey, name: String, peer: SocketAddr, permissions: Permissions) -> io::Result<()> {
-        let (wanted, screen, video_port, input_port) = loop {
+        let (wanted, mut screen, video_port, input_port, mut decoders) = loop {
             match hear(&mut rx)? {
-                ToHost::Start { settings, screen, video_port, input_port } => break (settings, screen, video_port, input_port),
+                ToHost::Start { settings, screen, video_port, input_port, decoders } => break (settings, screen, video_port, input_port, decoders),
                 ToHost::Ping => say(&tx, &ToClient::Pong)?,
                 _ => return Err(io::ErrorKind::InvalidData.into()),
             }
@@ -591,17 +611,18 @@ impl Host {
                 thread::sleep(Duration::from_millis(20));
             }
         }
+        decoders.truncate(16);
         let settings = self.limited(wanted, screen);
         let _ = locked(&self.store).update(&key, |d| d.screen = screen);
         self.fit(Some(screen));
         let keys = MediaKeys { video: secure::random(), input_up: secure::random(), input_down: secure::random() };
         let (child, stdin, mut stdout) = self.spawn_worker()?;
         let to_worker = Arc::new(Mutex::new(stdin));
-        let (awake, display) = {
+        let (awake, display, found) = {
             let s = locked(&self.store);
-            (s.settings().awake, s.settings().display.clone())
+            (s.settings().awake, s.settings().display.clone(), Found::read(s.folder()))
         };
-        ipc::send(&mut *locked(&to_worker), &Job { client: peer.ip(), video_port, input_port, keys: keys.clone(), settings, display, control: permissions.control, awake })?;
+        ipc::send(&mut *locked(&to_worker), &Job { client: peer.ip(), video_port, input_port, keys: keys.clone(), settings, display, control: permissions.control, awake, decoders, found })?;
         let id = self.next_id.fetch_add(1, Relaxed);
         *locked(&self.live) = Some(Live {
             key, name: name.clone(), address: peer.ip(), since: Instant::now(), started: unix_now(), stream: None,
@@ -717,6 +738,20 @@ impl Host {
                     let g = self.limited_game(g, screen);
                     self.with_live(id, |l| l.gaming = Some(g.clone()));
                     work(ToWorker::Gaming(g))
+                }
+                Ok(ToHost::Device { screen: new, mut decoders }) => {
+                    decoders.truncate(16);
+                    if new != screen {
+                        screen = new;
+                        let _ = locked(&self.store).update(&key, |d| d.screen = new);
+                        self.with_live(id, |l| l.screen = new);
+                        // A driver can take seconds for another size, and the picture must go on meanwhile.
+                        let me = self.clone();
+                        let _ = thread::Builder::new().stack_size(128 << 10).spawn(move || {
+                            if locked(&me.live).as_ref().is_some_and(|l| l.id == id) { me.fit(Some(new)) }
+                        });
+                    }
+                    work(ToWorker::Decoders(decoders))
                 }
                 Ok(ToHost::Played(t)) => {
                     self.with_live(id, |l| if let Some(x) = &mut l.timing { x.1 = t });

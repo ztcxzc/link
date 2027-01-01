@@ -5,6 +5,7 @@
 //! Everything here is plain blocking `std`: no async runtime, no background threads, no global state.
 
 pub mod beacon;
+pub mod choose;
 pub mod control;
 pub mod datagram;
 pub mod fast;

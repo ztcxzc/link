@@ -33,7 +33,7 @@ pub enum Finding {
 
 /// --encoder: writes what would make the video here; nothing if that is the processor.
 pub fn name() {
-    let r = Capture::open("", 1920, 1200).ok().and_then(|c| Encoder::best(&c.device, Codec::Hevc, 0, c.out_size.0, c.out_size.1, 60, 20_000_000, 1).ok()).map(|(e, ..)| e.name());
+    let r = Capture::open("", 1920, 1200).ok().and_then(|c| Encoder::best(&c.device, &Way::all(&[Codec::Hevc, Codec::H264]), 0, c.out_size.0, c.out_size.1, 60, 20_000_000, 1).ok()).map(|(e, ..)| e.name());
     let _ = ipc::send(&mut io::stdout().lock(), &r);
 }
 pub fn run() {
@@ -89,8 +89,8 @@ fn encoder(cap: &mut Capture, codec: Codec, w: u32, h: u32, frames: usize) -> Re
 
 /// The best way to make exactly this format.
 fn only(dev: &windows::Win32::Graphics::Direct3D11::ID3D11Device, codec: Codec, w: u32, h: u32) -> Result<Encoder, String> {
-    let r = Encoder::best(dev, codec, 0, w, h, 60, 50_000_000, 1).map(|(e, i, why)| (e, Way::all(codec)[i].codec(), why))?;
-    if r.1 == codec { Ok(r.0) } else { Err(r.2) }
+    let r = Encoder::best(dev, &[Way::Amf(codec), Way::Windows(codec)], 0, w, h, 60, 50_000_000, 1)?;
+    Ok(r.0)
 }
 
 fn relative(dx: i32) -> INPUT {

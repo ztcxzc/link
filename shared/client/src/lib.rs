@@ -132,7 +132,8 @@ impl Connection {
     pub fn into_channel(self) -> (R, W, TcpStream) {
         (self.rx, self.tx, self.stream)
     }
-    pub fn start(mut self, settings: StreamSettings, screen: Screen, sink: Arc<dyn Sink>) -> Result<(Arc<Session>, Stream), Error> {
+    /// `decoders` may be empty if they are not known; the PC then assumes HEVC and H.264.
+    pub fn start(mut self, settings: StreamSettings, screen: Screen, decoders: Vec<Decoder>, sink: Arc<dyn Sink>) -> Result<(Arc<Session>, Stream), Error> {
         let bind = |_| -> io::Result<UdpSocket> {
             let mut a = self.stream.local_addr()?;
             a.set_port(0);
@@ -140,7 +141,7 @@ impl Connection {
         };
         let (video, input) = (bind(())?, bind(())?);
         roomy(&video);
-        say(&mut self.tx, &ToHost::Start { settings, screen, video_port: video.local_addr()?.port(), input_port: input.local_addr()?.port() })?;
+        say(&mut self.tx, &ToHost::Start { settings, screen, video_port: video.local_addr()?.port(), input_port: input.local_addr()?.port(), decoders })?;
         self.rx.get_ref().set_read_timeout(Some(Duration::from_secs(15)))?;
         let (keys, stream) = loop {
             match hear(&mut self.rx)? {

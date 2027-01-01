@@ -83,7 +83,7 @@ impl Rig {
     fn open(&self, s: StreamSettings) -> Result<(Arc<Session>, Stream, Arc<Eye>), String> {
         let eye = Arc::new(Eye::default());
         let c = connect(self.addr, &self.me, &hello("Stress"), Some(&self.key), Purpose::Session, || {}).map_err(|e| format!("{e:?}"))?;
-        let (s, stream) = c.start(s, SCREEN, eye.clone()).map_err(|e| format!("{e:?}"))?;
+        let (s, stream) = c.start(s, SCREEN, vec![], eye.clone()).map_err(|e| format!("{e:?}"))?;
         Ok((s, stream, eye))
     }
     fn idle(&self) -> Duration {
