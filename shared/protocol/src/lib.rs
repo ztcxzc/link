@@ -12,6 +12,7 @@ pub mod fast;
 pub mod files;
 pub mod input;
 pub mod secure;
+pub mod usb;
 pub mod video;
 
 /// Bumped on every incompatible change; both sides refuse a different number.
