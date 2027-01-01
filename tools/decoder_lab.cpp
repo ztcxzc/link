@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2027 ztcxzc
 // SPDX-License-Identifier: GPL-3.0-only
 // Runs on the Android device, see decoder_lab.py: decodes clips at their real speed and says how long each picture took.
+// With 0 pictures per second: as many as the decoder takes, to find its limit.
 //     decoder_lab REPEAT FPS DECODER MIME WIDTH HEIGHT CLIP [DECODER MIME WIDTH HEIGHT CLIP ...]
 #include <media/NdkImageReader.h>
 #include <media/NdkMediaCodec.h>
@@ -68,7 +69,7 @@ static void run(const char* name, const char* mime, int w, int h, const char* pa
     });
     int64_t began = now();
     for (size_t n = 0; ok && n < at.size(); n++) {
-        int64_t due = began + int64_t(n) * 1000000000LL / fps, left = due - now();
+        int64_t due = began + (fps ? int64_t(n) * 1000000000LL / fps : 0), left = due - now();
         if (left > 0) { timespec t{0, long(left)}; if (left > 999999999) t = {1, 0}; nanosleep(&t, nullptr); }
         int i;
         { std::unique_lock g(s.m); if (!s.c.wait_for(g, std::chrono::seconds(1), [&] { return !s.free.empty() || s.bad; }) || s.bad) { ok = false; break; } i = s.free.front(); s.free.pop_front(); }
@@ -84,13 +85,13 @@ static void run(const char* name, const char* mime, int w, int h, const char* pa
     AMediaCodec_stop(c); AMediaCodec_delete(c); AImageReader_delete(reader);
     std::vector<int> t;
     // The first half second is the start of the clip, and the chip still speeds up.
-    for (size_t n = fps / 2; n < at.size(); n++) if (done[n]) t.push_back(int((done[n] - given[n]) / 1000));
+    for (size_t n = 60; n < at.size(); n++) if (done[n]) t.push_back(int((done[n] - given[n]) / 1000));
     std::sort(t.begin(), t.end());
     std::string clip = path; clip = clip.substr(clip.rfind('/') + 1); clip = clip.substr(0, clip.rfind('.'));
     if (!ok || t.size() < 20) { printf("{\"clip\":\"%s\",\"error\":\"%d of %zu pictures\"}\n", clip.c_str(), out.load(), at.size()); return; }
     auto p = [&](double q) { return t[std::min(t.size() - 1, size_t(t.size() * q))]; };
-    printf("{\"clip\":\"%s\",\"decoder\":\"%s\",\"size\":\"%dx%d\",\"fps\":%d,\"pictures\":%d,\"of\":%zu,\"decode_us\":{\"p50\":%d,\"p90\":%d,\"p95\":%d,\"p99\":%d,\"max\":%d}}\n",
-        clip.c_str(), name, w, h, fps, out.load(), at.size(), p(.5), p(.9), p(.95), p(.99), t.back());
+    printf("{\"clip\":\"%s\",\"decoder\":\"%s\",\"size\":\"%dx%d\",\"fps\":%d,\"pictures\":%d,\"of\":%zu,\"per_second\":%.1f,\"decode_us\":{\"p50\":%d,\"p90\":%d,\"p95\":%d,\"p99\":%d,\"max\":%d}}\n",
+        clip.c_str(), name, w, h, fps, out.load(), at.size(), (at.size() - 61) * 1e9 / double(done.back() - done[60]), p(.5), p(.9), p(.95), p(.99), t.back());
     fflush(stdout);
 }
 int main(int n, char** v) {
