@@ -9,8 +9,8 @@
 //!     late=8,16,33          how late it may be before pictures are skipped, one run each (formats and everyday use are left out)
 //!
 //! Needs a trace build (cargo build --release --features lan-remote/trace -p lan-remote --example play --target-dir target/trace).
-//! Capture, colours, encoder, encryption and repair are the real ones. The network is this PC's own, made worse on
-//! purpose, nobody decodes, and the display is an imaginary one with 120 Hz on which a picture appears at the next
+//! Colours, encoder, encryption and repair are the real ones. The picture is drawn in graphics memory instead of being
+//! captured from the screen, the network is this PC's own, made worse on purpose, nobody decodes, and the display is an imaginary one with 120 Hz on which a picture appears at the next
 //! refresh after it arrived: nothing here says how a tablet performs.
 
 use lan_remote::agent::host::{locked, Host};
