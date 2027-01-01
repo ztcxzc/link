@@ -72,6 +72,8 @@ object Remote {
     /** The game being streamed, empty if it has no name; null in everyday use. */
     var playing by mutableStateOf<String?>(null); private set
     var timing by mutableStateOf<Timing?>(null); private set
+    /** The format and the last numbers of the latest game: behind other pages nothing is played. */
+    var played by mutableStateOf<Pair<String, Timing>?>(null); private set
     /** The PC knows Gaming Mode. */
     var canPlay by mutableStateOf(false); private set
     var problem by mutableStateOf<Problem?>(null)
@@ -432,6 +434,7 @@ object Remote {
             Native.stats(s)?.let(::Stats)?.let {
                 stats = it
                 timing = Native.timing(s)?.let(::Timing)
+                timing?.takeIf { t -> t.pictures > 0 }?.let { t -> played = (stream?.codec ?: "–") to t }
                 if (stream?.gaming == true) keepUpPlaying(it, timing) else keepUp(it)
                 if (it.packets > 0 || it.rtt > 0) {
                     rttSum += it.rtt

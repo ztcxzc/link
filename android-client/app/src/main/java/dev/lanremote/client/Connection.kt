@@ -153,7 +153,7 @@ private fun Two(same: Boolean, a: @Composable (Modifier) -> Unit, b: @Composable
     else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { a(Modifier.fillMaxWidth()); b(Modifier.fillMaxWidth()) }
 
 @Composable
-private fun Games(t: Timing) {
+private fun Games(format: String, t: Timing) {
     val end = androidx.compose.ui.text.style.TextAlign.End
     @Composable fun row(name: String, a: String, b: String, c: String, head: Boolean = false) = Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
         val (style, ink) = if (head) T.small to C.muted else (if (Look.wide) T.body else T.small) to C.text
@@ -165,9 +165,9 @@ private fun Games(t: Timing) {
         .forEach { (n, v) -> row(n, ms(v.half), ms(v.p95), ms(v.most)) }
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(16.dp)) {
         @Composable fun fact(n: String, v: String) = Column(Modifier.weight(1f)) { Txt(n, T.small, C.muted, lines = 1); Txt(v, if (Look.wide) T.panel else T.body, lines = 1) }
-        fact("Format", Remote.stream?.codec ?: "–"); fact("Data now", mbps(t.mbps)); fact("At most", mbps(t.peak)); fact("In one hour", "%.0f GB".format(t.mbps * 3600 / 8 / 1000))
+        fact("Format", format); fact("Data", mbps(t.mbps)); fact("Peak", mbps(t.peak)); fact("In one hour", "%.0f GB".format(t.mbps * 3600 / 8 / 1000))
     }
-    Txt("Times across both devices are estimates.", T.small, C.muted, Modifier.padding(top = 16.dp))
+    Txt("From the last second you played. Times across both devices are estimates.", T.small, C.muted, Modifier.padding(top = 16.dp))
 }
 
 @Composable
@@ -208,9 +208,8 @@ private fun Details(back: () -> Unit) {
                 }
             }
         })
-        val t = Remote.timing
-        if (t != null && Remote.phase == Phase.Live) Box("Gaming Mode", Modifier.fillMaxWidth()) { Games(t) }
-        else Remote.stats?.takeIf { Remote.phase == Phase.Live }?.let { s ->
+        Remote.played?.let { (format, t) -> Box("Gaming Mode", Modifier.fillMaxWidth()) { Games(format, t) } }
+        Remote.stats?.takeIf { Remote.phase == Phase.Live }?.let { s ->
             Box("Where the time goes", Modifier.fillMaxWidth()) {
                 val parts = listOf("Taking the picture" to s.capture, "Packing it" to s.encode, "On the way" to s.network, "Unpacking it" to s.decode, "Showing it" to s.display)
                 val most = parts.maxOf { it.second }.coerceAtLeast(1f)
