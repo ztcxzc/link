@@ -246,6 +246,7 @@ In version 0.2.0:
 
 ## Not tested yet
 
+- Lending USB devices: no physical device and not the driver in Windows. What was tried instead is in [USB](10-usb.md#what-was-tried)
 - Gaming Mode on the tablet and with a real game
 - Graphics chips from Intel, NVIDIA and Qualcomm, and Android devices other than the HONOR Pad 9, apart from emulated ones
 - Uninstalling, including the removal of the added screen size; signing in on the lock screen

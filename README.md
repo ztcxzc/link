@@ -69,6 +69,10 @@ Touch, *Keyboard shortcuts go to the PC*. Android asks you to switch it on yours
 **Game controllers** connected to the tablet work in the PC's games. For that, the PC needs the free driver
 [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases); it is a project of its own and not part of LAN Remote.
 
+**USB devices** plugged into the tablet can be used by the PC as if they were plugged in there. This is new and has
+[not been tried with a real device yet](documentation/10-usb.md#what-was-tried). The PC needs the free driver
+[usbip-win2](https://github.com/vadimgrn/usbip-win2/releases), also a project of its own.
+
 ## Good to know
 
 - **Permission prompts and the lock screen** can be answered from the tablet. You can switch that off on the PC under Security.
@@ -82,6 +86,7 @@ Touch, *Keyboard shortcuts go to the PC*. Android asks you to switch it on yours
 
 - [Everything about LAN Remote](documentation/about.md): features, design, colours, technology and security
 - [How it adapts to different PCs and Android devices](documentation/09-devices.md)
+- [USB devices of the tablet, on the PC](documentation/10-usb.md)
 - [Test results](documentation/06-test-results.md) and [Gaming Mode](documentation/08-gaming-mode.md)
 - [Building it yourself](documentation/building.md) and [helping](CONTRIBUTING.md)
 

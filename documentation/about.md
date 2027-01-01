@@ -1,6 +1,6 @@
 # Everything about LAN Remote
 
-Version 0.5.2. This page describes the whole project: what it does, how it looks, how it is built and why. It is
+Version 0.6.0. This page describes the whole project: what it does, how it looks, how it is built and why. It is
 also the starting point for clients on other systems.
 
 **Contents:** [Idea](#the-idea) · [First start](#first-start) · [Features](#features) · [Look](#look) ·
@@ -101,6 +101,14 @@ opened the app and went straight to the page.
 - Copied text is shared both ways, if switched on.
 - File transfers have their own connection and take only the bandwidth the picture leaves.
 
+### USB devices
+
+**New, and not tried with a real device yet.** What is plugged into the tablet can be used by the PC as if it were plugged in there: Windows
+gets the device itself, not a copy of its files. On the tablet: USB, *Use on the PC*. The PC asks its owner the first time. Windows only
+allows that with a driver: the PC needs the free [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases), which is not part of LAN Remote.
+Android keeps ordinary keyboards and mice to itself; those control the PC anyway. How it works, what protects it and what has been
+tried: [USB devices of the tablet, on the PC](10-usb.md).
+
 ### Connecting
 
 - The app opens the PC it knows by itself. Leave stops that until the app is opened again.
@@ -110,7 +118,7 @@ opened the app and went straight to the page.
 
 ### The PC app
 
-It has these pages: Dashboard, Connection, Network, Streaming, Encoder, Performance, Devices, Security, File transfer,
+It has these pages: Dashboard, Connection, Network, Streaming, Encoder, Performance, Devices, USB, Security, File transfer,
 Diagnostics and Settings. For daily use none of them is needed. They show who is connected, end a session, let devices only watch,
 measure the network, compare encoders, and write a report for finding faults. While someone is connected, the icon in the notification area changes.
 The licenses of LAN Remote and of everything in it can be read under Settings, Open source licenses.
@@ -143,6 +151,7 @@ The licenses of LAN Remote and of everything in it can be read under Settings, O
 | | Skip late pictures: 8, 16, 33 ms | 16 ms |
 | Touch | Your finger: Touch, Trackpad, Pointer | Touch |
 | | Pointer speed, scrolling direction | Normal, natural |
+| USB | Connect known devices by themselves | off |
 | Safety | Ask for the screen lock | off |
 | | Your PCs: add, remove | |
 | | Show security keys | off |
@@ -237,6 +246,7 @@ The interfaces were first designed in Google Stitch and then built after measure
  pointer, keys <- apply <- decrypt                         <=== UDP 52711 =====  fingers, mouse, keyboard
  agent: pairing, settings, clipboard                       <=== TCP 52712 ====>  the same
  files                                                     <=== TCP 52712 ====>  files, a connection of their own
+ USB driver                                                <=== TCP 52712 ====>  USB devices, a connection for each
 ```
 
 **One picture, step by step**
@@ -296,6 +306,8 @@ What that achieves was measured with a deliberately bad network. See [Numbers](#
 - **Keyboard shortcuts** need one of Android's accessibility services, because no other kind of app gets to see Alt+Tab. It is off until
   you switch it on, in Android's own settings. It asks for keys only, not for what is on the screen, uses them only while the desktop
   is in front, and stores nothing.
+- **USB devices:** the PC asks its owner before the first use of each, and again if a device comes back as another kind. Every message is
+  checked before Windows' driver gets to see it. Both sides can end it at any moment. [More](10-usb.md#security)
 - **Privacy:** there are no statistics, no accounts and no crash reports. The only contact with the internet is the question
   for a newer version, which GitHub answers. It contains nothing about you, and it can be switched off.
 - **At any time** the PC shows who is connected, and *End session* ends it at once.
@@ -327,6 +339,7 @@ Measured on one pair of devices, an ASUS ROG Ally by cable and an HONOR Pad 9 ov
 - Windows 10 and 11, 64-bit, on the PC. Android 9 and newer.
 - Gaming Mode has been tried on one tablet with a test window, not with a real game yet. Nor have controllers:
   they were checked through Windows' own interface for them. They do not vibrate yet.
+- USB devices: written and tested with simulated and emulated ones only. No real device, no iPhone and not the driver in Windows.
 - No sound, no printing, no second screen at the same time. The screen to show can be chosen.
 - One device at a time.
 - Only within one network. Guest networks often keep devices apart; then the two cannot see each other.
@@ -348,7 +361,7 @@ platform code; a new app has to add decoding, drawing and input.
 | Step | Client | PC |
 |---|---|---|
 | 1 | `Hello`: version, name, model | `Hello` |
-| 2 | `Open`: Session, Files or Test | Welcome, or the wish to pair |
+| 2 | `Open`: Session, Files, Test or Usb | Welcome, or the wish to pair |
 | 3, once | `PairStart`, `PairConfirm` (SPAKE2, bound to this handshake) | The same |
 | 4 | `Start`: wishes, screen, its two UDP ports | `Started`: media keys, format, size, speed |
 | 5 | `Stats` once a second, `Keyframe`, `Resend`, `Change` | `Stats`, `Cursor`, changes, notices |
@@ -371,6 +384,9 @@ button, wheel, key, character, release all, controller on or off, its buttons an
 number of the next event, and position, visibility and shape of the pointer, which the client draws itself.
 
 **Files** use a connection of their own: `Offer`, `Accept` with the position to continue from, `Data` up to 60 KB, `End` with the SHA-256, `Done`.
+
+**USB devices**, if the PC's hello says `usb`: a connection for each. Each message starts with one byte: 0 for a note (`Offer` with the
+device's descriptors, `Asking`, `Attached`, `Alive`, `End` with the reason), 1 for a USB/IP message as the Linux kernel documents it. [More](10-usb.md)
 
 ## The code
 

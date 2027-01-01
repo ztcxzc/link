@@ -61,7 +61,7 @@ A crash in the encoder or the interface therefore cannot take the agent down.
 NAT, relays, browser support) are not needed. This is an engineering judgement and not a
 measurement: WebRTC has not been benchmarked here.
 
-Four independent channels:
+Five independent channels:
 
 | Channel | Transport | Behaviour |
 |---|---|---|
@@ -69,6 +69,7 @@ Four independent channels:
 | Input | UDP 52711, own socket, high priority | Sent immediately; clicks and keys repeated until acknowledged |
 | Control | TCP 52712 with a Noise XX session | Reliable, ordered |
 | Files | Own TCP connection, same encryption | Rate limited while a session is active |
+| USB devices | Own TCP connection for each, same encryption | Every request exactly once; see [USB](10-usb.md) |
 
 The host listens on one TCP port only, 52712. It opens both UDP flows itself, towards the tablet, so
 the firewall needs no UDP rule.

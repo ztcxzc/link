@@ -166,6 +166,7 @@ These are not included. The apps use the copy that is on the device.
 | Windows: Direct3D, Media Foundation, WinHTTP and others | Microsoft | System libraries |
 | AMD's `amfrt64.dll` and `amdadlx64.dll` | AMD | Loaded while running, if AMD's graphics driver has installed them |
 | Video encoders and decoders | Makers of the graphics chip and the device | Called through Windows, Android or AMF |
+| usbip-win2, only for USB devices | Vadym Hrynchyshyn, BSD 2-Clause | Its driver and its `usbip.exe`, if the user has installed them. Started as a program of its own, nothing of it is copied or linked |
 | Android: MediaCodec and others | Google and the device's maker | System libraries |
 
 Building needs Microsoft's C++ compiler and Windows SDK, and the Android SDK and NDK, each under its own terms. The compiler's
