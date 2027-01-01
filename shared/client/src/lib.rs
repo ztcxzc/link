@@ -159,7 +159,7 @@ impl Connection {
             asm: Mutex::new(Assembler::default()),
             game: Mutex::default(),
             playing: AtomicBool::new(false),
-            most_waiting: AtomicU32::new(3),
+            most_late: AtomicU32::new(16_000),
             timing: Mutex::default(),
             clock: Mutex::new(Clock::default()),
             tally: Mutex::new(Tally::default()),
@@ -188,8 +188,8 @@ pub trait Sink: Send + Sync {
     /// The connection is gone. `None` means it broke rather than being ended on purpose.
     fn closed(&self, reason: Option<EndReason>);
     fn thread_started(&self, _video: bool) {}
-    /// Pictures the decoder has not finished.
-    fn backlog(&self) -> usize { 0 }
+    /// How much longer than usual the oldest unfinished picture has been in the decoder, in microseconds.
+    fn late(&self) -> u32 { 0 }
 }
 
 struct Outgoing {
@@ -260,8 +260,8 @@ pub struct Session {
     game: Mutex<game::Game>,
     /// A game is being streamed.
     playing: AtomicBool,
-    /// During a game, a picture is thrown away when the decoder has this many others.
-    most_waiting: AtomicU32,
+    /// During a game, a picture is thrown away when the decoder is this many microseconds behind.
+    most_late: AtomicU32,
     timing: Mutex<ClientTiming>,
     clock: Mutex<Clock>,
     tally: Mutex<Tally>,
@@ -287,8 +287,8 @@ impl Session {
     fn play(&self, on: bool) {
         if self.playing.swap(on, Relaxed) != on { self.game.lock().unwrap().switch() }
     }
-    /// How old a picture may get in the decoder's queue, as a number of pictures.
-    pub fn set_most_waiting(&self, n: u32) { self.most_waiting.store(n.clamp(1, 12), Relaxed) }
+    /// How much longer than usual a picture may wait in the decoder before newer ones are dropped.
+    pub fn set_most_late(&self, us: u32) { self.most_late.store(us.clamp(2000, 200_000), Relaxed) }
     /// Percentiles of the last second of a game.
     pub fn timing(&self) -> ClientTiming { *self.timing.lock().unwrap() }
     pub fn is_playing(&self) -> bool { self.playing.load(Relaxed) }
@@ -388,7 +388,7 @@ impl Session {
         let mut g = self.game.lock().unwrap();
         if let Some(p) = plain { g.collector.push(p, now) }
         loop {
-            let Some((_, f)) = g.pop(sink.backlog(), self.most_waiting.load(Relaxed) as usize, offset, clock_at) else { break };
+            let Some((_, f)) = g.pop(sink.late(), self.most_late.load(Relaxed), offset, clock_at) else { break };
             drop(g);
             self.count_frame(&f);
             sink.frame(f);

@@ -4,7 +4,7 @@
 //!
 //! Kotlin only ever holds numbers. They are looked up here, so a stale one is harmless.
 
-use crate::decoder::{Decoder, Window};
+use crate::decoder::{kind, Decoder, Window};
 use jni::objects::{GlobalRef, JByteArray, JClass, JIntArray, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jintArray, jlong, jobject, jstring};
 use jni::{JNIEnv, JavaVM};
@@ -25,6 +25,8 @@ use std::time::Duration;
 
 struct Live {
     session: Arc<Session>,
+    /// The PC knows the gaming profile.
+    gaming: bool,
     view: Arc<View>,
 }
 struct Table<T> {
@@ -83,12 +85,13 @@ struct View {
     decoder: Decoder,
     cb: Callback,
     host: Mutex<HostStats>,
+    timing: Mutex<HostTiming>,
 }
 impl View {
     fn stream(&self, s: Stream) {
         self.decoder.set_stream(s);
-        self.cb.call("onStream", "(IIIIIIZ)V", |e, go| {
-            go(e, &[JValue::Int((s.codec == Codec::H264) as i32), JValue::Int(s.width as i32), JValue::Int(s.height as i32), JValue::Int(s.screen_width as i32), JValue::Int(s.screen_height as i32), JValue::Int(s.fps as i32), JValue::Bool(s.attention as u8)])
+        self.cb.call("onStream", "(IIIIIIZZ)V", |e, go| {
+            go(e, &[JValue::Int(kind(s.codec).0 as i32), JValue::Int(s.width as i32), JValue::Int(s.height as i32), JValue::Int(s.screen_width as i32), JValue::Int(s.screen_height as i32), JValue::Int(s.fps as i32), JValue::Bool(s.attention as u8), JValue::Bool(s.gaming as u8)])
         });
     }
 }
@@ -96,8 +99,11 @@ impl Sink for View {
     fn frame(&self, f: Frame) {
         self.decoder.frame(f);
     }
+    fn late(&self) -> u32 {
+        self.decoder.late()
+    }
     fn pointer(&self, s: &HostState) {
-        self.cb.call("onPointer", "(IIZI)V", |e, go| go(e, &[JValue::Int(s.cursor_x), JValue::Int(s.cursor_y), JValue::Bool(s.cursor_visible as u8), JValue::Int(s.cursor_shape as i32)]));
+        self.cb.call("onPointer", "(IIZIZ)V", |e, go| go(e, &[JValue::Int(s.cursor_x), JValue::Int(s.cursor_y), JValue::Bool(s.cursor_visible as u8), JValue::Int(s.cursor_shape as i32), JValue::Bool(s.cursor_held as u8)]));
     }
     fn message(&self, m: ToClient) {
         match m {
@@ -116,6 +122,11 @@ impl Sink for View {
                 }
             }),
             ToClient::RunTest => self.cb.simple("onRunTest"),
+            ToClient::Timing(t) => *self.timing.lock().unwrap() = t,
+            ToClient::Playing(p) => self.cb.call("onPlaying", "(Ljava/lang/String;)V", |e, go| {
+                let name = p.and_then(|p| e.new_string(p).ok()).unwrap_or_default();
+                go(e, &[JValue::Object(&name)]);
+            }),
             _ => {}
         }
     }
@@ -174,6 +185,16 @@ fn files(h: jlong) -> Option<Arc<Transfers>> {
 fn settings(v: &[i32]) -> StreamSettings {
     StreamSettings { codec: if v[0] == 1 { Codec::H264 } else { Codec::Hevc }, max_width: v[1] as u16, max_height: v[2] as u16, fps: v[3] as u8, max_bitrate_mbps: v[4] as u16, adaptive: v[5] != 0, preset: v[6].clamp(0, 2) as u8 }
 }
+fn codec_of(n: i32) -> Option<Codec> {
+    match n { 0 => Some(Codec::Hevc), 1 => Some(Codec::H264), 2 => Some(Codec::Av1), _ => None }
+}
+fn array(env: &JNIEnv, v: &[u32]) -> jintArray {
+    let v: Vec<jint> = v.iter().map(|x| *x as jint).collect();
+    match env.new_int_array(v.len() as i32) {
+        Ok(o) => { let _ = env.set_int_array_region(&o, 0, &v); o.into_raw() }
+        Err(_) => std::ptr::null_mut(),
+    }
+}
 fn ints(env: &JNIEnv, a: &JIntArray, max: usize) -> Vec<i32> {
     let n = env.get_array_length(a).unwrap_or(0) as usize;
     let mut v = vec![0; n.min(max)];
@@ -194,8 +215,14 @@ export! {
         let i = Identity::generate();
         env.byte_array_from_slice(&[i.public, i.private].concat()).map_or(std::ptr::null_mut(), |b| b.into_raw())
     }
-    fn Java_dev_lanremote_client_Native_decoders(env, hevc: JString<'a>, h264: JString<'a>) {
-        crate::decoder::prefer(&text(&mut env, &hevc), &text(&mut env, &h264));
+    fn Java_dev_lanremote_client_Native_decoders(env, hevc: JString<'a>, h264: JString<'a>, av1: JString<'a>) {
+        crate::decoder::prefer(&text(&mut env, &hevc), &text(&mut env, &h264), &text(&mut env, &av1));
+    }
+    /// Blocking, for a second or two: microseconds per picture and pictures per second, or null if it does not work.
+    fn Java_dev_lanremote_client_Native_trial(env, codec: jint, name: JString<'a>, clip: JByteArray<'a>) -> jintArray {
+        let (name, clip) = (text(&mut env, &name), env.convert_byte_array(&clip).unwrap_or_default());
+        let Some(r) = codec_of(codec).and_then(|c| crate::trial::run(c, &name, &clip)) else { return std::ptr::null_mut() };
+        array(&env, &[r.us, r.fps])
     }
     fn Java_dev_lanremote_client_Native_fingerprint(env, k: JByteArray<'a>) -> jstring {
         let f = key(&env, &k).map(|k| fingerprint(&k)).unwrap_or_default();
@@ -285,12 +312,13 @@ export! {
         let Some(c) = CONNECTIONS.lock().unwrap().map.remove(&h) else { return -3 };
         let v = ints(&env, &set, 10);
         let Some(cb) = Callback::new(&env, &cb).filter(|_| v.len() == 10) else { return -3 };
-        let view = Arc::new(View { decoder: Decoder::new(), cb, host: Mutex::default() });
+        let view = Arc::new(View { decoder: Decoder::new(), cb, host: Mutex::default(), timing: Mutex::default() });
+        let gaming = c.info.gaming;
         match c.start(settings(&v), Screen { width: v[7] as u16, height: v[8] as u16, hz: v[9].clamp(1, 240) as u8 }, view.clone()) {
             Ok((session, stream)) => {
                 view.decoder.attach(&session);
                 view.stream(stream);
-                SESSIONS.lock().unwrap().put(Live { session, view })
+                SESSIONS.lock().unwrap().put(Live { session, gaming, view })
             }
             Err(e) => code(&e),
         }
@@ -323,6 +351,34 @@ export! {
             s.send(&ToHost::Change(settings(&v)));
         }
     }
+    /// When (0 automatic, 1 always, 2 never), format (-1 for the best), width, height, pictures per second, Mbps, adaptive,
+    /// preset, and how many microseconds a picture may wait. One decoder per line: format, name, width, height, pictures
+    /// per second, low latency, measured microseconds; separated by tabs. False if the PC is too old for it.
+    fn Java_dev_lanremote_client_Native_gaming(env, h: jlong, set: JIntArray<'a>, decoders: JString<'a>) -> jboolean {
+        let (v, list) = (ints(&env, &set, 9), text(&mut env, &decoders));
+        let Some(s) = SESSIONS.lock().unwrap().map.get(&h).filter(|l| l.gaming).map(|l| l.session.clone()).filter(|_| v.len() == 9) else { return 0 };
+        let decoders = list.lines().filter_map(|l| {
+            let p: Vec<&str> = l.split('\t').collect();
+            let n = |i: usize| p.get(i).and_then(|x| x.parse::<u32>().ok());
+            Some(lanremote_proto::control::Decoder {
+                codec: codec_of(n(0)? as i32)?, name: p.get(1)?.to_string(), max_width: n(2)?.min(65535) as u16, max_height: n(3)?.min(65535) as u16,
+                max_fps: n(4)?.min(65535) as u16, low_latency: n(5)? != 0, decode_us: n(6)?,
+            })
+        }).collect();
+        s.set_most_late(v[8].max(0) as u32);
+        s.send(&ToHost::Gaming(GamingWishes {
+            when: match v[0] { 1 => When::Always, 2 => When::Never, _ => When::Automatic }, codec: codec_of(v[1]), max_width: v[2] as u16, max_height: v[3] as u16,
+            fps: v[4].clamp(15, 240) as u8, max_bitrate_mbps: v[5].clamp(5, 500) as u16, adaptive: v[6] != 0, preset: v[7].clamp(0, 2) as u8, decoders,
+        })) as jboolean
+    }
+    /// The last second of a game, see Timing in Native.kt for the order. Null if none is streamed.
+    fn Java_dev_lanremote_client_Native_timing(env, h: jlong) -> jintArray {
+        let Some((s, v)) = session(h).filter(|(s, _)| s.is_playing()) else { return std::ptr::null_mut() };
+        let (c, p) = (s.timing(), *v.timing.lock().unwrap());
+        let mut a = vec![c.pictures, c.dropped, c.breaks, c.packets, c.lost, c.repaired, p.pictures, p.skipped, p.bitrate_kbps, p.peak_kbps, p.target_kbps, p.repair_percent as u32, p.repeated, p.bridges, p.starts];
+        for x in [p.capture, p.colour, p.encode, p.send, c.network, c.decode, c.display, c.total, c.round_trip, c.response, c.interval, p.input] { a.extend(x) }
+        array(&env, &a)
+    }
     fn Java_dev_lanremote_client_Native_vsync(_env, h: jlong, deadline: jlong, present: jlong, period: jlong) {
         if let Some((_, v)) = session(h) {
             let d = &v.decoder.vsync;
@@ -349,11 +405,8 @@ export! {
         let (c, h) = (s.stats(), *v.host.lock().unwrap());
         let d = &v.decoder;
         let a = [c.rtt_us, c.jitter_us, c.packets, c.repaired, c.resends, c.lost_frames, c.frames, c.network_us, c.decode_us, c.display_us, c.total_us,
-            (h.fps * 100.0) as u32, h.capture_us, h.encode_us, h.bitrate_kbps, h.target_kbps, d.restarts.load(Relaxed), d.failed.load(Relaxed) as u32].map(|x| x as jint);
-        match env.new_int_array(a.len() as i32) {
-            Ok(o) => { let _ = env.set_int_array_region(&o, 0, &a); o.into_raw() }
-            Err(_) => std::ptr::null_mut(),
-        }
+            (h.fps * 100.0) as u32, h.capture_us, h.encode_us, h.bitrate_kbps, h.target_kbps, d.restarts.load(Relaxed), d.failed.load(Relaxed) as u32];
+        array(&env, &a)
     }
     fn Java_dev_lanremote_client_Native_frames(_env, h: jlong) -> jint {
         session(h).map_or(0, |(_, v)| v.decoder.vsync.frames.load(Relaxed) as jint)

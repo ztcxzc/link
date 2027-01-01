@@ -25,6 +25,8 @@ struct Queues {
     inside: VecDeque<InFlight>,
     /// Decoded pictures: buffer and frame number.
     ready: VecDeque<(i32, u32)>,
+    /// How long this decoder takes when nothing is in its way, in microseconds; 0 until known.
+    usual: u32,
     stop: bool,
 }
 
@@ -34,6 +36,8 @@ struct Shared {
     wake: Condvar,
     session: Mutex<Weak<Session>>,
     broken: AtomicBool,
+    /// A game: only the newest picture counts.
+    quick: AtomicBool,
     vsync: Arc<Vsync>,
 }
 
@@ -123,6 +127,8 @@ unsafe extern "C" fn on_error(_: *mut AMediaCodec, user: *mut c_void, e: media_s
 
 enum Work {
     Show(i32, u32),
+    /// A newer picture is finished already.
+    Skip(i32, u32),
     Decode(i32, Frame),
 }
 
@@ -138,7 +144,7 @@ impl Shared {
                         return;
                     }
                     if let Some((i, n)) = q.ready.pop_front() {
-                        break Work::Show(i, n);
+                        break if self.quick.load(Relaxed) && !q.ready.is_empty() { Work::Skip(i, n) } else { Work::Show(i, n) };
                     }
                     if !q.free.is_empty() {
                         if let Some(f) = q.waiting.pop_front() {
@@ -149,7 +155,8 @@ impl Shared {
                 }
             };
             match work {
-                Work::Show(i, n) => self.show(codec, i, n),
+                Work::Show(i, n) => self.show(codec, i, n, true),
+                Work::Skip(i, n) => self.show(codec, i, n, false),
                 Work::Decode(i, f) => {
                     if let Err(e) = self.decode(codec, i, &f) {
                         crate::note(&format!("frame {} with {} bytes not taken: {e}", f.header.frame, f.data.len()));
@@ -171,10 +178,10 @@ impl Shared {
         let r = AMediaCodec_queueInputBuffer(codec, i as usize, 0, f.data.len(), f.header.frame as u64, 0);
         if r.0 == 0 { Ok(()) } else { Err(format!("error {}", r.0)) }
     }
-    unsafe fn show(&self, codec: *mut AMediaCodec, i: i32, number: u32) {
+    unsafe fn show(&self, codec: *mut AMediaCodec, i: i32, number: u32, seen: bool) {
         let (now_ns, now) = (monotonic_ns(), clock_us());
         // "Now" as the wanted time means: as soon as possible, and older pictures give way to newer ones.
-        AMediaCodec_releaseOutputBufferAtTime(codec, i as usize, now_ns);
+        if seen { AMediaCodec_releaseOutputBufferAtTime(codec, i as usize, now_ns); } else { AMediaCodec_releaseOutputBuffer(codec, i as usize, false); }
         self.vsync.frames.fetch_add(1, Relaxed);
         let mut found = None;
         let mut q = self.q.lock().unwrap();
@@ -185,26 +192,33 @@ impl Shared {
             q.inside.pop_front();
             if n == number {
                 found = Some((captured, sent, handed));
+                // The quickest one lately: a slow decoder that is never done must not count as usual.
+                let took = now.wrapping_sub(handed).max(1);
+                q.usual = if q.usual == 0 { took } else { took.min(q.usual + q.usual / 256 + 1) };
             }
         }
         drop(q);
         let session = self.session.lock().unwrap().upgrade();
         if let (Some((captured, sent, handed)), Some(session)) = (found, session) {
-            let shown = self.vsync.wait(now_ns).map(|w| now.wrapping_add((w / 1000) as u32));
+            let shown = self.vsync.wait(now_ns).filter(|_| seen).map(|w| now.wrapping_add((w / 1000) as u32));
             session.frame_done(captured, sent, handed, now, shown, self.vsync.refresh(now_ns, now));
         }
     }
 }
 
-/// Decoder names for HEVC and H.264, best first. Kotlin can ask Android about them, this side cannot.
-static NAMES: Mutex<[Vec<CString>; 2]> = Mutex::new([Vec::new(), Vec::new()]);
-pub fn prefer(hevc: &str, h264: &str) {
+/// Decoder names for HEVC, H.264 and AV1, best first. Kotlin can ask Android about them, this side cannot.
+static NAMES: Mutex<[Vec<CString>; 3]> = Mutex::new([Vec::new(), Vec::new(), Vec::new()]);
+pub fn prefer(hevc: &str, h264: &str, av1: &str) {
     let list = |s: &str| s.split(',').filter(|n| !n.is_empty()).filter_map(|n| CString::new(n).ok()).collect();
-    *NAMES.lock().unwrap() = [list(hevc), list(h264)];
+    *NAMES.lock().unwrap() = [list(hevc), list(h264), list(av1)];
+}
+/// Place in `NAMES`, which is also the number Kotlin uses, and Android's word for it.
+pub fn kind(c: Codec) -> (usize, &'static CStr) {
+    match c { Codec::Hevc => (0, c"video/hevc"), Codec::H264 => (1, c"video/avc"), Codec::Av1 => (2, c"video/av01") }
 }
 
 unsafe fn create(codec: Codec, skip: usize) -> Option<(*mut AMediaCodec, String)> {
-    let (i, mime) = match codec { Codec::Hevc => (0, c"video/hevc"), Codec::H264 => (1, c"video/avc") };
+    let (i, mime) = kind(codec);
     for n in NAMES.lock().unwrap()[i].iter().skip(skip) {
         let c = AMediaCodec_createCodecByName(n.as_ptr());
         if !c.is_null() {
@@ -233,33 +247,37 @@ fn own_words(name: &str) -> &'static [(&'static CStr, i32)] {
     }
 }
 
+/// What a decoder is asked to do. To be deleted by the caller.
+pub unsafe fn format_for(codec: Codec, width: i32, height: i32, name: &str, wishes: bool) -> *mut AMediaFormat {
+    let f = AMediaFormat_new();
+    AMediaFormat_setString(f, c"mime".as_ptr(), kind(codec).1.as_ptr());
+    let must = [(c"width", width), (c"height", height), (c"max-input-size", 4 << 20)];
+    let wish = [
+        (c"low-latency", 1),
+        (c"priority", 0),
+        // Asking only for the real rate lets the decoder clock down, which costs 6 ms per picture.
+        (c"operating-rate", 240),
+        (c"color-standard", 1),
+        (c"color-range", 2),
+        (c"color-transfer", 3),
+    ];
+    for (k, v) in must.iter().chain(wish.iter().chain(own_words(name)).filter(|_| wishes)) {
+        AMediaFormat_setInt32(f, k.as_ptr(), *v);
+    }
+    f
+}
+
 impl Running {
     /// Tries each decoder with every wish, then with the bare minimum: some refuse wishes they do not know.
     unsafe fn start(s: &Stream, window: &Window, session: Weak<Session>, vsync: Arc<Vsync>) -> Option<Self> {
-        let known = NAMES.lock().unwrap()[(s.codec == Codec::H264) as usize].len();
+        let known = NAMES.lock().unwrap()[kind(s.codec).0].len();
         (0..=known.min(3)).flat_map(|skip| [(skip, true), (skip, false)]).find_map(|(skip, wishes)| Self::start_one(s, window, session.clone(), vsync.clone(), skip, wishes))
     }
     unsafe fn start_one(s: &Stream, window: &Window, session: Weak<Session>, vsync: Arc<Vsync>, skip: usize, wishes: bool) -> Option<Self> {
         let (codec, name) = create(s.codec, skip)?;
-        let shared = Arc::new(Shared { q: Mutex::default(), wake: Condvar::new(), session: Mutex::new(session), broken: AtomicBool::new(false), vsync });
+        let shared = Arc::new(Shared { q: Mutex::default(), wake: Condvar::new(), session: Mutex::new(session), broken: AtomicBool::new(false), quick: AtomicBool::new(s.gaming), vsync });
         let mut r = Running { codec, shared, name, worker: None };
-        let f = AMediaFormat_new();
-        let mime = if s.codec == Codec::Hevc { c"video/hevc" } else { c"video/avc" };
-        AMediaFormat_setString(f, c"mime".as_ptr(), mime.as_ptr());
-        let must = [(c"width", s.width as i32), (c"height", s.height as i32), (c"max-input-size", 4 << 20)];
-        let wish = [
-            (c"low-latency", 1),
-            (c"priority", 0),
-            // Asking only for the real rate lets the decoder clock down, which costs 6 ms per picture.
-            (c"operating-rate", 240),
-            (c"color-standard", 1),
-            (c"color-range", 2),
-            (c"color-transfer", 3),
-        ];
-        let own = own_words(&r.name);
-        for (k, v) in must.iter().chain(wish.iter().chain(own).filter(|_| wishes)) {
-            AMediaFormat_setInt32(f, k.as_ptr(), *v);
-        }
+        let f = format_for(s.codec, s.width as i32, s.height as i32, &r.name, wishes);
         let cb = AMediaCodecOnAsyncNotifyCallback { onAsyncInputAvailable: Some(on_input), onAsyncOutputAvailable: Some(on_output), onAsyncFormatChanged: Some(on_format), onAsyncError: Some(on_error) };
         let mut done = [AMediaCodec_setAsyncNotifyCallback(codec, cb, Arc::as_ptr(&r.shared) as *mut c_void).0, 0, 0];
         if done[0] == 0 { done[1] = AMediaCodec_configure(codec, f, window.0, std::ptr::null_mut(), 0).0; }
@@ -315,7 +333,10 @@ impl Decoder {
     pub fn set_stream(&self, s: Stream) {
         let mut r = self.running.lock().unwrap();
         let old = self.stream.lock().unwrap().replace(s);
-        if r.is_some() && old.is_some_and(|o| (o.codec, o.width, o.height, o.fps) == (s.codec, s.width, s.height, s.fps)) {
+        // A game that changes neither format nor size goes on in the same decoder: a new one would cost a break.
+        let same = |o: Stream| (o.codec, o.width, o.height) == (s.codec, s.width, s.height) && (o.fps == s.fps || o.gaming || s.gaming);
+        if let (Some(r), true) = (&*r, old.is_some_and(same)) {
+            r.shared.quick.store(s.gaming, Relaxed);
             return;
         }
         *r = None;
@@ -331,6 +352,14 @@ impl Decoder {
                 s.decoder_restarted();
             }
         }
+    }
+    /// How much longer than usual the oldest unfinished picture has been waiting, in microseconds.
+    pub fn late(&self) -> u32 {
+        let r = self.running.lock().unwrap();
+        let Some(run) = &*r else { return 0 };
+        let q = run.shared.q.lock().unwrap();
+        let Some(oldest) = q.inside.front().filter(|_| q.usual > 0) else { return 0 };
+        (clock_us().wrapping_sub(oldest.3) as i32).saturating_sub(q.usual as i32).max(0) as u32
     }
     /// Called on the network thread for every complete frame.
     pub fn frame(&self, f: Frame) {

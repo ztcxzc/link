@@ -45,8 +45,10 @@ impl Game {
     }
     /// The next picture, unless the decoder has too many already: then that one and all after it are dropped, and the
     /// PC builds on the last one that was decoded.
-    pub fn pop(&mut self, backlog: usize, most: usize, offset: Option<i32>, at: impl Fn(Instant) -> u32) -> Option<(Header, lanremote_proto::video::Frame)> {
-        self.backlog = backlog.min(255) as u8;
+    ///
+    /// `late`: how much longer than usual the oldest picture has been in the decoder, in microseconds.
+    pub fn pop(&mut self, late: u32, most: u32, offset: Option<i32>, at: impl Fn(Instant) -> u32) -> Option<(Header, lanremote_proto::video::Frame)> {
+        self.backlog = (late / 8000).min(255) as u8;
         let (h, f) = self.collector.pop()?;
         if let Some(o) = offset {
             let way = at(f.complete).wrapping_add(o as u32).wrapping_sub(h.captured_us.wrapping_add(h.encoded_after_us)) as i32;
@@ -57,7 +59,7 @@ impl Game {
                 self.way = Some((a.min(way), b.max(way)));
             }
         }
-        if backlog >= most {
+        if late > most {
             self.collector.behind(h.frame.wrapping_sub(1));
             return None;
         }
