@@ -61,7 +61,17 @@ The encoder was asked directly (`encoder_lab caps`).
 | Gradual refresh instead of a new start | yes | yes | yes |
 | Looking ahead | yes | yes | yes |
 
-The tablet, a HONOR Pad 9, was found to have no hardware decoder for AV1 in an earlier check. Its complete list is still to be read.
+What the tablet, a HONOR Pad 9 with Android 14, says about its decoders:
+
+| | HEVC | H.264 | AV1 |
+|---|---|---|---|
+| In hardware | yes | yes | **no**, a program only, up to 2048x2048 |
+| With low latency | yes, a decoder of its own | yes, a decoder of its own | no |
+| Largest picture | 4096x2176 | 4096x2176 or more | 2048x2048 |
+| Promised speed | 120 at 1920x1080, 30 at 3840x2160 | the same at 1920x1080 | not stated |
+| Measured by the maker at 1920x1080 | 209 per second | 193 per second | not stated |
+
+The promise does not cover 2560x1600 at 120 per second, which it nevertheless shows in everyday use.
 
 ## Measured
 

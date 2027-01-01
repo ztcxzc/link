@@ -87,8 +87,8 @@ Each chip needs its own answers. These settings are used on AMD only.
 | Repairs without a new start | yes | yes | no |
 | Sizes | any | steps of 64x16 on this chip | any |
 
-The differences in time are smaller than those between runs, so the tablet's decoder decides. The tested tablet has no hardware decoder for AV1 according to an earlier
-check. HEVC is therefore the format expected there.
+The differences in time are smaller than those between runs, so the tablet's decoder decides. The HONOR Pad 9 has no hardware
+decoder for AV1, as its own list says. HEVC is therefore the format used there.
 
 VMAF reaches 100 for fine text even where PSNR shows clear differences, so it is no guide there.
 
@@ -212,7 +212,7 @@ Games in exclusive or borderless full screen were not compared separately.
 
 ## Not done
 
-- The real tablet: list of decoders, their speed for each format, repairs on its HEVC decoder, real delay, heat
+- The real tablet: speed of its decoders for each format, repairs on its HEVC decoder, real delay, heat
 - A camera, for the time from touch to picture
 - A real game. The load on the graphics chip was drawn by a test program
 - NVIDIA, Intel and Qualcomm
