@@ -24,8 +24,8 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
-const ROADS: [(&str, &str); 6] = [
-    ("good", ""), ("loss1", "loss=1 burst=1 delay=1"), ("rows8", "loss=1 burst=8 delay=1"), ("rows40", "loss=1 burst=40 delay=1"), ("jitter", "delay=1 jitter=6"), ("narrow", "mbps=60 queue=100 delay=1"),
+const ROADS: [(&str, &str); 8] = [
+    ("good", ""), ("loss1", "loss=1 burst=1 delay=1"), ("rows8", "loss=1 burst=8 delay=1"), ("rows40", "loss=1 burst=40 delay=1"), ("jitter", "delay=1 jitter=6"), ("narrow", "mbps=60 queue=100 delay=1"), ("wild", "loss=12 burst=60 delay=1 jitter=3"), ("radio", "loss=5 lasts=8 delay=1 jitter=3"),
 ];
 
 #[derive(Default)]
@@ -111,6 +111,12 @@ fn main() {
             std::thread::sleep(Duration::from_millis(400));
             let name = way.map_or("everyday".into(), |c| format!("gaming-{c:?}").to_lowercase());
             let file = (!out.is_empty()).then(|| std::path::Path::new(&out).join(format!("{name}-{road}.{}", match way { Some(Codec::H264) => "h264", Some(Codec::Av1) => "obu", _ => "hevc" })));
+            if let (Some(f), Some(_)) = (&file, way) {
+                // From a new start on, so that a player can read it.
+                *eye.file.lock().unwrap() = Some(std::fs::File::create(f).unwrap());
+                session.decoder_restarted();
+                std::thread::sleep(Duration::from_millis(200));
+            }
             eye.seen.lock().unwrap().clear();
             (eye.host.lock().unwrap().clear(), eye.every.lock().unwrap().clear());
             let _ = session.stats();
@@ -121,13 +127,7 @@ fn main() {
                 if began.elapsed().as_millis() % 1000 < 20 { let t = session.timing(); total.push(t.total); net_us.push(t.network) }
             }
             let (seen, host_side, every, stats, t) = (std::mem::take(&mut *eye.seen.lock().unwrap()), eye.host.lock().unwrap().clone(), eye.every.lock().unwrap().clone(), session.stats(), session.timing());
-            if let (Some(f), Some(_)) = (&file, way) {
-                // From a new start on, so that a player can read it: leaving and coming back makes one.
-                *eye.file.lock().unwrap() = Some(std::fs::File::create(f).unwrap());
-                session.decoder_restarted();
-                std::thread::sleep(Duration::from_secs(2));
-                *eye.file.lock().unwrap() = None;
-            }
+            *eye.file.lock().unwrap() = None;
             let gaps: Vec<u32> = seen.windows(2).map(|w| (w[1].0 - w[0].0).as_micros() as u32).collect();
             let frozen = gaps.iter().filter(|g| **g > 2_500_000 / fps as u32).map(|g| *g as f32 / 1000.0).sum::<f32>();
             let g = spread(&mut gaps.clone());
@@ -135,7 +135,9 @@ fn main() {
                 first.codec, first.width, first.height, seen.len() as f32 / began.elapsed().as_secs_f32().min(seconds + 0.05), seen.iter().filter(|s| s.2).count(),
                 every.last().map_or(0.0, |s| s.fps),
                 if way.is_some() { format!("{{\"total\":{:?},\"network\":{:?},\"round_trip\":{:?},\"breaks\":{},\"dropped\":{},\"lost\":{},\"packets\":{}}}", t.total, t.network, t.round_trip, t.breaks, t.dropped, t.lost, t.packets) } else { format!("{{\"total_average\":{},\"network_average\":{},\"lost_frames\":{}}}", stats.total_us, stats.network_us, stats.lost_frames) },
-                host_side.last().map_or("null".into(), |h| format!("{{\"capture\":{:?},\"colour\":{:?},\"encode\":{:?},\"send\":{:?},\"interval\":{:?},\"bridges\":{},\"starts\":{},\"repeated\":{},\"repair_percent\":{},\"target_kbps\":{}}}", h.capture, h.colour, h.encode, h.send, h.interval, h.bridges, h.starts, h.repeated, h.repair_percent, h.target_kbps)),
+                host_side.last().map_or("null".into(), |h| format!("{{\"capture\":{:?},\"colour\":{:?},\"encode\":{:?},\"send\":{:?},\"interval\":{:?},\"bridges\":{},\"starts\":{},\"repeated\":{},\"repair_percent\":{},\"target_kbps\":{}}}", h.capture, h.colour, h.encode, h.send, h.interval,
+                    host_side.iter().map(|h| h.bridges as u32).sum::<u32>(), host_side.iter().map(|h| h.starts as u32).sum::<u32>(), host_side.iter().map(|h| h.repeated as u32).sum::<u32>(), h.repair_percent,
+                    host_side.iter().map(|h| h.target_kbps as u64).sum::<u64>() / host_side.len() as u64)),
                 seen.iter().map(|s| s.1 as u64).sum::<u64>() as f32 * 8.0 / 1e6 / seconds);
             // Going back must bring the everyday stream back as it was.
             if way.is_some() {

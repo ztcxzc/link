@@ -4,6 +4,7 @@
 //!
 //! In test builds the way can be made as bad as the file named in LANREMOTE_NET says, while a
 //! session runs. It holds words such as `loss=5 burst=3 delay=4 jitter=20 dup=1 mbps=20 queue=100 cut=1`.
+//! With `lasts=8` a row of losses takes that many milliseconds, no matter how much is sent.
 
 use std::net::UdpSocket;
 
@@ -45,7 +46,7 @@ mod bad {
     use std::time::{Duration, Instant};
 
     #[derive(Default, Clone, Copy)]
-    struct Rules { loss: f64, burst: f64, delay: f64, jitter: f64, dup: f64, mbps: f64, queue: f64, cut: f64 }
+    struct Rules { loss: f64, burst: f64, delay: f64, jitter: f64, dup: f64, mbps: f64, queue: f64, cut: f64, lasts: f64 }
 
     #[derive(Default)]
     struct State {
@@ -54,6 +55,8 @@ mod bad {
         waiting: BinaryHeap<Reverse<(Instant, u64, Vec<u8>)>>,
         busy: Option<Instant>,
         losing: bool,
+        /// When a row of losses begins or ends.
+        turns: Option<Instant>,
         count: u64,
         seed: u64,
     }
@@ -69,6 +72,16 @@ mod bad {
             let r = self.rules;
             if r.cut > 0.0 { return true }
             let (loss, burst) = (r.loss / 100.0, r.burst.max(1.0));
+            if r.lasts > 0.0 && loss > 0.0 {
+                let now = Instant::now();
+                while self.turns.is_none_or(|t| t <= now) {
+                    self.losing = self.turns.is_some() && !self.losing;
+                    let usual = if self.losing { r.lasts } else { r.lasts * (1.0 - loss) / loss };
+                    let ms = -(1.0 - self.random()).ln() * usual;
+                    self.turns = Some(self.turns.unwrap_or(now).max(now - Duration::from_millis(500)) + Duration::from_secs_f64(ms / 1000.0));
+                }
+                return self.losing
+            }
             let turn = if self.losing { 1.0 / burst } else { loss / (burst * (1.0 - loss).max(0.01)) };
             if self.random() < turn { self.losing = !self.losing }
             self.losing && loss > 0.0
@@ -103,7 +116,9 @@ mod bad {
             me
         }
         pub fn swallows(&self) -> bool {
-            self.state.lock().unwrap().lost()
+            // A row of losses is a matter of time, and far fewer datagrams travel this way: each one on its own.
+            let mut s = self.state.lock().unwrap();
+            s.rules.cut > 0.0 || s.random() * 100.0 < s.rules.loss
         }
         pub fn send(&self, d: &[u8]) {
             let now = Instant::now();
@@ -130,7 +145,7 @@ mod bad {
         let mut r = Rules::default();
         for (k, v) in text.split_whitespace().filter_map(|w| w.split_once('=')) {
             let v = v.parse().unwrap_or(0.0);
-            match k { "loss" => r.loss = v, "burst" => r.burst = v, "delay" => r.delay = v, "jitter" => r.jitter = v, "dup" => r.dup = v, "mbps" => r.mbps = v, "queue" => r.queue = v, "cut" => r.cut = v, _ => {} }
+            match k { "loss" => r.loss = v, "burst" => r.burst = v, "delay" => r.delay = v, "jitter" => r.jitter = v, "dup" => r.dup = v, "mbps" => r.mbps = v, "queue" => r.queue = v, "cut" => r.cut = v, "lasts" => r.lasts = v, _ => {} }
         }
         r
     }
