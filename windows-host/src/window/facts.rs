@@ -83,6 +83,13 @@ pub fn elevated(program: &str, args: &str) {
     unsafe { ShellExecuteW(None, w!("runas"), PCWSTR(p.as_ptr()), PCWSTR(a.as_ptr()), None, windows::Win32::UI::WindowsAndMessaging::SW_HIDE) };
 }
 
+/// Opens a page in the user's browser.
+pub fn browse(page: &str) {
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    let p = z(page);
+    unsafe { ShellExecuteW(None, w!("open"), PCWSTR(p.as_ptr()), None, None, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
+}
+
 const RUN: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
 pub fn autostart() -> bool {
     unsafe { RegGetValueW(HKEY_CURRENT_USER, RUN, w!("LAN Remote"), RRF_RT_REG_SZ, None, None, None).is_ok() }

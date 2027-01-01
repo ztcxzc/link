@@ -11,6 +11,7 @@ use super::wizard::Wizard;
 use super::{pick, save_text, say, News, Post, TITLE};
 use crate::agent::host::{Answer, Entry, Level};
 use crate::agent::store::Settings;
+use crate::agent::usb::{DriverState, Question, Stage};
 use crate::{helper, ipc, setup};
 use crate::stream::selftest::Finding;
 use crate::view::*;
@@ -27,9 +28,9 @@ use windows::Win32::Foundation::{FILETIME, HWND, SYSTEMTIME};
 use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-const PAGES: [(Page, &str); 11] = [
+const PAGES: [(Page, &str); 12] = [
     (Page::Dashboard, "Dashboard"), (Page::Connection, "Connection"), (Page::Network, "Network"), (Page::Streaming, "Streaming"), (Page::Encoder, "Encoder"), (Page::Performance, "Performance"),
-    (Page::Devices, "Devices"), (Page::Security, "Security"), (Page::Files, "File transfer"), (Page::Diagnostics, "Diagnostics"), (Page::Settings, "Settings"),
+    (Page::Devices, "Devices"), (Page::Usb, "USB devices"), (Page::Security, "Security"), (Page::Files, "File transfer"), (Page::Diagnostics, "Diagnostics"), (Page::Settings, "Settings"),
 ];
 const NAV: f32 = 209.0;
 const HEAD: f32 = 61.0;
@@ -57,6 +58,8 @@ pub struct App {
     height: f32,
     draft: Option<Draft>,
     device: Option<PublicKey>,
+    /// The chosen USB device.
+    stick: Option<u32>,
     removing: Option<PublicKey>,
     findings: Vec<Finding>,
     testing: bool,
@@ -177,7 +180,7 @@ impl App {
         });
         Self {
             post, page: Page::Dashboard, shown: Page::Dashboard, watch, state: None, samples: VecDeque::new(), log: VecDeque::new(), loads: VecDeque::new(), later: None, scroll: 0.0, height: 0.0,
-            draft: None, device: None, removing: None, findings: Vec::new(), testing: false, tested_ms: 0, displays: facts::displays(), gpu: facts::gpu_name(), network: None, ping: None,
+            draft: None, device: None, stick: None, removing: None, findings: Vec::new(), testing: false, tested_ms: 0, displays: facts::displays(), gpu: facts::gpu_name(), network: None, ping: None,
             autostart: facts::autostart(), locks: false, minutes: 1, level: 0, wiz: Wizard::new(), license: Shown::default(),
         }
     }
@@ -190,7 +193,7 @@ impl App {
     pub fn news(&mut self, n: News) -> bool {
         match n {
             News::Agent(ToWindow::State(s)) => {
-                let urgent = s.approval.is_some() && self.state.as_ref().is_none_or(|o| o.approval.is_none());
+                let urgent = s.approval.is_some() && self.state.as_ref().is_none_or(|o| o.approval.is_none()) || s.usb.question.is_some() && self.state.as_ref().is_none_or(|o| o.usb.question.is_none());
                 // A question from a paired device needs a normal window behind it.
                 if urgent && self.page.is_step() && !self.wiz.busy { (self.page, self.wiz.fixed) = (Page::Dashboard, false) }
                 self.state = Some(*s);
@@ -282,7 +285,7 @@ impl App {
         self.watch.store(self.page as u8, Relaxed);
         let had_click = ui.click.is_some() || ui.key;
         ui.begin();
-        ui.blocked = s.approval.is_some() || self.wiz.offer;
+        ui.blocked = s.approval.is_some() || s.usb.question.is_some() || self.wiz.offer;
         let body = rect(NAV, TITLE + 1.0, w - NAV, h - TITLE - 1.0 - 29.0);
         let head = if self.page == Page::Dashboard && s.live.as_ref().is_some_and(|l| l.playing.is_some()) { HEAD_PLAYING } else { HEAD };
         let room = body.h - head;
@@ -300,6 +303,7 @@ impl App {
             Page::Encoder => self.encoder(ui, &s, area),
             Page::Performance => self.performance(ui, &s, area),
             Page::Devices => self.devices(ui, &s, area),
+            Page::Usb => self.usb(ui, &s, area),
             Page::Security => self.security(ui, &s, area),
             Page::Files => self.files(ui, &s, area),
             Page::Diagnostics => self.diagnostics(ui, &s, area),
@@ -325,6 +329,10 @@ impl App {
             ui.c.shade(70);
             ui.blocked = false;
             self.approval(ui, a, w, h);
+        } else if let Some(q) = &s.usb.question {
+            ui.c.shade(70);
+            ui.blocked = false;
+            usb_question(ui, q, w, h);
         } else if self.wiz.offer {
             ui.c.shade(70);
             ui.blocked = false;
@@ -462,6 +470,7 @@ impl App {
                 if let Some(i) = ui.segments(x - 8.0, by + 2.0, &["1 min", "5 min", "30 min"], [1, 5, 30].iter().position(|m| *m == self.minutes).unwrap_or(0)).0 { self.minutes = [1, 5, 30][i] }
             }
             Page::Devices => { sub(ui, "Paired clients and per-device permissions"); note(ui, &format!("{} paired device{}", s.devices.len(), if s.devices.len() == 1 { "" } else { "s" })) }
+            Page::Usb => { sub(ui, "Plugged into an Android device, in use on this PC"); let n = s.usb.devices.iter().filter(|d| d.stage == Stage::Attached).count(); note(ui, &format!("{n} connected")) }
             Page::Security => { sub(ui, "Pairing, host identity, and access policy"); ui.right(right, y + 2.0, st::MONO_S, col::OK, "Noise XX \u{b7} Mutual X25519"); }
             Page::Files => { sub(ui, "Direct encrypted channel, separate from video and input"); note(ui, &format!("{} item{} in queue", s.transfers.len(), if s.transfers.len() == 1 { "" } else { "s" })) }
             Page::Diagnostics => {
@@ -1007,6 +1016,70 @@ impl App {
         b.max(py + 172.0) + 24.0
     }
 
+    fn usb(&mut self, ui: &mut Ui, s: &State, a: Rect) -> f32 {
+        let (x, w, mut y) = (a.x + 24.0, a.w - 49.0, a.y + 24.0);
+        let u = &s.usb;
+        if u.driver != DriverState::Ready {
+            let (title, text) = if u.driver == DriverState::Old {
+                ("The USB driver is too old", format!("Version {} of usbip-win2 can crash Windows. Version 0.9.8 or newer is needed. Close what uses your USB devices, then install the new version.", u.version))
+            } else {
+                ("One driver is missing", "Windows needs a driver to plug in devices that are somewhere else. usbip-win2 is free, open source and signed by Microsoft. Take the newest file ending in x64.exe, install it, and restart the PC.".into())
+            };
+            let (b, used) = card(ui, x, y, w.min(720.0), col::CAUTION, title, &text, Some("Open the download page"));
+            if used { facts::browse("https://github.com/vadimgrn/usbip-win2/releases/latest") }
+            y = b + 24.0;
+        }
+        ui.text(x, y + 1.0, st::SECTION, col::TEXT, "Connected now");
+        y += 29.0;
+        if u.devices.is_empty() {
+            y = nothing(ui, x, y, w, if s.devices.is_empty() { "Pair an Android device first." } else { "Plug a USB device into your Android device, open USB in the app and choose Use on the PC." });
+        } else {
+            let sel = self.stick.and_then(|k| u.devices.iter().position(|d| d.id == k)).unwrap_or(0);
+            let rows: Vec<Vec<_>> = u.devices.iter().enumerate().map(|(i, d)| {
+                let (t, c) = match d.stage { Stage::Asking => ("Waiting for you", col::CAUTION), Stage::Attaching => ("Plugging in", col::CAUTION), Stage::Attached => ("In use", col::OK) };
+                vec![cell(d.name.as_str(), st::MEDIUM, if i == sel { col::ACCENT } else { col::TEXT }), cell(d.category.as_str(), st::BODY, col::TEXT), cell(d.from.as_str(), st::BODY, col::MUTED), cell(format!("{:04X}:{:04X}", d.vendor, d.product), st::MONO, col::MUTED), cell(bytes(d.received + d.sent), st::MONO_S, col::MUTED), cell(t, st::MEDIUM, c)]
+            }).collect();
+            let (hit, b) = ui.table(x, y, w, &[("Name", 0.28, Align::Left), ("Kind", 0.22, Align::Left), ("Plugged into", 0.17, Align::Left), ("Numbers", 0.12, Align::Left), ("Data", 0.09, Align::Left), ("State", 0.12, Align::Right)], 33.0, 37.0, &rows, Some(sel), true);
+            if let Some(i) = hit { self.stick = Some(u.devices[i].id) }
+            let d = &u.devices[sel];
+            y = b + 24.0;
+            ui.text(x, y + 6.0, st::SECTION, col::TEXT, &d.name);
+            let (used, bx) = ui.button_right(x + w, y, "Disconnect", Kind::Plain, true);
+            if used { say(Command::EndUsb(d.id)) }
+            if let Some(k) = u.allowed.iter().find(|k| d.remembered && (k.vendor, k.product, &k.serial) == (d.vendor, d.product, &d.serial)) {
+                if ui.button_right(bx, y, "Revoke permission", Kind::Fault, true).0 { say(Command::RevokeUsb(Box::new(k.clone()))) }
+            }
+            y += 46.0;
+            let half = ((w - 24.0) / 2.0).floor();
+            let m = |t: String| cell(t, st::MONO_S, col::TEXT);
+            let speed = match d.speed { 1 => "Low, 1.5 Mbps", 2 => "Full, 12 Mbps", 3 => "High, 480 Mbps", 5 => "Super, 5 Gbps", 6 => "Super+, 10 Gbps", _ => DASH };
+            let left = ui.facts(x, y, half, &[
+                ("Maker", cell(if d.maker.is_empty() { DASH } else { d.maker.as_str() }, st::BODY, col::TEXT)), ("Serial number", m(if d.serial.is_empty() { DASH.into() } else { d.serial.clone() })), ("USB version", m(format!("{:x}.{:x}", d.usb >> 8, d.usb >> 4 & 15))),
+                ("Speed at the Android device", m(speed.into())), ("Permission", cell(if d.remembered { "Always" } else { "This time" }, st::BODY, col::TEXT)),
+            ]);
+            let right = ui.facts(x + half + 24.0, y, half, &[
+                ("Connected for", m(span(d.seconds))), ("From the device", m(bytes(d.received))), ("To the device", m(bytes(d.sent))), ("Requests, open now", m(format!("{}, {}", d.requests, d.open))), ("Refused or failed", m(d.failed.to_string())),
+            ]);
+            y = left.max(right) + 24.0;
+            let rows: Vec<Vec<_>> = d.interfaces.iter().map(|(n, c, e)| vec![cell(n.to_string(), st::MONO_S, col::TEXT), cell(c.as_str(), st::BODY, col::TEXT), cell(e.as_str(), st::MONO_S, col::MUTED)]).collect();
+            if !rows.is_empty() { y = ui.table(x, y, w, &[("Interface", 0.1, Align::Left), ("Kind", 0.25, Align::Left), ("Endpoints", 0.65, Align::Left)], 25.0, 25.0, &rows, None, false).1 + 24.0 }
+        }
+        if !u.allowed.is_empty() {
+            ui.text(x, y + 1.0, st::SECTION, col::TEXT, "May connect without asking");
+            y += 29.0;
+            for k in &u.allowed {
+                let r = rect(x, y, w, 46.0);
+                ui.c.panel(r, col::SURFACE, col::LINE);
+                let from = s.devices.iter().find(|d| d.key == k.from).map_or(DASH, |d| d.name.as_str());
+                let nx = ui.text(x + 16.0, y + 13.0, st::MEDIUM, col::TEXT, &k.name) + 16.0;
+                ui.text(nx, y + 15.0, st::CAPTION, col::MUTED, &format!("{:04X}:{:04X} at {from}, since {}", k.vendor, k.product, &date(k.since * 1000)[..10]));
+                if ui.button_right(x + w - 8.0, y + 8.0, "Revoke", Kind::Fault, true).0 { say(Command::RevokeUsb(Box::new(k.clone()))) }
+                y += 54.0;
+            }
+        }
+        y + 16.0
+    }
+
     fn security(&mut self, ui: &mut Ui, s: &State, a: Rect) -> f32 {
         let (lx, lw, rx, rw, mid) = halves(a);
         let y = a.y;
@@ -1335,6 +1408,23 @@ impl App {
 
 // ------------------------------------------------------------------------ parts
 
+fn usb_question(ui: &mut Ui, q: &Question, w: f32, h: f32) {
+    let r = rect(((w - 500.0) / 2.0).round(), ((h - 312.0) / 2.0).round(), 500.0, 312.0);
+    ui.c.panel(r, col::SURFACE, col::LINE);
+    ui.text(r.x + 25.0, r.y + 17.0, st::SECTION, col::TEXT, "USB device");
+    ui.right(r.right() - 25.0, r.y + 19.0, st::MONO_S, col::CAUTION, &format!("Expires in {} s", q.seconds_left));
+    ui.c.hline(r.x, r.y + 53.0, r.w, col::LINE);
+    ui.c.wrapped("Use this device on the PC? Say yes only if it is yours: a USB device can also act as a keyboard.", r.x + 25.0, r.y + 72.0, 450.0, st::BODY, col::TEXT);
+    ui.facts(r.x + 25.0, r.y + 126.0, 450.0, &[("Device", cell(q.name.as_str(), st::MEDIUM, col::TEXT)), ("Kind", cell(format!("{} ({})", q.category, q.numbers), st::BODY, col::TEXT)), ("Plugged into", cell(q.from.as_str(), st::MEDIUM, col::TEXT))]);
+    ui.c.hline(r.x, r.y + 253.0, r.w, col::LINE);
+    let mut x = r.right() - 25.0;
+    for (t, k, a) in [("Always", Kind::Primary, Answer::Always), ("This time", Kind::Plain, Answer::Once), ("No", Kind::Plain, Answer::Reject)] {
+        let (used, n) = ui.button_right(x, r.y + 267.0, t, k, true);
+        if used { say(Command::AnswerUsb(q.id, a)) }
+        x = n;
+    }
+}
+
 fn address(s: &State) -> String { s.adapters.first().map_or("No network".into(), |a| a.address.to_string()) }
 /// Colour, state and who it is about.
 fn status(s: &State) -> (Color, &'static str, String) {
@@ -1436,12 +1526,23 @@ mod tests {
         use lanremote_proto::files::Item;
         let busy = state > 0;
         let permissions = Permissions::default();
+        let usb = {
+            use crate::agent::usb::*;
+            let d = |id, name: &str, category: &str, stage| View { id, from: "HONOR Pad 9".into(), name: name.into(), maker: "SanDisk".into(), serial: "4C53".into(), vendor: 0x781, product: 0x5567, usb: 0x210, speed: 3, category: category.into(),
+                interfaces: vec![(0, "Mass storage".into(), "81 bulk, 02 bulk".into())], stage, remembered: id == 1, seconds: 340, requests: 48_211, failed: 3, open: 2, received: 1_420_000_000, sent: 66_000_000 };
+            UsbView {
+                driver: match state { 0 => DriverState::Missing, 3 => DriverState::Old, _ => DriverState::Ready }, version: if state == 3 { "0.9.7.8".into() } else { String::new() },
+                devices: if state == 1 { vec![d(1, "SanDisk Ultra", "Storage", Stage::Attached), d(2, "iPhone", "iPhone or iPad", Stage::Attaching)] } else { vec![] },
+                allowed: if busy { vec![Allowed { from: [1; 32], vendor: 0x781, product: 0x5567, serial: "4C53".into(), name: "SanDisk Ultra".into(), since: 1_798_700_000 }] } else { vec![] },
+                question: (state == 4).then(|| Question { id: 3, from: "HONOR Pad 9".into(), name: "Apple Inc. iPhone".into(), category: "iPhone or iPad".into(), numbers: "05AC:12A8".into(), seconds_left: 31 }),
+            }
+        };
         let device = |n: u8, name: &str, trusted| Device { key: [n; 32], name: name.into(), model: "HEY2-W09".into(), address: "192.168.1.20".into(), paired: 1_790_000_000, last_seen: 1_798_700_000, trusted, permissions, screen: Screen { width: 2560, height: 1600, hz: 60 },
             history: (0..4).map(|i| PastSession { started: 1_798_700_000 - i * 90_000, seconds: 3600 + i as u32 * 700, rtt_us: 4100, bytes: 9_000_000_000 }).collect() };
         let item = |id, name: &str, outgoing, done, state| Item { id, name: name.into(), outgoing, size: 48_000_000, done, state, bytes_per_second: 12_000_000 };
         let stream = Stream { codec: Codec::Hevc, width: 2560, height: 1440, screen_width: 2560, screen_height: 1440, fps: 60, attention: false, gaming: false };
         State {
-            pc: "TEST-PC".into(), fingerprint: "A1B2 C3D4 E5F6 0718 2930 4152 6374 8596".into(), port: CONTROL_PORT, blocked: (state == 3).then(|| "TCP port 52712 is in use by another program".into()),
+            usb, pc: "TEST-PC".into(), fingerprint: "A1B2 C3D4 E5F6 0718 2930 4152 6374 8596".into(), port: CONTROL_PORT, blocked: (state == 3).then(|| "TCP port 52712 is in use by another program".into()),
             adapters: vec![crate::agent::discovery::Adapter { name: "Ethernet".into(), description: "Realtek USB GbE Family Controller".into(), address: [192, 168, 1, 10].into(), prefix: 24, gateway: Some([192, 168, 1, 1].into()), mbps: 1000, wireless: false }],
             paused: false, settings: Settings { profile: if busy { 5 } else { 0 }, ..Settings::default() }, devices: if busy { vec![device(1, "HONOR Pad 9", true), device(2, "Living room tablet", false)] } else { vec![] },
             code: busy.then(|| ("123456".into(), 252)), burned: false, asking: None, fresh: None, update: UpdateView::default(),
