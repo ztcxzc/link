@@ -61,6 +61,8 @@ impl Sink for Eye {
 }
 
 fn main() {
+    // The client looks for gaps every millisecond; without this Windows would make that sixteen.
+    unsafe { windows::Win32::Media::timeBeginPeriod(1) };
     let a: Vec<String> = std::env::args().skip(1).collect();
     let get = |k: &str, d: &str| a.iter().find_map(|x| x.strip_prefix(k)?.strip_prefix('=').map(str::to_string)).unwrap_or(d.into());
     let seconds: f32 = a.first().and_then(|s| s.parse().ok()).unwrap_or(4.0);

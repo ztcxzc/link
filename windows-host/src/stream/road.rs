@@ -44,6 +44,7 @@ mod bad {
     use std::path::PathBuf;
     use std::sync::{Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
+    use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
 
     #[derive(Default, Clone, Copy)]
     struct Rules { loss: f64, burst: f64, delay: f64, jitter: f64, dup: f64, mbps: f64, queue: f64, cut: f64, lasts: f64 }
@@ -94,6 +95,7 @@ mod bad {
             let me = Arc::new(Self { state: Mutex::new(State { seed: 0x9E37_79B9_7F4A_7C15, ..Default::default() }), news: Condvar::new() });
             let b = Arc::downgrade(&me);
             std::thread::spawn(move || {
+                unsafe { let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); }
                 let mut read = None::<Instant>;
                 while let Some(b) = b.upgrade() {
                     let now = Instant::now();
@@ -105,8 +107,10 @@ mod bad {
                     let mut ready = Vec::new();
                     while s.waiting.peek().is_some_and(|d| d.0 .0 <= now) { ready.push(s.waiting.pop().unwrap().0 .2) }
                     if ready.is_empty() {
+                        // Windows may sleep a whole tick of 16 ms instead of one millisecond, which would look like a network
+                        // that stops now and then. So the last bit is not slept.
                         let wait = s.waiting.peek().map_or(Duration::from_millis(50), |d| (d.0 .0 - now).min(Duration::from_millis(50)));
-                        drop(b.news.wait_timeout(s, wait));
+                        if wait > Duration::from_millis(18) { drop(b.news.wait_timeout(s, wait - Duration::from_millis(17))) } else { drop(s); std::thread::yield_now() }
                         continue;
                     }
                     drop(s);
