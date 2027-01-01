@@ -365,8 +365,8 @@ mod tests {
         let new = Stream { codec: Codec::H264, width: 2560, height: 1600, screen_width: 1920, screen_height: 1200, fps: 120, attention: true, gaming: false };
         assert_eq!(decode::<Stream>(&encode(&old)), Some(new));
         assert_eq!(postcard::from_bytes::<OldStream>(&encode(&new)).unwrap(), old);
-        let (old, new) = (OldInfo { folder: "x".into(), wireless: true, link_mbps: 9 }, HostInfo { folder: "x".into(), wireless: true, link_mbps: 9, gaming: true, pads: 2, adapts: true });
-        assert_eq!(decode::<HostInfo>(&encode(&old)), Some(HostInfo { gaming: false, pads: 0, adapts: false, ..new.clone() }));
+        let (old, new) = (OldInfo { folder: "x".into(), wireless: true, link_mbps: 9 }, HostInfo { folder: "x".into(), wireless: true, link_mbps: 9, gaming: true, pads: 2, adapts: true, usb: 2 });
+        assert_eq!(decode::<HostInfo>(&encode(&old)), Some(HostInfo { gaming: false, pads: 0, adapts: false, usb: 0, ..new.clone() }));
         assert_eq!(postcard::from_bytes::<OldInfo>(&encode(&new)).unwrap(), old);
 
         #[derive(Debug, PartialEq, Serialize, Deserialize)]
