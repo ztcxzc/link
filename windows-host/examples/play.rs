@@ -8,6 +8,8 @@
 //!     stall=MS              a pretended decoder that takes 3 ms per picture and stands still for so long once per second
 //!     late=8,16,33          how late it may be before pictures are skipped, one run each (formats and everyday use are left out)
 //!
+//!     screen=1              captures the real screen, where something has to move
+//!
 //! Needs a trace build (cargo build --release --features lan-remote/trace -p lan-remote --example play --target-dir target/trace).
 //! Colours, encoder, encryption and repair are the real ones. The picture is drawn in graphics memory instead of being
 //! captured from the screen, the network is this PC's own, made worse on purpose, nobody decodes, and the display is an imaginary one with 120 Hz on which a picture appears at the next
@@ -117,7 +119,7 @@ fn main() {
     std::fs::create_dir_all(&dir).unwrap();
     let net = dir.join("net.txt");
     std::env::set_var("LANREMOTE_NET", &net);
-    std::env::set_var("LANREMOTE_PATTERN", "8");
+    if get("screen", "").is_empty() { std::env::set_var("LANREMOTE_PATTERN", "8") }
     let (mut store, _) = Store::open(&dir.join("host.dat")).unwrap();
     store.set_settings(Settings { fit_display: false, show_window: false, receive_dir: dir.join("in"), awake: 2, ..Settings::default() }).unwrap();
     let host = Arc::new(Host::new(store, std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("lan-remote.exe")));
