@@ -31,7 +31,7 @@ class App : Application() {
         Look.update(resources.configuration)
         Panel.init(this)
         Store.open(this)
-        Decoders.names().let { (a, b) -> Native.decoders(a, b) }
+        Decoders.names().let { (a, b, c) -> Native.decoders(a, b, c) }
         LastPicture.init(this)
         Discovery.init(this)
         Remote.init(this)
@@ -48,9 +48,10 @@ enum class Phase { Idle, Connecting, Live, Reconnecting }
 data class Problem(val title: String, val text: String, val target: Target)
 
 data class Pairing(val connection: Long, val target: Target, val fingerprint: String)
-data class StreamInfo(val h264: Boolean, val width: Int, val height: Int, val screenWidth: Int, val screenHeight: Int, val fps: Int, val attention: Boolean) {
-    val codec get() = if (h264) "H.264" else "HEVC"
+data class StreamInfo(val format: Int, val width: Int, val height: Int, val screenWidth: Int, val screenHeight: Int, val fps: Int, val attention: Boolean, val gaming: Boolean) {
+    val codec get() = CODECS[format]
 }
+val CODECS = listOf("HEVC", "H.264", "AV1")
 class CursorShape(val bitmap: Bitmap, val hotX: Int, val hotY: Int)
 
 val STEPS = listOf("Find host", "Verify key", "Negotiate codec", "Open channels", "First frame")
@@ -68,6 +69,11 @@ object Remote {
     var session by mutableStateOf(0L); private set
     var stream by mutableStateOf<StreamInfo?>(null); private set
     var stats by mutableStateOf<Stats?>(null); private set
+    /** The game being streamed, empty if it has no name; null in everyday use. */
+    var playing by mutableStateOf<String?>(null); private set
+    var timing by mutableStateOf<Timing?>(null); private set
+    /** The PC knows Gaming Mode. */
+    var canPlay by mutableStateOf(false); private set
     var problem by mutableStateOf<Problem?>(null)
     var pairing by mutableStateOf<Pairing?>(null); private set
     /** The desktop fills the screen; otherwise the session runs behind the other pages. */
@@ -87,7 +93,7 @@ object Remote {
     var decoder by mutableStateOf(""); private set
 
     /** Pointer updates go straight to the view, bypassing Compose. */
-    var onPointer: ((x: Int, y: Int, visible: Boolean, shape: Int) -> Unit)? = null
+    var onPointer: ((x: Int, y: Int, visible: Boolean, shape: Int, held: Boolean) -> Unit)? = null
     val shapes = HashMap<Int, CursorShape>()
 
     @Volatile private var generation = 0
@@ -98,6 +104,7 @@ object Remote {
 
     fun init(a: Application) {
         app = a
+        main.postDelayed(measure, 3000)
         // Some owners leave the name blank or make it a dot; the PC needs something to show.
         deviceName = Settings.Global.getString(a.contentResolver, Settings.Global.DEVICE_NAME)?.trim()?.takeIf { n -> n.any { it.isLetterOrDigit() } }
             ?: Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL
@@ -106,6 +113,14 @@ object Remote {
         }
         a.getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener { shareClipboard() }
         Discovery.onNetwork = { retryNow() }
+    }
+
+    /** Finds out how quick the decoders are, as soon as nothing else needs them. */
+    private val measure: Runnable = object : Runnable {
+        override fun run() {
+            if (phase == Phase.Idle && foreground && !waiting) thread(name = "measure") { Decoders.measure(app) }
+            if (Store.trialsFor != Build.FINGERPRINT) main.postDelayed(this, 5000)
+        }
     }
 
     // ------------------------------------------------------------ connecting
@@ -147,6 +162,7 @@ object Remote {
         drop()
         down = 0
         behind = 0
+        avoid = emptySet()
         problem = null
         target = t
         phase = Phase.Connecting
@@ -168,6 +184,7 @@ object Remote {
 
     /** Blocking. Returns 0 when a session is running, otherwise the error. */
     private fun attempt(g: Int, t: Target): Int {
+        Decoders.ready()
         val reachable = runCatching { Socket().use { it.connect(InetSocketAddress(t.address, t.port), 2500) } }.isSuccess
         if (!reachable) return failed(g, t, -1)
         step(g)
@@ -200,6 +217,9 @@ object Remote {
             session = s
             attempt = 0
             sent = settings.toList()
+            wished = emptyList()
+            playing = null
+            applyGaming()
             if (startedAt == 0L) { startedAt = System.currentTimeMillis(); samples.clear() }
             reportThermal()
             waitForPicture(g, SystemClock.elapsedRealtime())
@@ -289,9 +309,14 @@ object Remote {
     private class Events(val g: Int) : SessionEvents {
         private fun ui(f: () -> Unit) { main.post { if (g == generation) f() } }
         override fun onAsking() = ui { asking = true }
-        override fun onStream(h264: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int, fps: Int, attention: Boolean) =
-            ui { stream = StreamInfo(h264 == 1, width, height, screenWidth, screenHeight, fps, attention) }
-        override fun onPointer(x: Int, y: Int, visible: Boolean, shape: Int) = ui { onPointer?.invoke(x, y, visible, shape) }
+        override fun onStream(codec: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int, fps: Int, attention: Boolean, gaming: Boolean) =
+            ui { stream = StreamInfo(codec, width, height, screenWidth, screenHeight, fps, attention, gaming); if (session != 0L) decoder = Native.decoderName(session) }
+        override fun onPointer(x: Int, y: Int, visible: Boolean, shape: Int, held: Boolean) = ui { onPointer?.invoke(x, y, visible, shape, held) }
+        override fun onPlaying(name: String?) = ui {
+            if (playing == null && name != null) say("Gaming Mode") else if (playing != null && name == null) say("Everyday Mode")
+            playing = name
+            if (name == null) timing = null
+        }
         override fun onCursorShape(id: Int, width: Int, height: Int, hotX: Int, hotY: Int, rgba: ByteArray) {
             fun c(i: Int) = rgba[i].toInt() and 255
             val b = Bitmap.createBitmap(IntArray(width * height) { val i = it * 4; Color.argb(c(i + 3), c(i), c(i + 1), c(i + 2)) }, width, height, Bitmap.Config.ARGB_8888)
@@ -361,6 +386,9 @@ object Remote {
         attempt = 0
         stats = null
         stream = null
+        playing = null
+        timing = null
+        canPlay = false
         shapes.clear()
         main.removeCallbacks(tick)
         if (s != 0L) io.execute { Native.close(s) }
@@ -403,7 +431,8 @@ object Remote {
             if (s == 0L) return
             Native.stats(s)?.let(::Stats)?.let {
                 stats = it
-                keepUp(it)
+                timing = Native.timing(s)?.let(::Timing)
+                if (stream?.gaming == true) keepUpPlaying(it, timing) else keepUp(it)
                 if (it.packets > 0 || it.rtt > 0) {
                     rttSum += it.rtt
                     samples += Sample(System.currentTimeMillis(), it.frameTime, it.total, it.encode, it.network, it.mbps, it.loss, thermal)
@@ -442,7 +471,38 @@ object Remote {
         say("This ${Look.device} could not keep up, so your PC now sends less")
     }
     private var sent = listOf<Int>()
+    /** Formats whose decoder could not keep up with a game in this session. */
+    private var avoid = setOf<Int>()
+    private var slow = 0
+    /** A decoder that falls behind in a game is replaced by another one; the PC then picks the format anew. */
+    private fun keepUpPlaying(s: Stats, t: Timing?) {
+        slow = if (s.failed || t != null && t.pictures + t.dropped > 10 && (t.decode.p90 > 50 || t.dropped > t.pictures / 4)) slow + 1 else 0
+        if (slow < (if (s.failed) 2 else 4) || !viewer) return
+        slow = 0
+        val now = stream?.format ?: return
+        if ((0..2).none { it != now && it !in avoid && Decoders.has(it) }) return
+        avoid = avoid + now
+        applyGaming()
+        say("${CODECS[now]} was too slow for this ${Look.device}, so your PC now uses another format")
+    }
+    private var wished = listOf<Any>()
+    fun applyGaming() {
+        val s = session
+        if (s == 0L) return
+        val (w, h) = Panel.size(app).let { Decoders.size(it.first, it.second, Store.gameSize, Store.gameSize * 5 / 8) }
+        val fps = if (Store.gameFps > 60) Panel.hz(Panel.of(app)).let { if (Store.held || it < 85) 60 else it.coerceAtMost(120) } else 60
+        // Behind other pages even a game gets no more than the trickle of everyday use.
+        val whenever = if (viewer) Store.gaming.ordinal else Gaming.Never.ordinal
+        val codec = Store.gameCodec.takeIf { it >= 0 && it !in avoid && Decoders.has(it) } ?: -1
+        val v = intArrayOf(whenever, codec, w, h, fps, Store.gameMbps, 1, Store.gamePreset, Store.gameWait * 1000)
+        val d = Decoders.list(w, h, avoid)
+        val all = v.toList() + d
+        if (all == wished) return
+        wished = all
+        io.execute { val known = Native.gaming(s, v, d); main.post { if (s == session) canPlay = known } }
+    }
     fun applySettings() {
+        applyGaming()
         val s = session
         if (s == 0L) return
         val v = settings(!viewer)

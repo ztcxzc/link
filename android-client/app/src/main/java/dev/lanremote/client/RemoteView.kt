@@ -30,7 +30,9 @@ import kotlin.math.roundToInt
 class RemoteView(c: Context) : ViewGroup(c), SurfaceHolder.Callback, Pad {
     private val video = SurfaceView(c)
     private val pointer = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_XY; visibility = INVISIBLE; pivotX = 0f; pivotY = 0f }
-    private val gestures = Gestures(this, this) { Store.touch }
+    /** A game has taken the pointer: what counts is how far something moves, not where it is. */
+    private var held = false
+    private val gestures = Gestures(this, this, { held }) { if (held) Touch.Trackpad else Store.touch }
     private var session = 0L
     private var screenW = 2560
     private var screenH = 1440
@@ -115,7 +117,12 @@ class RemoteView(c: Context) : ViewGroup(c), SurfaceHolder.Callback, Pad {
 
     // ------------------------------------------------------------ pointer
 
-    private val pointerListener = { x: Int, y: Int, visible: Boolean, s: Int ->
+    private val pointerListener = { x: Int, y: Int, visible: Boolean, s: Int, taken: Boolean ->
+        if (taken != held) {
+            held = taken
+            gestures.cancel()
+            if (!taken && hasPointerCapture()) releasePointerCapture()
+        }
         pointerX = x; pointerY = y
         val c = Remote.shapes[s]
         if (s != shape && c != null) {
@@ -126,7 +133,7 @@ class RemoteView(c: Context) : ViewGroup(c), SurfaceHolder.Callback, Pad {
         }
         val v = if (visible && c != null) VISIBLE else INVISIBLE
         if (pointer.visibility != v) pointer.visibility = v
-        if (Store.touch == Touch.Trackpad && Store.scale != Scale.Fit) follow()
+        if (Store.touch == Touch.Trackpad && !held && Store.scale != Scale.Fit) follow()
         if (covered > 0 && liftFor(top + lift + y * h / screenH) != lift) place()
         placePointer()
     }
@@ -147,11 +154,9 @@ class RemoteView(c: Context) : ViewGroup(c), SurfaceHolder.Callback, Pad {
         if (dx != 0f || dy != 0f) { panX += dx; panY += dy; place() }
     }
 
-    override fun move(x: Float, y: Float) = Remote.input(
-        Key.MOVE,
-        ((x - left) / w * 65536).toInt().coerceIn(0, 65535),
-        ((y - top) / h * 65536).toInt().coerceIn(0, 65535),
-    )
+    override fun move(x: Float, y: Float) {
+        if (!held) Remote.input(Key.MOVE, ((x - left) / w * 65536).toInt().coerceIn(0, 65535), ((y - top) / h * 65536).toInt().coerceIn(0, 65535))
+    }
     override fun moveBy(dx: Float, dy: Float) {
         val s = w / screenW
         restX += dx / s; restY += dy / s
@@ -173,7 +178,24 @@ class RemoteView(c: Context) : ViewGroup(c), SurfaceHolder.Callback, Pad {
         if (e.isFromSource(InputDevice.SOURCE_CLASS_POINTER)) { mouse(e); return true }
         return super.onGenericMotionEvent(e)
     }
+    /** The mouse itself, no longer the arrow: otherwise it would stop at the edge of this screen. */
+    override fun onCapturedPointerEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_MOVE || e.actionMasked == MotionEvent.ACTION_HOVER_MOVE) {
+            var x = e.x; var y = e.y
+            for (i in 0 until e.historySize) { x += e.getHistoricalX(i); y += e.getHistoricalY(i) }
+            turn(x, y)
+        } else mouse(e)
+        return true
+    }
+    /** Dots of the mouse, unchanged by the size of the picture. */
+    private fun turn(dx: Float, dy: Float) {
+        restX += dx; restY += dy
+        val x = restX.toInt(); val y = restY.toInt()
+        restX -= x; restY -= y
+        if (x != 0 || y != 0) Remote.input(Key.MOVE_BY, x, y)
+    }
     private fun mouse(e: MotionEvent) {
+        if (held && !hasPointerCapture() && e.isFromSource(InputDevice.SOURCE_MOUSE)) requestPointerCapture()
         when (e.actionMasked) {
             MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_DOWN -> move(e.x, e.y)
             MotionEvent.ACTION_BUTTON_PRESS, MotionEvent.ACTION_BUTTON_RELEASE -> {

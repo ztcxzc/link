@@ -11,7 +11,9 @@ object Native {
 
     external fun newIdentity(): ByteArray
     /** Decoders to try, best first, separated by commas. */
-    external fun decoders(hevc: String, h264: String)
+    external fun decoders(hevc: String, h264: String, av1: String)
+    /** Blocking. [codec]: 0 HEVC, 1 H.264, 2 AV1. Microseconds per picture and pictures per second of this decoder, or null if it fails. */
+    external fun trial(codec: Int, name: String, clip: ByteArray): IntArray?
     external fun fingerprint(key: ByteArray): String
     external fun beacon(data: ByteArray, length: Int): String?
     external fun beaconId(key: ByteArray): String
@@ -31,6 +33,10 @@ object Native {
     external fun setSurface(session: Long, surface: Surface?)
     external fun input(session: Long, events: IntArray, count: Int)
     external fun change(session: Long, settings: IntArray)
+    /** What a game should get, see bridge.rs. False if the PC does not know how. */
+    external fun gaming(session: Long, wishes: IntArray, decoders: String): Boolean
+    /** See [Timing]; null while no game is streamed. */
+    external fun timing(session: Long): IntArray?
     external fun vsync(session: Long, deadline: Long, present: Long, period: Long)
     external fun thermal(session: Long, status: Int)
     external fun sendClipboard(session: Long, text: String)
@@ -52,8 +58,11 @@ object Native {
 /** Called from native threads. */
 interface SessionEvents {
     fun onAsking()
-    fun onStream(h264: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int, fps: Int, attention: Boolean)
-    fun onPointer(x: Int, y: Int, visible: Boolean, shape: Int)
+    fun onStream(codec: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int, fps: Int, attention: Boolean, gaming: Boolean)
+    /** [held]: a game has taken the pointer, so that only movement counts. */
+    fun onPointer(x: Int, y: Int, visible: Boolean, shape: Int, held: Boolean)
+    /** The game that is streamed, empty if it has no name, or null when it is over. */
+    fun onPlaying(name: String?)
     fun onCursorShape(id: Int, width: Int, height: Int, hotX: Int, hotY: Int, rgba: ByteArray)
     fun onClipboard(text: String)
     fun onClosed(reason: Int)
@@ -90,4 +99,19 @@ class Stats(a: IntArray) {
     /** Packets that did not arrive at first and had to be repaired or sent again. */
     val loss = 100f * (repaired + resends) / (packets + resends).coerceAtLeast(1)
     val frameTime = if (hostFps > 0) 1000f / hostFps else 0f
+}
+
+/** Half, 90, 95, 99 of 100 values are at most this, and the largest. Milliseconds. */
+class Spread(a: IntArray, at: Int) {
+    val half = a[at] / 1000f; val p90 = a[at + 1] / 1000f; val p95 = a[at + 2] / 1000f; val p99 = a[at + 3] / 1000f; val most = a[at + 4] / 1000f
+}
+/** One second of a game, in the order of bridge.rs. */
+class Timing(a: IntArray) {
+    val pictures = a[0]; val dropped = a[1]; val breaks = a[2]; val packets = a[3]; val lost = a[4]; val repaired = a[5]
+    val sent = a[6]; val skipped = a[7]; val mbps = a[8] / 1000f; val peak = a[9] / 1000f; val target = a[10] / 1000f
+    val repair = a[11]; val repeated = a[12]; val bridges = a[13]; val starts = a[14]
+    val capture = Spread(a, 15); val colour = Spread(a, 20); val encode = Spread(a, 25); val send = Spread(a, 30)
+    val network = Spread(a, 35); val decode = Spread(a, 40); val display = Spread(a, 45); val total = Spread(a, 50)
+    val roundTrip = Spread(a, 55); val response = Spread(a, 60); val interval = Spread(a, 65); val input = Spread(a, 70)
+    val loss = 100f * lost / (packets + lost).coerceAtLeast(1)
 }

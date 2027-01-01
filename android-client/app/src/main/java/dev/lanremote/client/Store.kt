@@ -44,6 +44,11 @@ enum class Profile(val label: String, val text: String, val preset: Int, val mbp
     Fast("Fast", "Smooth motion when your Wi-Fi is busy.", 0, 50), Balanced("Balanced", "Crisp text and steady motion for everyday use.", 1, 80), Sharp("Sharp", "Full clarity for reading and fine detail.", 2, 120)
 }
 
+/** When a game gets Gaming Mode. The order is that of the protocol. */
+enum class Gaming(val label: String, val text: String) {
+    Automatic("Automatic", "Starts with a game and ends with it."), Always("Always", "For every program, also the desktop."), Never("Off", "Games look like everything else.")
+}
+
 object Store {
     private lateinit var files: File
     private lateinit var prefs: android.content.SharedPreferences
@@ -81,6 +86,21 @@ object Store {
     /** Keep the last picture of the desktop for the first page. */
     var picture by mutableStateOf(true); private set
 
+    // Gaming Mode. None of this touches the choices above.
+    var gaming by mutableStateOf(Gaming.Automatic); private set
+    /** 0 HEVC, 1 H.264, 2 AV1, or -1: the one that proves quicker. */
+    var gameCodec by mutableStateOf(-1); private set
+    /** The longer side of the largest picture. */
+    var gameSize by mutableStateOf(2560); private set
+    var gameFps by mutableStateOf(120); private set
+    var gameMbps by mutableStateOf(150); private set
+    var gamePreset by mutableStateOf(1); private set
+    /** Milliseconds a picture may wait for the decoder before newer ones are dropped. */
+    var gameWait by mutableStateOf(16); private set
+    /** Microseconds and pictures per second of each decoder, and the Android they were measured with. */
+    var trials = listOf<Int>(); private set
+    var trialsFor = ""; private set
+
     /** Whether the user has met the controls on the desktop. */
     var shown by mutableStateOf(false); private set
 
@@ -113,6 +133,14 @@ object Store {
     fun coolDown(v: Boolean) = set { coolDown = v }
     fun lock(v: Boolean) = set { lock = v }
     fun clipboard(v: Boolean) = set { clipboard = v }
+    fun gaming(v: Gaming) = set { gaming = v }
+    fun gameCodec(v: Int) = set { gameCodec = v }
+    fun gameSize(v: Int) = set { gameSize = v }
+    fun gameFps(v: Int) = set { gameFps = v }
+    fun gameMbps(v: Int) = set { gameMbps = v }
+    fun gamePreset(v: Int) = set { gamePreset = v }
+    fun gameWait(v: Int) = set { gameWait = v }
+    fun trials(android: String, v: List<Int>) = set { trials = v; trialsFor = android }
     fun shown() = set { shown = true }
     fun auto(v: Boolean) = set { auto = v }
     fun updates(v: Boolean) = set { updates = v }
@@ -144,6 +172,10 @@ object Store {
             updates = getBoolean("updates", true)
             picture = getBoolean("picture", true)
             shown = getBoolean("shown", false)
+            gaming = Gaming.entries.getOrElse(getInt("gaming", 0)) { Gaming.Automatic }
+            gameCodec = getInt("gameCodec", -1); gameSize = getInt("gameSize", 2560); gameFps = getInt("gameFps", 120)
+            gameMbps = getInt("gameMbps", 150); gamePreset = getInt("gamePreset", 1); gameWait = getInt("gameWait", 16)
+            trials = getString("trials", null)?.split(",")?.mapNotNull { it.toIntOrNull() } ?: emptyList(); trialsFor = getString("trialsFor", null) ?: ""
             clipTime = getLong("clipTime", 0)
             clipHash = getString("clipHash", null) ?: ""
         }
@@ -162,6 +194,8 @@ object Store {
         putBoolean("fullResolution", fullResolution); putInt("rate", fps); putBoolean("held", held); putBoolean("modest", modest); putBoolean("h264", h264); putInt("budget", mbps)
         putBoolean("coolDown", coolDown); putBoolean("lock", lock); putBoolean("clipboard", clipboard)
         putBoolean("auto", auto); putBoolean("updates", updates); putBoolean("picture", picture); putBoolean("shown", shown)
+        putInt("gaming", gaming.ordinal); putInt("gameCodec", gameCodec); putInt("gameSize", gameSize); putInt("gameFps", gameFps)
+        putInt("gameMbps", gameMbps); putInt("gamePreset", gamePreset); putInt("gameWait", gameWait); putString("trials", trials.joinToString(",")); putString("trialsFor", trialsFor)
     }.apply()
 
     fun remember(h: SavedHost) {

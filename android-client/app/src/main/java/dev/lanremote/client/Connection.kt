@@ -41,8 +41,9 @@ object NetTest : TestEvents, SessionEvents {
     }
     override fun onSample(number: Int, micros: Int) { main.post { points += (number * ran.second / 1000f / ran.first).coerceAtMost(1f) to micros / 1000f } }
     override fun onAsking() {}
-    override fun onStream(h264: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int, fps: Int, attention: Boolean) {}
-    override fun onPointer(x: Int, y: Int, visible: Boolean, shape: Int) {}
+    override fun onStream(codec: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int, fps: Int, attention: Boolean, gaming: Boolean) {}
+    override fun onPointer(x: Int, y: Int, visible: Boolean, shape: Int, held: Boolean) {}
+    override fun onPlaying(name: String?) {}
     override fun onCursorShape(id: Int, width: Int, height: Int, hotX: Int, hotY: Int, rgba: ByteArray) {}
     override fun onClipboard(text: String) {}
     override fun onClosed(reason: Int) {}

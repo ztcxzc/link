@@ -3,6 +3,7 @@
 
 package dev.lanremote.client
 
+import android.content.Context
 import android.media.MediaCodecInfo
 import android.media.MediaCodecInfo.CodecCapabilities
 import android.media.MediaCodecList
@@ -20,7 +21,7 @@ object Decoders {
         }.getOrDefault(emptyList()).sortedBy { rank(it) }
         private fun rank(c: MediaCodecInfo): Int = (if (hardware(c)) 0 else 10) + (if (quick(c)) 0 else 1)
         /** Decoders that hand out each picture at once instead of collecting a few first. */
-        private fun quick(c: MediaCodecInfo) = c.name.contains("low_latency") ||
+        fun quick(c: MediaCodecInfo) = c.name.contains("low_latency") ||
             Build.VERSION.SDK_INT >= 30 && runCatching { c.getCapabilitiesForType(mime).isFeatureSupported(CodecCapabilities.FEATURE_LowLatency) }.getOrDefault(false)
         val fast get() = list.firstOrNull()?.takeIf(::hardware)
         /** Makers promise much less than many decoders do: a HONOR Pad 9 shows 1.8 times as much. [hope] for twice. */
@@ -34,10 +35,47 @@ object Decoders {
 
     private val hevc by lazy { Kind(MediaFormat.MIMETYPE_VIDEO_HEVC) }
     private val avc by lazy { Kind(MediaFormat.MIMETYPE_VIDEO_AVC) }
+    private val av1 by lazy { Kind(MediaFormat.MIMETYPE_VIDEO_AV1) }
+    /** In the order of the native side. */
+    private val kinds get() = listOf(hevc, avc, av1)
+    private val CLIPS = listOf("hevc", "h264", "av1")
+    fun has(codec: Int) = kinds[codec].fast != null
     val hasHevc get() = hevc.fast != null
 
     /** Names for the native side, best first, one list per format. */
-    fun names(): Pair<String, String> = hevc.list.joinToString(",") { it.name } to avc.list.joinToString(",") { it.name }
+    fun names() = kinds.map { k -> k.list.joinToString(",") { it.name } }
+
+    // ------------------------------------------------------------ for games
+
+    /** Decodes a few pictures with each hardware decoder, once per version of Android, and remembers how long it took. */
+    fun measure(c: Context) = synchronized(this) {
+        if (Store.trialsFor == Build.FINGERPRINT) return
+        val found = kinds.mapIndexed { i, k ->
+            if (Remote.phase != Phase.Idle) return // the decoders are needed for something better
+            val name = k.fast?.name ?: return@mapIndexed listOf(0, 0)
+            val clip = runCatching { c.assets.open("clips/${CLIPS[i]}.bin").use { it.readBytes() } }.getOrNull() ?: return@mapIndexed listOf(0, 0)
+            Native.trial(i, name, clip)?.toList() ?: listOf(-1, 0)
+        }
+        Store.trials(Build.FINGERPRINT, found.flatten())
+    }
+    /** Waits until no measurement is running. */
+    fun ready() = synchronized(this) {}
+
+    /** One line per hardware decoder that can show [w] x [h], see gaming() in bridge.rs. */
+    fun list(w: Int, h: Int, without: Set<Int>): String = kinds.mapIndexedNotNull { i, k ->
+        val c = k.fast?.takeIf { i !in without } ?: return@mapIndexedNotNull null
+        val caps = runCatching { c.getCapabilitiesForType(k.mime) }.getOrNull() ?: return@mapIndexedNotNull null
+        val v = caps.videoCapabilities ?: return@mapIndexedNotNull null
+        val (us, fps) = Store.trials.let { if (it.size == 6) it[2 * i] to it[2 * i + 1] else 0 to 0 }
+        if (us < 0) return@mapIndexedNotNull null // it failed when it was tried
+        // The trial's pictures are smaller; decoders take about as much longer as the picture has more dots.
+        val more = w * h / (1920f * 1072f)
+        val promised = runCatching { v.getSupportedFrameRatesFor(w, h).upper.toFloat() }.getOrDefault(0f)
+        val most = maxOf(promised * if (Store.modest) 1 else 2, fps / more).coerceAtMost(1000f)
+        listOf(i, c.name, v.supportedWidths.upper, v.supportedHeights.upper, most.toInt(), if (k.quick(c)) 1 else 0, (us * more).toInt()).joinToString("\t")
+    }.joinToString("\n")
+
+    // ------------------------------------------------------------ for everyday use
 
     /** The largest size with the screen's shape that is sharp on it: every dot, or an even share of them. */
     fun size(w: Int, h: Int, maxW: Int, maxH: Int): Pair<Int, Int> {

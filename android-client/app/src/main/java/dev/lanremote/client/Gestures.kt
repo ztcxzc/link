@@ -25,7 +25,7 @@ interface Pad {
 }
 
 /** Turns touches into mouse actions, in one of the three touch modes. */
-class Gestures(private val view: View, private val pad: Pad, private val mode: () -> Touch) {
+class Gestures(private val view: View, private val pad: Pad, private val playing: () -> Boolean = { false }, private val mode: () -> Touch) {
     private enum class Multi { Undecided, Scroll, Pinch }
     private val main = Handler(Looper.getMainLooper())
     private val dp = view.resources.displayMetrics.density
@@ -120,7 +120,8 @@ class Gestures(private val view: View, private val pad: Pad, private val mode: (
         else {
             // Slow movements stay precise, fast ones cross the screen in one stroke.
             val dx = e.x - lastX; val dy = e.y - lastY
-            val gain = Store.speed * (0.7f + (hypot(dx, dy) / dp / 12f).coerceAtMost(1.6f))
+            // A game turns as far as the finger moves, every time; otherwise nobody could aim.
+            val gain = Store.speed * if (playing()) 1.2f else 0.7f + (hypot(dx, dy) / dp / 12f).coerceAtMost(1.6f)
             pad.moveBy(dx * gain, dy * gain)
         }
         lastX = e.x; lastY = e.y
