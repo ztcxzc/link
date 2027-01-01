@@ -279,16 +279,22 @@ pub struct Collector {
     /// How long to wait for what may only be late, and when that was last changed.
     mixed: Duration,
     calm: Option<Instant>,
+    /// When something came last, and when something came after a pause.
+    heard: Option<Instant>,
+    bunch: Option<Instant>,
 }
 impl Default for Collector {
     fn default() -> Self {
-        Self { codecs: Codecs::default(), partial: VecDeque::new(), given: VecDeque::new(), newest: None, want: Want::Fresh, wanted: None, told: None, whole: None, patience: MIXED_UP, rounds: 3, again: Duration::from_millis(6), stats: Stats::default(), lost: 0, arrived: 0, missed: VecDeque::new(), resent: false, mixed: MIXED_UP, calm: None }
+        Self { codecs: Codecs::default(), partial: VecDeque::new(), given: VecDeque::new(), newest: None, want: Want::Fresh, wanted: None, told: None, whole: None, patience: MIXED_UP, rounds: 3, again: Duration::from_millis(6), stats: Stats::default(), lost: 0, arrived: 0, missed: VecDeque::new(), resent: false, mixed: MIXED_UP, calm: None, heard: None, bunch: None }
     }
 }
 
 /// Datagrams may overtake each other by this much, until a network shows that it mixes them up more.
 const MIXED_UP: Duration = Duration::from_micros(1500);
 const MOST_MIXED_UP: Duration = Duration::from_millis(8);
+/// Radio and busy devices hand over what came during a pause like this in one bunch, and the first of it says nothing
+/// about the rest: whatever seems to be missing may be right behind it.
+const PAUSE: Duration = Duration::from_millis(3);
 
 impl Collector {
     /// Repeating takes a round trip, which at home is shorter than the time between two pictures, so it usually wins.
@@ -301,6 +307,7 @@ impl Collector {
         let Some((h, payload)) = Header::read(plain) else { return };
         self.stats.received += 1;
         self.arrived = self.arrived.wrapping_add(1);
+        if self.heard.replace(now).is_some_and(|t| now.saturating_duration_since(t) > PAUSE) { self.bunch = Some(now) }
         let missed = if self.keep(h, payload, now) { None } else { self.missed.iter().position(|m| (m.0, m.1, m.2) == (h.frame, h.block, h.shard)) };
         if let Some((.., asked)) = missed.and_then(|i| self.missed.remove(i)) {
             self.lost = self.lost.wrapping_sub(1);
@@ -381,6 +388,12 @@ impl Collector {
         (n > 0).then_some((next, n, front.first))
     }
 
+    /// Whether something has been awaited for this long, and whatever came in one bunch has had time to be read.
+    fn long(&self, now: Instant, since: Instant, d: Duration) -> bool {
+        let past = |t: Instant| now.saturating_duration_since(t);
+        past(since) >= d && self.bunch.is_none_or(|b| past(b) >= MIXED_UP)
+    }
+
     /// Whether the PC should be told that all is well, so that it knows which references are safe.
     pub fn news(&self) -> bool {
         self.given.back().is_some_and(|g| self.told.is_none_or(|(t, w)| g.wrapping_sub(t) >= Kept::EVERY || before(*g, t) || self.want == Want::Nothing && w != self.want))
@@ -396,7 +409,7 @@ impl Collector {
                 None if front.done.is_some() => return false,
                 None => self.partial.get(1).map_or(front.last + self.mixed, |n| n.first),
             };
-            if now.saturating_duration_since(since) < self.patience.max(self.mixed) && self.partial.len() <= 8 { return !self.pieces(now).is_empty() }
+            if !self.long(now, since, self.patience.max(self.mixed)) && self.partial.len() <= 8 { return !self.pieces(now).is_empty() }
             self.stats.breaks += 1;
             self.want = Want::Bridge;
         }
@@ -414,7 +427,7 @@ impl Collector {
     /// What is worth asking for now: picture, block, shard. That goes on while a bridge is awaited; whichever comes first is shown.
     fn pieces(&self, now: Instant) -> Vec<(u32, u8, u8)> {
         let mut out = Vec::new();
-        let long = |t: Instant, d| now.saturating_duration_since(t) >= d;
+        let long = |t: Instant, d| self.long(now, t, d);
         if let Some((first, n, since)) = self.gap() {
             if n <= 3 && long(since, self.mixed) {
                 let due = |f: &u32| match self.whole {
@@ -677,6 +690,35 @@ mod tests {
         let s = c.take_stats();
         assert_eq!((c.feedback(t).lost, s.repaired, s.late), (4, 49, 45));
         assert_eq!(c.mixed, MIXED_UP, "nothing had to be asked for");
+    }
+
+    #[test]
+    fn the_first_after_a_pause_does_not_condemn_the_rest() {
+        let (mut p, t) = (Packetizer::default(), Instant::now());
+        let mut c = running(&mut p, 1, t);
+        let (a, b) = (cut(&mut p, 1, 1, &bytes(50_000, 5), 0), cut(&mut p, 2, 1, &bytes(50_000, 6), 0));
+        for x in &a[..20] { c.push(x, t) }
+        // Nothing for a while, then everything that had been waiting.
+        let later = t + us(17_000);
+        for x in a[20..].iter().chain(&b) {
+            c.push(x, later);
+            assert!(!c.check(later) && c.feedback(later).missing.is_empty(), "the rest is right behind it");
+        }
+        assert_eq!([c.pop().unwrap().0.frame, c.pop().unwrap().0.frame], [1, 2]);
+        assert_eq!(c.take_stats().breaks, 0);
+        // A picture that never comes is noticed although there is a pause before each of the next ones.
+        cut(&mut p, 3, 1, &bytes(900, 7), 0);
+        for (f, at) in [(4, 24_000), (5, 32_000)] { for x in cut(&mut p, f, 1, &bytes(900, 7), 0) { c.push(&x, t + us(at)) } }
+        assert!(!c.check(t + us(32_000)) && c.check(t + us(33_600)));
+        assert_eq!(c.feedback(t + us(33_600)).missing, [(3, 0, WHOLE)]);
+    }
+    #[test]
+    fn a_hole_is_noticed_in_time() {
+        let (mut p, later) = (Packetizer::default(), Instant::now());
+        let mut c = running(&mut p, 3, later);
+        for x in &cut(&mut p, 3, 1, &bytes(50_000, 7), 0)[1..] { c.push(x, later + us(8000)) }
+        assert!(!c.check(later + us(9000)) && c.check(later + us(9600)));
+        assert_eq!(c.feedback(later + us(9600)).missing, [(3, 0, 0)]);
     }
 
     #[test]
