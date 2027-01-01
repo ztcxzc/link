@@ -10,7 +10,8 @@
 //!
 //! Needs a trace build (cargo build --release --features lan-remote/trace -p lan-remote --example play --target-dir target/trace).
 //! Capture, colours, encoder, encryption and repair are the real ones. The network is this PC's own, made worse on
-//! purpose, and nobody decodes: nothing here says how a tablet performs.
+//! purpose, nobody decodes, and the display is an imaginary one with 120 Hz on which a picture appears at the next
+//! refresh after it arrived: nothing here says how a tablet performs.
 
 use lan_remote::agent::host::{locked, Host};
 use lan_remote::agent::store::{Settings, Store};
@@ -29,6 +30,12 @@ use std::time::{Duration, Instant};
 const ROADS: [(&str, &str); 8] = [
     ("good", ""), ("loss1", "loss=1 burst=1 delay=1"), ("rows8", "loss=1 burst=8 delay=1"), ("rows40", "loss=1 burst=40 delay=1"), ("jitter", "delay=1 jitter=6"), ("narrow", "mbps=60 queue=100 delay=1"), ("wild", "loss=12 burst=60 delay=1 jitter=3"), ("radio", "loss=5 lasts=8 delay=1 jitter=3"),
 ];
+
+/// The last refresh of an imaginary display with 120 Hz, and its period: pictures are timed to arrive just before one.
+fn refreshed(now: u32) -> (u32, u32) {
+    static BEGAN: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    (now.wrapping_sub(now.wrapping_sub(*BEGAN.get_or_init(|| now)) % 8333), 8333)
+}
 
 #[derive(Default)]
 struct Eye {
@@ -62,7 +69,7 @@ impl Pretend {
             self.inside.lock().unwrap().pop_front();
             let now = clock_us();
             self.took.lock().unwrap().push((now.wrapping_sub(came), Instant::now()));
-            if let Some(s) = eye.session.lock().unwrap().upgrade() { s.frame_done(captured, encoded, came, now, Some(now), (now, 8333)) }
+            if let Some(s) = eye.session.lock().unwrap().upgrade() { s.frame_done(captured, encoded, came, now, Some(refreshed(now).0.wrapping_add(8333)), refreshed(now)) }
         }
     }
 }
@@ -76,7 +83,7 @@ impl Sink for Eye {
         if let Some(o) = &mut *self.file.lock().unwrap() { let _ = o.write_all(&f.data); }
         let now = clock_us();
         if let Some(p) = &self.pretend { return p.inside.lock().unwrap().push_back((f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), now)) }
-        if let Some(s) = self.session.lock().unwrap().upgrade() { s.frame_done(f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), now, now, Some(now), (now, 8333)) }
+        if let Some(s) = self.session.lock().unwrap().upgrade() { s.frame_done(f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), now, now, Some(refreshed(now).0.wrapping_add(8333)), refreshed(now)) }
     }
     fn pointer(&self, _: &HostState) {}
     fn message(&self, m: ToClient) {

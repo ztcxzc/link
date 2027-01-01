@@ -1,0 +1,10 @@
+{"pretended_decoder":true,"road":"good","stall_ms":30,"late_ms":4,"fps":118.6,"arrived_to_decoded_us":[3481, 3977, 4100, 11575, 30941],"gap_us":[8177, 9597, 10789, 17143, 34442],"pictures":1186,"late_pictures":11}
+{"pretended_decoder":true,"road":"good","stall_ms":30,"late_ms":8,"fps":119.7,"arrived_to_decoded_us":[3513, 3996, 4177, 28080, 33369],"gap_us":[8191, 9669, 10693, 18224, 38548],"pictures":1197,"late_pictures":18}
+{"pretended_decoder":true,"road":"good","stall_ms":30,"late_ms":16,"fps":118.3,"arrived_to_decoded_us":[3522, 3986, 4091, 28449, 34228],"gap_us":[8284, 9749, 10708, 19291, 42524],"pictures":1183,"late_pictures":29}
+{"pretended_decoder":true,"road":"good","stall_ms":30,"late_ms":33,"fps":119.0,"arrived_to_decoded_us":[3515, 4029, 4142, 25371, 30933],"gap_us":[8215, 10275, 11099, 18610, 36301],"pictures":1190,"late_pictures":21}
+{"pretended_decoder":true,"road":"good","stall_ms":30,"late_ms":200,"fps":119.4,"arrived_to_decoded_us":[3522, 4046, 4716, 26984, 32527],"gap_us":[8228, 9888, 10861, 17653, 37526],"pictures":1194,"late_pictures":29}
+{"pretended_decoder":true,"road":"good","stall_ms":80,"late_ms":4,"fps":106.5,"arrived_to_decoded_us":[3498, 3938, 3995, 8328, 82883],"gap_us":[8206, 9664, 10698, 58358, 87765],"pictures":1065,"late_pictures":10}
+{"pretended_decoder":true,"road":"good","stall_ms":80,"late_ms":8,"fps":108.6,"arrived_to_decoded_us":[3503, 3964, 4081, 76941, 81862],"gap_us":[8180, 9664, 10699, 57754, 87085],"pictures":1086,"late_pictures":20}
+{"pretended_decoder":true,"road":"good","stall_ms":80,"late_ms":16,"fps":112.6,"arrived_to_decoded_us":[3537, 3971, 4074, 78533, 84241],"gap_us":[8219, 9652, 10832, 19867, 89105],"pictures":1126,"late_pictures":30}
+{"pretended_decoder":true,"road":"good","stall_ms":80,"late_ms":33,"fps":113.1,"arrived_to_decoded_us":[3536, 3998, 4129, 74517, 82531],"gap_us":[8190, 10662, 11231, 17703, 89767],"pictures":1131,"late_pictures":49}
+{"pretended_decoder":true,"road":"good","stall_ms":80,"late_ms":200,"fps":119.2,"arrived_to_decoded_us":[3564, 20242, 53668, 77215, 82734],"gap_us":[8149, 9896, 10810, 17818, 87242],"pictures":1192,"late_pictures":120}
