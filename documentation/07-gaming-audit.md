@@ -5,7 +5,7 @@ profile. Written on 1 January 2027, before any streaming code was changed.
 
 **In short:** the video format is not the problem. With a game keeping the graphics chip busy, encoding itself stays at about
 3.5 ms. What grows is the small step before it that turns the picture into video colours: it waits in line behind the game's own
-drawing and triples the time on the PC. The second weakness is a lost picture, which stops everything until a complete new start has
+drawing and nearly triples the time on the PC. The second weakness is a lost picture, which stops everything until a complete new start has
 arrived.
 
 Measured on a ROG Ally (Ryzen Z1 Extreme, AMD driver library 1.4.37) with drawn, game-like scenes, not with a real game. Somebody was using
@@ -71,13 +71,15 @@ The tablet, a HONOR Pad 9, was found to have no hardware decoder for AV1 in an e
 
 | Colours made by | Chip idle, median / 95 % | Chip busy, median / 95 % |
 |---|---|---|
-| Nobody (already in video colours) | 3.1 / 5.5 | 3.5 / 6.2 |
-| Pixel shader, as today | 3.8 / 6.6 | **9.7 / 14.1** |
-| The same, process at realtime graphics priority | | 7.0 / 8.1 |
-| The encoder's own conversion | 3.6 / 5.7 | 9.2 / 14.1 (one run, busy in one large command) |
-| **Compute queue** | | **5.1 / 8.0** |
+| Nobody (already in video colours) | 3.6 / 5.2 | 3.5 / 5.5 |
+| Pixel shader, as today | 3.8 / 5.2 | **9.7 / 13.6** |
+| The same, process at high graphics priority | | 9.7 / 13.0 |
+| The same, process at realtime graphics priority | | 7.0 / 7.7 |
+| The encoder's own conversion | 3.4 / 5.4 | 6.5 / 11.1 |
+| **Compute queue** | 4.8 / 6.8 | **5.2 / 7.0** |
 
-The pixel shader's row and the two below "nobody" are medians of two or three alternating runs. Everything is in `benchmarks/results/path-time.jsonl`.
+Each number is the median of two to five alternating runs of two seconds, except the encoder's own conversion on the busy chip, which ran once.
+Every run is in `benchmarks/results/path-time.jsonl`. The compute queue costs about 1 ms more while nothing else is drawing, so it is right for games only.
 
 ### Quality of the formats
 
@@ -94,7 +96,7 @@ VMAF (higher is better, 100 is the original), average of 72 pictures, AMD's bala
 | A new place four times per second | 60 | 95.6 | 95.2 | 93.4 |
 | Night with film grain | 60 | 98.4 | 98.3 | 97.8 |
 
-AV1 is at most 1.4 points ahead of HEVC. H.264 needs about 1.7 times the data for the same picture.
+AV1 is at most 1.4 points ahead of HEVC. H.264 needs about 1.6 times the data for the PSNR that HEVC has at 60 Mbps.
 
 ### After three lost pictures
 
@@ -118,7 +120,7 @@ decoding 11 to 12, and the rest is mostly waiting for the display. Percentiles d
 ## Bottlenecks, largest first
 
 1. Decoding and showing on the tablet, together more than half of the delay.
-2. Colours waiting behind the game: about 6 ms more in the middle, 8 ms more at 95 %.
+2. Colours waiting behind the game: about 6 ms more in the median, 8 ms more at 95 %.
 3. A lost picture: up to 40 ms of waiting, then a request, then a complete new start.
 4. Pictures that are already too old are still decoded and shown.
 5. Reactions once per second to a network that changes within milliseconds.
