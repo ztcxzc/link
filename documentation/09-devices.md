@@ -65,7 +65,7 @@ to PCs that set `adapts`. Older apps and PCs work with newer ones as they did; a
 | | Real hardware | Emulator or test program | Not at all |
 |---|---|---|---|
 | PC | AMD (ROG Ally): HEVC, H.264, AV1 through AMF; Windows' own way to the same chip; the processor | | **NVIDIA, Intel, Qualcomm, two graphics chips** |
-| Android | HONOR Pad 9, with version 0.5.0 | Android 9, 12 and 16; a device without HEVC; a move from 1280 x 800 to a 2176 x 1812 screen and back | **This version on a real device. Other makers' chips, real foldables, 90 and 144 Hz** |
+| Android | HONOR Pad 9, with version 0.5.2 | Android 9, 12 and 16; a device without HEVC; a move from 1280 x 800 to a 2176 x 1812 screen and back | **Other makers' chips, real foldables, 90 and 144 Hz; a decoder that fails, on a real device** |
 | Network | Cable with 5 GHz | Loss, jitter, narrow and silent networks | **2.4 and 6 GHz** |
 
 Measured for this on the ROG Ally, 1920 x 1072, half of all pictures at most: HEVC 1.9 ms, H.264 1.9 ms, AV1 1.7 ms. The picture was plain, so
@@ -78,9 +78,9 @@ a moving desktop takes longer; the numbers serve to compare the formats.
 | Format | Never one without a decoder; the other one within 8 s of a failure | `the_format_fits_both_devices`, real encoders over a real connection |
 | Other data rate, or news that changes nothing | No break in the picture | The same test |
 | New screen | Right shape and size without a new connection | By hand in the emulator |
-| Waiting PC program | About 3 MB, as before | The probe is a process of its own; to be measured again once installed |
+| Waiting PC program | About 3 MB, as before | 3.1 to 3.3 MB on 2 January 2027, with a session running |
 | Own display settings after a session | Exactly the owner's | By hand on one AMD PC, earlier. **Open for NVIDIA and Intel** |
-| Delay on the HONOR Pad 9 | Not above the 39 ms (estimated) of 0.5.0 | **Open** |
+| Delay on the HONOR Pad 9 | Not above the 39 ms (estimated) of 0.5.0 | 38 ms (estimated) in both modes, 2560 x 1600 in HEVC, 120 pictures per second of a moving test picture, 15 seconds each |
 | Each new pair of devices | 10 minutes at the chosen speed, 99 % of pictures shown | **Open**, needs the devices |
 
 ## Risks
