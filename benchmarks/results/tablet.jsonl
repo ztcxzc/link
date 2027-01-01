@@ -1,0 +1,13 @@
+{"way": "gaming", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_p50_p95_p99_max": [34.6, 75.1, 75.3, 91.7], "network_ms_p50": 6.0, "decode_ms_p50": 12.0, "display_ms_p50": 12.9, "fps": 121, "mbps": 97}
+{"way": "gaming", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_p50_p95_p99_max": [50.7, 58.5, 66.6, 67.1], "network_ms_p50": 7.0, "decode_ms_p50": 19.0, "display_ms_p50": 13.2, "fps": 121, "mbps": 155}
+{"way": "gaming", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_p50_p95_p99_max": [38.9, 47.3, 47.5, 47.5], "network_ms_p50": 6.0, "decode_ms_p50": 13.3, "display_ms_p50": 13.6, "fps": 120, "mbps": 95}
+{"way": "gaming", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_p50_p95_p99_max": [41.3, 42.4, 50.3, 50.3], "network_ms_p50": 6.1, "decode_ms_p50": 13.4, "display_ms_p50": 14.6, "fps": 120, "mbps": 91}
+{"way": "gaming", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_p50_p95_p99_max": [33.3, 40.6, 41.3, 41.4], "network_ms_p50": 4.6, "decode_ms_p50": 12.1, "display_ms_p50": 11.7, "fps": 120, "mbps": 48}
+{"way": "gaming", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_p50_p95_p99_max": [37.1, 38.4, 38.4, 38.6], "network_ms_p50": 2.8, "decode_ms_p50": 11.6, "display_ms_p50": 14.7, "fps": 120, "mbps": 45}
+{"way": "gaming", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_p50_p95_p99_max": [39.8, 41.3, 41.3, 41.4], "network_ms_p50": 4.6, "decode_ms_p50": 12.4, "display_ms_p50": 14.3, "fps": 120, "mbps": 43}
+{"way": "everyday", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_average": 40.8, "network_ms": 6.9, "decode_ms": 15.1, "display_ms": 13.7, "fps": 120, "mbps": 79}
+{"way": "everyday", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_average": 53.7, "network_ms": 7.5, "decode_ms": 22.9, "display_ms": 14.0, "fps": 120, "mbps": 79}
+{"way": "everyday", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_average": 36.6, "network_ms": 6.5, "decode_ms": 12.4, "display_ms": 12.6, "fps": 120, "mbps": 80}
+{"way": "everyday", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_average": 38.1, "network_ms": 6.4, "decode_ms": 13.5, "display_ms": 13.1, "fps": 120, "mbps": 80}
+{"way": "everyday", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_average": 39.0, "network_ms": 6.0, "decode_ms": 13.5, "display_ms": 14.3, "fps": 120, "mbps": 79}
+{"way": "everyday", "codec": "Hevc", "size": "2560x1600", "estimate": true, "total_ms_average": 37.3, "network_ms": 4.2, "decode_ms": 13.4, "display_ms": 14.4, "fps": 120, "mbps": 80}

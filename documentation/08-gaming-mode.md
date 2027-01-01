@@ -9,8 +9,9 @@ How the second streaming profile works, which settings won, and what was measure
   H.264 are encoded equally quickly. AV1 looks the same as HEVC, and H.264 needs about 1.6 times the data for the same quality.
 - **Where it helps:** when the game keeps the graphics chip busy, and when the network loses packets in rows or is too narrow.
 - **Where it does not:** on an idle PC with a clean network both profiles are equally quick. Radio silence freezes both for equally long.
-- **Not proven yet:** everything that needs the real tablet. All results here come from the PC alone, or from an emulator where it says so.
-  The time from a touch to the visible reaction has not been measured with a camera.
+- **On the real tablet:** it works with HEVC at 2560x1600 and 120 pictures per second. With an idle graphics chip it is no quicker than everyday streaming, about 39 ms in both (estimated).
+- **Not proven yet:** a real game, and the time from a touch to the visible reaction, which has not been measured with a camera.
+  Apart from the section about the tablet, all results come from the PC alone, or from an emulator where it says so.
 
 ## How it works
 
@@ -173,6 +174,28 @@ A **pretended** decoder that stands still for 80 ms once per second, for 10 seco
 
 Some decoders keep a picture or two back until the next ones come. Those do not count as late. Before that was known, one gap in the emulator was enough to stop the picture for good.
 
+### On the real tablet
+
+HONOR Pad 9 on Wi-Fi, 2560x1600, a full-screen test window in front on the PC that draws 120 pictures per second and keeps the graphics chip mostly idle. Single seconds read from the
+PC's own pages, seven in Gaming Mode and six in everyday use. The times compare the clocks of both devices and are **estimates**:
+
+| | Everyday | Gaming |
+|---|---|---|
+| Pictures per second | 120 | 120 to 121 |
+| Altogether, middle sample | 38.6 ms | 38.9 ms |
+| Altogether, best and worst sample | 36.6 and 53.7 ms | 33.3 and 50.7 ms |
+| Network | 4.2 to 7.5 ms | 2.8 to 7.0 ms |
+| Decoding, `c2.qti.hevc.decoder.low_latency` in Gaming Mode | 12.4 to 22.9 ms | 11.6 to 19.0 ms |
+| Until the display shows it | 12.6 to 14.4 ms | 11.7 to 14.7 ms |
+| Data | 79 to 80 Mbps | 43 to 155 Mbps, repairs included |
+
+- **No winner here.** About two thirds of the time pass in the tablet, and both profiles wait there equally long. Everyday use reports averages, Gaming Mode medians.
+- **The slowest pictures** depend on the Wi-Fi. In Gaming Mode 95 % arrived within 38 to 59 ms in six samples and within 75 ms in one.
+- **Repairs work on its HEVC decoder:** ten pictures were built around a loss in two of the samples.
+- **The game is not slowed down:** the test window drew 119.8 to 119.9 pictures per second in both profiles.
+
+The test window itself stood almost still after every second start, also with no stream running at all. It starts over when that happens, and only the time after it was measured.
+
 ### What it costs the PC
 
 2304x1440, 120 per second, 100 Mbps, on an otherwise idle PC apart from the second stream. The streaming process only:
@@ -196,23 +219,23 @@ Games in exclusive or borderless full screen were not compared separately.
 | | Requirement | State |
 |---|---|---|
 | 1 | Everyday behaves as before | Load tests passed, and its encoder settings are untouched. The larger receive buffer on the tablet is new |
-| 2 | Starts with a game | Tested with simulated windows and with programs on this PC, not yet with a game being played |
+| 2 | Starts with a game | Tested with a full-screen test window on the real devices, not yet with a game being played |
 | 3 | Own encoder and transport | Yes |
 | 4 | Own data limit | Yes |
 | 5 | AV1 only if both devices can | Yes, tested without a real AV1 decoder |
 | 6 | HEVC and H.264 as fallbacks | Tested, H.264 also in the emulator |
-| 7 | Switching does not damage the stream | Tested, also back and forth in the emulator. ffmpeg found no fault in recordings of all three formats |
+| 7 | Switching does not damage the stream | Tested, also on the real tablet. ffmpeg found no fault in recordings of all three formats |
 | 8 | Everyday returns after the game | Tested |
 | 9 | Manual choice | Tested in the emulator |
 | 10 | Input stays quick under video | Measured on the internal network |
 | 11 | No growing queue | Measured with a pretended decoder |
-| 12 | Decoder does not buffer needlessly | **Open:** needs the tablet |
+| 12 | Decoder does not buffer needlessly | Its low-latency decoder is used. It takes 12 to 13 ms in the usual sample, **and why it is not less is open** |
 | 13 | No endless standstill | Tested with lost, delayed and silent networks |
 | 14 | Files, clipboard, encryption, connecting | Automated tests passed |
 
 ## Not done
 
-- The real tablet: speed of its decoders for each format, repairs on its HEVC decoder, real delay, heat
+- The real tablet: H.264, other decoder settings, a shorter wait for the display, heat
 - A camera, for the time from touch to picture
 - A real game. The load on the graphics chip was drawn by a test program
 - NVIDIA, Intel and Qualcomm
@@ -228,7 +251,7 @@ powershell -ExecutionPolicy Bypass -File tools/load.ps1
 cargo run --release -p lanremote-proto --example road_lab 120
 ```
 
-`play` draws in graphics memory and leaves the PC's screen alone. `tools/encoder_lab.py` compares encoder settings and needs ffmpeg with VMAF. If a stream is already running, both share the encoder.
+`play` draws in graphics memory and leaves the PC's screen alone. With `screen=1` it captures the real screen, where something has to move. `tools/encoder_lab.py` compares encoder settings and needs ffmpeg with VMAF. If a stream is already running, both share the encoder.
 
 | Raw results in [benchmarks/results](../benchmarks/results) | Content |
 |---|---|
@@ -238,6 +261,7 @@ cargo run --release -p lanremote-proto --example road_lab 120
 | `bad-networks` | Both profiles on bad networks, three times each |
 | `full-size`, `late-limit` | Rates and speeds on a good network, late pictures. The bad networks in `full-size` were measured before the last repair of a fault |
 | `repair-simulated` | Ways to repair, simulated |
+| `tablet` | The real tablet, read from the PC's pages |
 | `load` | Processor, memory and graphics chip |
 
 In `full-size` the fields `codec` and `size` name what the session began with. The field `way` names the format of the run. The later `formats` names the format really in use.

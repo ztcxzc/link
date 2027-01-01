@@ -317,7 +317,7 @@ Measured on one pair of devices, an ASUS ROG Ally by cable and an HONOR Pad 9 ov
 ## Limits
 
 - Windows 10 and 11, 64-bit, on the PC. Android 9 and newer.
-- Gaming Mode has not been tried on a real tablet or with a real game yet. Game controllers are not supported.
+- Gaming Mode has been tried on one tablet with a test window, not with a real game yet. Game controllers are not supported.
 - No sound, no printing, no second screen at the same time. The screen to show can be chosen.
 - One device at a time.
 - Only within one network. Guest networks often keep devices apart; then the two cannot see each other.

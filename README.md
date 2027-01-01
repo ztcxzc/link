@@ -68,7 +68,7 @@ keyboard or pen on the tablet works too. If you prefer a trackpad, switch to it 
 - **Permission prompts and the lock screen** can be answered from the tablet. You can switch that off on the PC under Security.
 - **The PC's screen** takes the tablet's shape while you are connected, and its own again afterwards.
 - **Updates:** both apps tell you when there is a new version, and install it when you say so.
-- **Games** automatically get a way of streaming of their own, made for little delay. It is new and has not been tried on a real tablet yet.
+- **Games** automatically get a way of streaming of their own, made for little delay. It is new and has not been tried with a real game yet.
 - **Files and text:** send files both ways, and copy on one device to paste on the other.
 - **To remove it:** Windows Settings, Apps, LAN Remote.
 
