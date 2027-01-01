@@ -32,7 +32,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 
-private enum class Menu { Touch, Zoom, Quality, Gaming, More }
+private enum class Menu { Touch, Zoom, Quality, Gaming, Keys, More }
+
+/** What a keyboard without these keys, or Android, would not let through. Pressed together, in this order. */
+private val combinations = listOf(
+    Triple("Last window", "Alt + Tab", listOf(Keys.ALT, 0x09)), Triple("All windows", "Win + Tab", listOf(Keys.WIN, 0x09)), Triple("Start", "Win", listOf(Keys.WIN)),
+    Triple("Show the desktop", "Win + D", listOf(Keys.WIN, 0x44)), Triple("Full screen", "Alt + Enter", listOf(Keys.ALT, 0x0D)), Triple("Close the window", "Alt + F4", listOf(Keys.ALT, 0x73)),
+    Triple("Task Manager", "Ctrl + Shift + Esc", listOf(Keys.CTRL, Keys.SHIFT, 0x1B)),
+)
 
 @Composable
 fun Viewer(go: (Page) -> Unit) {
@@ -108,8 +115,13 @@ fun Viewer(go: (Page) -> Unit) {
                                 Profile.entries.forEach { p -> Pick(p.label, p.text, p == Store.profile) { Store.profile(p); Remote.applySettings() } }
                                 LiveNumbers()
                             }
+                            Menu.Keys -> {
+                                Head("Shortcuts")
+                                combinations.forEach { (name, keys, vks) -> Item(Icons.keyboard, name, keys) { close(); Keys.together(vks) } }
+                            }
                             Menu.More -> {
                                 Item(Icons.lock, "Ctrl Alt Del", if (stream?.attention == true) null else "Needs lock screen access. Switch it on in the PC app under Security.", stream?.attention == true) { Remote.secureAttention(); close() }
+                                Item(Icons.keyboard, "Shortcuts", "Alt + Tab, Start and others") { menu = Menu.Keys }
                                 val pad = Store.touch == Touch.Trackpad
                                 Item(Icons.trackpad, "Trackpad mode", on = pad) { Store.touch(if (pad) Touch.Direct else Touch.Trackpad) }
                                 Item(Icons.quality, "Gaming Mode", Store.gaming.label) { menu = Menu.Gaming }

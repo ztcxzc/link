@@ -88,7 +88,7 @@ The grip at the right edge, or Android's Back, opens it:
 | Sliders | Quality |
 | Clipboard | Sends or fetches copied text |
 | Folder | Files |
-| Dots | Ctrl+Alt+Del, trackpad mode, turning, live numbers, Gaming Mode, settings |
+| Dots | Shortcuts such as Alt+Tab and Start, Ctrl+Alt+Del, trackpad mode, turning, live numbers, Gaming Mode, settings |
 | Red door | Leaves the desktop |
 
 Pages opened from here have a **Back to desktop** button, because the session goes on meanwhile. It is not there if you

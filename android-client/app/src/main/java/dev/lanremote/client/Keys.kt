@@ -49,6 +49,7 @@ object Keys {
 
     fun down(vk: Int, on: Boolean) = Remote.input(Key.KEY, vk, if (on) 1 else 0)
     fun tap(vk: Int) = Remote.input(intArrayOf(Key.KEY, vk, 1, Key.KEY, vk, 0))
+    fun together(vks: List<Int>) = Remote.input((vks.flatMap { listOf(Key.KEY, it, 1) } + vks.reversed().flatMap { listOf(Key.KEY, it, 0) }).toIntArray())
     /** Exact characters, whatever keyboard layout the PC uses. */
     fun text(s: String) {
         s.codePoints().toArray().toList().chunked(80).forEach { part ->
