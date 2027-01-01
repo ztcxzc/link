@@ -83,7 +83,7 @@ private fun UsbDetails(i: UsbItem, onBack: () -> Unit) {
             Fact("Kind", i.category)
             Fact("Maker", i.maker.ifEmpty { "Not named" })
             Fact("Vendor and product", i.numbers)
-            Fact("USB version", i.device.version)
+            Fact("Version of the device", i.device.version)
             i.stats?.takeIf { i.state == UsbState.Attached }?.let { s ->
                 Spacer(Modifier.height(24.dp)); Txt("Activity", T.panel)
                 Fact("In use for", duration((SystemClock.elapsedRealtime() - i.since) / 1000))
