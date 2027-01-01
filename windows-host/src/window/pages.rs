@@ -1533,7 +1533,7 @@ mod tests {
             UsbView {
                 driver: match state { 0 => DriverState::Missing, 3 => DriverState::Old, _ => DriverState::Ready }, version: if state == 3 { "0.9.7.8".into() } else { String::new() },
                 devices: if state == 1 { vec![d(1, "SanDisk Ultra", "Storage", Stage::Attached), d(2, "iPhone", "iPhone or iPad", Stage::Attaching)] } else { vec![] },
-                allowed: if busy { vec![Allowed { from: [1; 32], vendor: 0x781, product: 0x5567, serial: "4C53".into(), name: "SanDisk Ultra".into(), since: 1_798_700_000 }] } else { vec![] },
+                allowed: if busy { vec![Allowed { from: [1; 32], vendor: 0x781, product: 0x5567, serial: "4C53".into(), name: "SanDisk Ultra".into(), since: 1_798_700_000, kinds: vec![8] }] } else { vec![] },
                 question: (state == 4).then(|| Question { id: 3, from: "HONOR Pad 9".into(), name: "Apple Inc. iPhone".into(), category: "iPhone or iPad".into(), numbers: "05AC:12A8".into(), seconds_left: 31 }),
             }
         };

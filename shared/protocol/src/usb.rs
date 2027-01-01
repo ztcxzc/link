@@ -493,6 +493,13 @@ impl Configuration {
     }
 }
 impl Described {
+    /// The classes of all interfaces, each once.
+    pub fn classes(&self) -> Vec<u8> {
+        let mut v: Vec<u8> = self.configurations.iter().flat_map(|c| &c.interfaces).map(|i| i.class).collect();
+        v.sort();
+        v.dedup();
+        v
+    }
     /// A word that a person understands.
     pub fn category(&self) -> &'static str {
         if self.vendor == 0x05ac && self.configurations.iter().any(|c| c.interfaces.iter().any(|i| i.class == 6 || i.class == 0xff)) { return "iPhone or iPad" }

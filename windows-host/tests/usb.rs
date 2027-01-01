@@ -336,6 +336,13 @@ fn the_owner_decides() {
     let l = rig.lend(Fake::with_room(0), offer("2"));
     rig.answer(Answer::Reject);
     l.t.join().unwrap();
+    // The same names and numbers, but now it has a keyboard as well.
+    let mut o = offer("1");
+    let at = o.descriptors.windows(9).position(|w| w[..6] == [9, 4, 1, 0, 0, 1]).unwrap();
+    o.descriptors[at + 5] = 3;
+    let l = rig.lend(Fake::with_room(0), o);
+    rig.answer(Answer::Reject);
+    assert_eq!(l.t.join().unwrap(), Why::Declined);
     // Removing the tablet removes everything.
     let l = rig.lend(Fake::with_room(0), offer("1"));
     let mut c = rig.client();

@@ -44,10 +44,13 @@ pub trait Driver: Send + Sync {
 // ---------------------------------------------------------------- permissions
 
 /// A device that the owner allowed for good. The tablet belongs to it: another one may not claim to have the same device.
+/// `kinds` are the classes of its interfaces at that time.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Allowed { pub from: PublicKey, pub vendor: u16, pub product: u16, pub serial: String, pub name: String, pub since: u64 }
+pub struct Allowed { pub from: PublicKey, pub vendor: u16, pub product: u16, pub serial: String, pub name: String, pub since: u64, pub kinds: Vec<u8> }
 impl Allowed {
     fn is(&self, from: &PublicKey, d: &Described, serial: &str) -> bool { self.from == *from && (self.vendor, self.product, self.serial.as_str()) == (d.vendor, d.product, serial) }
+    /// Names and numbers are easy to copy. What was allowed as a flash drive must not come back as a keyboard.
+    fn covers(&self, d: &Described) -> bool { d.classes().iter().all(|c| self.kinds.contains(c)) }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -228,7 +231,7 @@ impl Usb {
 
     /// The owner of this PC decides about every device once: a strange one could pretend to be a keyboard.
     fn allow(&self, host: &Host, l: &Lent, tx: &Mutex<Tx<TcpStream>>, called: &str) -> Result<(), Why> {
-        if locked(&self.allowed).iter().any(|a| a.is(&l.key, &l.about, &l.offer.serial)) {
+        if locked(&self.allowed).iter().any(|a| a.is(&l.key, &l.about, &l.offer.serial) && a.covers(&l.about)) {
             l.remembered.store(true, Relaxed);
             return Ok(());
         }
@@ -251,7 +254,12 @@ impl Usb {
             Some(Answer::Once) => Ok(()),
             Some(Answer::Always) => {
                 let mut list = locked(&self.allowed);
-                list.push(Allowed { from: l.key, vendor: l.about.vendor, product: l.about.product, serial: l.offer.serial.clone(), name: title(&l.offer, &l.about), since: unix_now() });
+                // A phone that changes its mode has other interfaces then. What was allowed before stays allowed.
+                let mut kinds = l.about.classes();
+                if let Some(i) = list.iter().position(|a| a.is(&l.key, &l.about, &l.offer.serial)) { kinds.extend(list.remove(i).kinds); }
+                kinds.sort();
+                kinds.dedup();
+                list.push(Allowed { kinds, from: l.key, vendor: l.about.vendor, product: l.about.product, serial: l.offer.serial.clone(), name: title(&l.offer, &l.about), since: unix_now() });
                 if let Err(e) = self.save(&list) { host.note(Level::Error, "USB", format!("The permission could not be saved: {e}")) }
                 l.remembered.store(true, Relaxed);
                 Ok(())
