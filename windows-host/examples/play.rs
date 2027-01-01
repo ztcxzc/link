@@ -46,6 +46,8 @@ struct Eye {
     host: Mutex<Vec<HostTiming>>,
     every: Mutex<Vec<HostStats>>,
     gaming: AtomicBool,
+    /// What the host said it sends, after the last change.
+    stream: Mutex<Option<Stream>>,
     log: Mutex<Vec<String>>,
     pretend: Option<Arc<Pretend>>,
 }
@@ -90,7 +92,7 @@ impl Sink for Eye {
         match m {
             ToClient::Timing(t) => self.host.lock().unwrap().push(t),
             ToClient::Stats(s) => self.every.lock().unwrap().push(s),
-            ToClient::Changed(s) => { self.gaming.store(s.gaming, Relaxed); self.log.lock().unwrap().push(format!("{:?} {}x{} gaming={}", s.codec, s.width, s.height, s.gaming)) }
+            ToClient::Changed(s) => { self.gaming.store(s.gaming, Relaxed); *self.stream.lock().unwrap() = Some(s.clone()); self.log.lock().unwrap().push(format!("{:?} {}x{} gaming={}", s.codec, s.width, s.height, s.gaming)) }
             ToClient::Playing(p) => self.log.lock().unwrap().push(format!("playing {p:?}")),
             _ => {}
         }
@@ -186,8 +188,9 @@ fn main() {
             let gaps: Vec<u32> = seen.windows(2).map(|w| (w[1].0 - w[0].0).as_micros() as u32).collect();
             let frozen = gaps.iter().filter(|g| **g > 2_500_000 / fps as u32).map(|g| *g as f32 / 1000.0).sum::<f32>();
             let g = spread(&mut gaps.clone());
+            let now = eye.stream.lock().unwrap().clone().unwrap_or_else(|| first.clone());
             println!("{{\"loopback\":true,\"road\":\"{road}\",\"way\":\"{name}\",\"codec\":\"{:?}\",\"size\":\"{}x{}\",\"fps\":{:.1},\"gap_us\":{g:?},\"frozen_ms\":{frozen:.0},\"starts\":{},\"everyday_fps\":{:.1},\"client\":{},\"host\":{},\"mbps\":{:.1}}}",
-                first.codec, first.width, first.height, seen.len() as f32 / began.elapsed().as_secs_f32().min(seconds + 0.05), seen.iter().filter(|s| s.2).count(),
+                now.codec, now.width, now.height, seen.len() as f32 / began.elapsed().as_secs_f32().min(seconds + 0.05), seen.iter().filter(|s| s.2).count(),
                 every.last().map_or(0.0, |s| s.fps),
                 if way.is_some() { format!("{{\"total\":{:?},\"network\":{:?},\"round_trip\":{:?},\"breaks\":{},\"dropped\":{},\"lost\":{},\"packets\":{}}}", t.total, t.network, t.round_trip, t.breaks, t.dropped, t.lost, t.packets) } else { format!("{{\"total_average\":{},\"network_average\":{},\"lost_frames\":{}}}", stats.total_us, stats.network_us, stats.lost_frames) },
                 host_side.last().map_or("null".into(), |h| format!("{{\"capture\":{:?},\"colour\":{:?},\"encode\":{:?},\"send\":{:?},\"interval\":{:?},\"bridges\":{},\"starts\":{},\"repeated\":{},\"repair_percent\":{},\"target_kbps\":{}}}", h.capture, h.colour, h.encode, h.send, h.interval,
