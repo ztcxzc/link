@@ -626,18 +626,19 @@ impl Host {
                     }
                     FromWorker::Cursor { id, width, height, hot_x, hot_y, rgba } => say(&tx2, &ToClient::CursorShape { id, width, height, hot_x, hot_y, rgba }),
                     FromWorker::Stats(h) => {
-                        let mut before = 0;
+                        let (mut before, mut playing) = (0, false);
                         let mut now = None;
                         me.with_live(id, |l| {
                             now = Some(l.client);
-                            before = l.host.target_kbps;
+                            (before, playing) = (l.host.target_kbps, l.playing.is_some());
                             l.host = h;
                             l.bytes += h.bitrate_kbps as u64 * 1000 / 8 / 2; // one report every half second
                         });
                         if let Some(client) = now {
                             me.sample(h, client);
                         }
-                        if before != 0 && before.abs_diff(h.target_kbps) * 10 > before {
+                        // A game's rate moves all the time, and the diagnostics page shows it.
+                        if before != 0 && before.abs_diff(h.target_kbps) * 10 > before && !playing {
                             me.note(Level::Info, "Bitrate adjusted", format!("Target set to {} Mbps", h.target_kbps / 1000));
                         }
                         say(&tx2, &ToClient::Stats(h))
