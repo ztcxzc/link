@@ -139,7 +139,7 @@ fn run(air: Air, way: Way, mbps: f64, fps: f64, seconds: f64, seed: u64) -> Stri
                     kept.confirm(f.good);
                     if f.want != fast::Want::Nothing || way.until_sure { want = f.want }
                     for (fr, b, s) in f.missing {
-                        let v: Vec<_> = if s == fast::WHOLE { new_p.whole(fr).to_vec() } else { new_p.again(fr, b, s).cloned().into_iter().collect() };
+                        let v: Vec<_> = new_p.again(fr, b, s).cloned().collect();
                         for d in v { l.send(t, &d) }
                     }
                 }

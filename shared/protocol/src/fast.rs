@@ -17,6 +17,8 @@ const HEADER: usize = 24;
 /// Marks these datagrams; everyday ones never have this bit in the same place.
 const MARK: u8 = 0x80;
 const KEY: u8 = 1;
+/// This datagram has been sent before.
+const REPEAT: u8 = 2;
 const MAX_DATA: usize = 100;
 const MAX_FRAME: usize = 8 << 20;
 
@@ -133,11 +135,10 @@ impl Packetizer {
         self.history.push_back((p.frame, out));
         &self.history.back().unwrap().1
     }
-    pub fn again(&self, frame: u32, block: u8, shard: u8) -> Option<&Vec<u8>> {
-        self.history.iter().find(|(f, _)| *f == frame)?.1.iter().find(|d| d[17] == block && d[18] == shard)
-    }
-    pub fn whole(&self, frame: u32) -> &[Vec<u8>] {
-        self.history.iter().find(|(f, _)| *f == frame).map_or(&[], |h| &h.1)
+    /// The pieces to send once more, marked as such: one, or with `WHOLE` all of the picture.
+    pub fn again(&mut self, frame: u32, block: u8, shard: u8) -> impl Iterator<Item = &Vec<u8>> {
+        let all = self.history.iter_mut().find(|(f, _)| *f == frame).map_or(&mut [][..], |h| &mut h.1);
+        all.iter_mut().filter(move |d| shard == WHOLE || d[17] == block && d[18] == shard).map(|d| { d[16] |= REPEAT; &*d })
     }
 }
 
@@ -308,7 +309,9 @@ impl Collector {
         self.stats.received += 1;
         self.arrived = self.arrived.wrapping_add(1);
         if self.heard.replace(now).is_some_and(|t| now.saturating_duration_since(t) > PAUSE) { self.bunch = Some(now) }
-        let missed = if self.keep(h, payload, now) { None } else { self.missed.iter().position(|m| (m.0, m.1, m.2) == (h.frame, h.block, h.shard)) };
+        self.keep(h, payload, now);
+        // A repeat says nothing about the first one. It often comes after the picture that was built around the gap.
+        let missed = if plain[16] & REPEAT != 0 { None } else { self.missed.iter().position(|m| (m.0, m.1, m.2) == (h.frame, h.block, h.shard)) };
         if let Some((.., asked)) = missed.and_then(|i| self.missed.remove(i)) {
             self.lost = self.lost.wrapping_sub(1);
             self.stats.late += 1;
@@ -558,12 +561,12 @@ mod tests {
         assert!(c.check(t + us(3100)), "in case the repeat gets lost");
         let f = c.feedback(t + us(3100));
         assert_eq!((f.missing, f.want), (vec![], Want::Bridge));
-        c.push(p.again(1, 0, 4).unwrap(), t + us(5000));
+        c.push(p.again(1, 0, 4).next().unwrap(), t + us(5000));
         // The other repeat was lost as well, and the bridge has not come.
         assert!(c.check(t + us(11_000)));
         let f = c.feedback(t + us(11_000));
         assert_eq!((f.missing, f.want, f.lost), (vec![(1, 0, 9)], Want::Bridge, 2));
-        c.push(p.again(1, 0, 9).unwrap(), t + us(12_000));
+        c.push(p.again(1, 0, 9).next().unwrap(), t + us(12_000));
         assert!(c.pop().unwrap().1.data == d, "whichever comes first");
         assert_eq!(c.feedback(t + us(12_000)).want, Want::Nothing);
     }
@@ -577,7 +580,7 @@ mod tests {
         assert!(c.pop().is_none() && c.check(t + us(1600)));
         assert_eq!(c.feedback(t + us(1600)).missing, [(2, 0, WHOLE)]);
         assert!(!c.check(t + us(1700)));
-        for x in p.whole(2) { c.push(x, t + us(4000)) }
+        for x in p.again(2, 0, WHOLE) { c.push(x, t + us(4000)) }
         assert_eq!([c.pop().unwrap().0.frame, c.pop().unwrap().0.frame], [2, 3]);
         // The same must work the next time.
         cut(&mut p, 4, 1, &bytes(900, 1), 0);
@@ -597,7 +600,7 @@ mod tests {
         for x in cut(&mut p, 9, 5, &bytes(9000, 9), 0) { c.push(&x, t) }
         assert_eq!(c.pop().unwrap().0.frame, 9);
         assert_eq!(c.take_stats().dropped, 4);
-        for x in p.whole(7).to_vec() { c.push(&x, t) }
+        for x in p.again(7, 0, WHOLE) { c.push(x, t) }
         assert!(c.pop().is_none(), "too late");
         for x in cut(&mut p, 10, 1, &bytes(9000, 9), 0) { c.push(&x, t) }
         assert_eq!(c.pop().unwrap().0.frame, 10);
@@ -668,11 +671,29 @@ mod tests {
             let mut again = Vec::new();
             for i in 1..40 { if c.check(now + us(i * 100)) { again.extend(c.feedback(now + us(i * 100)).missing) } }
             for x in &all[all.len() - 3..] { c.push(x, now + us(4000)) }
-            for (f, b, s) in again { c.push(p.again(f, b, s).unwrap(), now + us(5000)) }
+            for (f, b, s) in again { c.push(p.again(f, b, s).next().unwrap(), now + us(5000)) }
             assert_eq!(c.pop().unwrap().0.frame, f);
         }
         assert_eq!(c.feedback(t + us(2_000_000)).lost, 0);
         assert!(c.take_stats().resends < 90, "it learns to wait: {:?}", c.take_stats());
+    }
+
+    #[test]
+    fn repeats_that_come_too_late_do_not_teach_patience() {
+        let (mut p, t) = (Packetizer::default(), Instant::now());
+        let mut c = running(&mut p, 1, t);
+        for f in (1..60u32).step_by(2) {
+            let now = t + us(f as u64 * 8000);
+            for x in &cut(&mut p, f, 1, &bytes(40_000, f), 0)[8..] { c.push(x, now) }
+            let mut again = Vec::new();
+            for i in 1..35 { if c.check(now + us(i * 100)) { again.extend(c.feedback(now + us(i * 100)).missing) } }
+            assert_eq!((again.len(), c.want), (8, Want::Bridge));
+            // The picture built around the gap is quicker.
+            for x in cut(&mut p, f + 1, 2, &bytes(900, f), 0) { c.push(&x, now + us(4000)) }
+            assert_eq!(c.pop().unwrap().0.frame, f + 1);
+            for (f, b, s) in again { c.push(p.again(f, b, s).next().unwrap(), now + us(5000)) }
+        }
+        assert_eq!((c.mixed, c.take_stats().late, c.feedback(t + us(600_000)).lost), (MIXED_UP, 0, 30 * 8));
     }
 
     #[test]

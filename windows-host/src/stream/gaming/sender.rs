@@ -6,7 +6,7 @@
 use crate::stream::clock_us;
 use crate::stream::road::Road;
 use lanremote_proto::datagram::Sealer;
-use lanremote_proto::fast::{Packetizer, Picture, WHOLE};
+use lanremote_proto::fast::{Packetizer, Picture};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Mutex;
 
@@ -63,8 +63,7 @@ pub fn run(posts: Receiver<Post>, spare: Sender<Vec<u8>>, road: &Road, sealer: &
             Post::Again(list) => {
                 let mut again = 0;
                 for (frame, block, shard) in list {
-                    let whole = if shard == WHOLE { packets.whole(frame) } else { &[] };
-                    for d in whole.iter().chain(packets.again(frame, block, shard).filter(|_| shard != WHOLE)).take(credit) {
+                    for d in packets.again(frame, block, shard).take(credit) {
                         send(d);
                         again += 1;
                         credit -= 1;
