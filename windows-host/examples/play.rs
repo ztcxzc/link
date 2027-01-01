@@ -5,6 +5,8 @@
 //!
 //!     codec=hevc,av1,h264   formats for the gaming profile       mbps=100   size=2560x1600   fps=120
 //!     road=NAME,...         only these ways, see ROADS           out=DIR    keeps the pictures and has ffmpeg check them
+//!     stall=MS              a pretended decoder that takes 3 ms per picture and stands still for so long once per second
+//!     late=8,16,33          how late it may be before pictures are skipped, one run each (formats and everyday use are left out)
 //!
 //! Needs a trace build (cargo build --release --features lan-remote/trace -p lan-remote --example play --target-dir target/trace).
 //! Capture, colours, encoder, encryption and repair are the real ones. The network is this PC's own, made worse on
@@ -38,13 +40,42 @@ struct Eye {
     every: Mutex<Vec<HostStats>>,
     gaming: AtomicBool,
     log: Mutex<Vec<String>>,
+    pretend: Option<Arc<Pretend>>,
+}
+/// A decoder that only takes time.
+#[derive(Default)]
+struct Pretend {
+    /// Captured, encoded, arrived (on our clock).
+    inside: Mutex<std::collections::VecDeque<(u32, u32, u32)>>,
+    /// From arrival to decoded, and when that was.
+    took: Mutex<Vec<(u32, Instant)>>,
+}
+impl Pretend {
+    const USUAL: u32 = 3000;
+    fn run(self: Arc<Self>, eye: Weak<Eye>, stall: u64) {
+        let mut next = Instant::now() + Duration::from_secs(1);
+        while let Some(eye) = eye.upgrade() {
+            if Instant::now() > next { std::thread::sleep(Duration::from_millis(stall)); next += Duration::from_secs(1); }
+            let Some((captured, encoded, came)) = self.inside.lock().unwrap().front().copied() else { std::thread::sleep(Duration::from_micros(500)); continue };
+            let t = Instant::now();
+            while t.elapsed() < Duration::from_micros(Self::USUAL as u64) { std::thread::yield_now() }
+            self.inside.lock().unwrap().pop_front();
+            let now = clock_us();
+            self.took.lock().unwrap().push((now.wrapping_sub(came), Instant::now()));
+            if let Some(s) = eye.session.lock().unwrap().upgrade() { s.frame_done(captured, encoded, came, now, Some(now), (now, 8333)) }
+        }
+    }
 }
 impl Sink for Eye {
+    fn late(&self) -> u32 {
+        self.pretend.as_ref().and_then(|p| p.inside.lock().unwrap().front().map(|f| clock_us().wrapping_sub(f.2).saturating_sub(Pretend::USUAL))).unwrap_or(0)
+    }
     fn frame(&self, f: Frame) {
         // Both ends run on this PC but have clocks of their own; `frame_done` works that out, this keeps the order.
         self.seen.lock().unwrap().push((Instant::now(), f.data.len() as u32, f.header.keyframe));
         if let Some(o) = &mut *self.file.lock().unwrap() { let _ = o.write_all(&f.data); }
         let now = clock_us();
+        if let Some(p) = &self.pretend { return p.inside.lock().unwrap().push_back((f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), now)) }
         if let Some(s) = self.session.lock().unwrap().upgrade() { s.frame_done(f.header.captured_us, f.header.captured_us.wrapping_add(f.header.encoded_after_us), now, now, Some(now), (now, 8333)) }
     }
     fn pointer(&self, _: &HostState) {}
@@ -69,6 +100,8 @@ fn main() {
     let (w, h) = { let s = get("size", "2560x1600"); let (w, h) = s.split_once('x').unwrap(); (w.parse::<u16>().unwrap(), h.parse::<u16>().unwrap()) };
     let (fps, mbps): (u8, u16) = (get("fps", "120").parse().unwrap(), get("mbps", "100").parse().unwrap());
     let (out, roads) = (get("out", ""), get("road", "good,loss1,rows8,rows40,jitter,narrow"));
+    let stall: u64 = get("stall", "0").parse().unwrap();
+    let lates: Vec<u32> = get("late", "8,16,33").split(',').map(|l| l.parse().unwrap()).collect();
     let codecs: Vec<Codec> = get("codec", "hevc").split(',').map(|c| match c { "av1" => Codec::Av1, "h264" => Codec::H264, _ => Codec::Hevc }).collect();
 
     let dir = std::env::temp_dir().join(format!("lr-play-{}", std::process::id()));
@@ -94,14 +127,17 @@ fn main() {
 
     let decoders = [Codec::Hevc, Codec::Av1, Codec::H264].map(|codec| Decoder { codec, name: "test".into(), max_width: 4096, max_height: 2304, max_fps: 240, low_latency: true, decode_us: 0 }).to_vec();
     for (road, words) in ROADS.iter().filter(|r| roads.split(',').any(|x| x == r.0)) {
-        for way in std::iter::once(None).chain(codecs.iter().copied().map(Some)) {
+        let ways: Vec<(Option<Codec>, u32)> = if stall > 0 { lates.iter().map(|l| (Some(codecs[0]), *l)).collect() } else { std::iter::once(None).chain(codecs.iter().copied().map(Some)).map(|w| (w, 16)).collect() };
+        for (way, late) in ways {
             std::fs::write(&net, "").unwrap();
-            let eye = Arc::new(Eye::default());
+            let eye = Arc::new(Eye { pretend: (stall > 0).then(Arc::default), ..Default::default() });
+            if let Some(p) = eye.pretend.clone() { let e = Arc::downgrade(&eye); std::thread::spawn(move || p.run(e, stall)); }
             let c = connect(addr, &me, &hello, Some(&key), Purpose::Session, || {}).unwrap();
             assert!(c.info.gaming);
             let s = StreamSettings { codec: Codec::Hevc, max_width: w, max_height: h, fps, max_bitrate_mbps: mbps, adaptive: true, preset: 1 };
             let (session, first) = c.start(s, Screen { width: w, height: h, hz: fps }, eye.clone()).unwrap();
             *eye.session.lock().unwrap() = Arc::downgrade(&session);
+            session.set_most_late(late * 1000);
             std::thread::sleep(Duration::from_millis(500));
             if let Some(codec) = way {
                 session.send(&ToHost::Gaming(GamingWishes { when: When::Always, codec: Some(codec), max_width: w, max_height: h, fps, max_bitrate_mbps: mbps, adaptive: true, preset: 1, decoders: decoders.clone() }));
@@ -121,6 +157,7 @@ fn main() {
             }
             eye.seen.lock().unwrap().clear();
             (eye.host.lock().unwrap().clear(), eye.every.lock().unwrap().clear());
+            if let Some(p) = &eye.pretend { p.took.lock().unwrap().clear() }
             let _ = session.stats();
             let (began, mut total, mut net_us) = (Instant::now(), Vec::new(), Vec::new());
             while began.elapsed().as_secs_f32() < seconds {
@@ -130,6 +167,15 @@ fn main() {
             }
             let (seen, host_side, every, stats, t) = (std::mem::take(&mut *eye.seen.lock().unwrap()), eye.host.lock().unwrap().clone(), eye.every.lock().unwrap().clone(), session.stats(), session.timing());
             *eye.file.lock().unwrap() = None;
+            if let Some(p) = &eye.pretend {
+                let took = std::mem::take(&mut *p.took.lock().unwrap());
+                let mut gaps: Vec<u32> = took.windows(2).map(|w| (w[1].1 - w[0].1).as_micros() as u32).collect();
+                println!("{{\"pretended_decoder\":true,\"road\":\"{road}\",\"stall_ms\":{stall},\"late_ms\":{late},\"fps\":{:.1},\"arrived_to_decoded_us\":{:?},\"gap_us\":{:?},\"pictures\":{},\"late_pictures\":{}}}",
+                    took.len() as f32 / seconds, spread(&mut took.iter().map(|t| t.0).collect::<Vec<_>>()), spread(&mut gaps), took.len(), took.iter().filter(|t| t.0 > 20_000).count());
+                session.close();
+                std::thread::sleep(Duration::from_millis(400));
+                continue;
+            }
             let gaps: Vec<u32> = seen.windows(2).map(|w| (w[1].0 - w[0].0).as_micros() as u32).collect();
             let frozen = gaps.iter().filter(|g| **g > 2_500_000 / fps as u32).map(|g| *g as f32 / 1000.0).sum::<f32>();
             let g = spread(&mut gaps.clone());
