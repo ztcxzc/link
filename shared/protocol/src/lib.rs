@@ -7,6 +7,7 @@
 pub mod beacon;
 pub mod control;
 pub mod datagram;
+pub mod fast;
 pub mod files;
 pub mod input;
 pub mod secure;

@@ -53,7 +53,8 @@ impl Header {
         o.extend_from_slice(&[self.keyframe as u8, self.block, self.shard, self.parity]);
     }
     fn read(d: &[u8]) -> Option<(Self, &[u8])> {
-        if d.len() != HEADER + SHARD {
+        // The highest bit marks the pictures of a game, see `fast`.
+        if d.len() != HEADER + SHARD || d[16] & 0x80 != 0 {
             return None;
         }
         let u = |i: usize| u32::from_le_bytes(d[i..i + 4].try_into().unwrap());
@@ -89,9 +90,9 @@ fn data_in_block(len: usize, block: usize) -> usize {
 
 /// Reed-Solomon tables are reused, since the same few sizes come up again and again.
 #[derive(Default)]
-struct Codecs(HashMap<(usize, usize), ReedSolomon>);
+pub(crate) struct Codecs(HashMap<(usize, usize), ReedSolomon>);
 impl Codecs {
-    fn get(&mut self, data: usize, parity: usize) -> &ReedSolomon {
+    pub(crate) fn get(&mut self, data: usize, parity: usize) -> &ReedSolomon {
         if self.0.len() > 64 {
             self.0.clear();
         }
@@ -221,7 +222,7 @@ impl Default for Assembler {
     }
 }
 
-fn before(a: u32, b: u32) -> bool {
+pub(crate) fn before(a: u32, b: u32) -> bool {
     (a.wrapping_sub(b) as i32) < 0
 }
 
