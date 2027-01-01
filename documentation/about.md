@@ -67,6 +67,8 @@ If the video of this PC's graphics chip cannot be used, step 1 finds that out an
 
 - Android's own keyboard, with a row for Esc, Tab, Ctrl, Alt, Win, Del, the arrows and F1 to F12.
 - Keyboards, mice and pens connected to the tablet.
+- Alt+Tab, the Windows key and other shortcuts of a connected keyboard go to the PC instead of Android, once *Keyboard shortcuts go to
+  the PC* is switched on under Settings, Touch. Only while the desktop is in front; in other apps the keyboard works as usual.
 - Up to four game controllers connected to the tablet. Games on the PC see them as Xbox 360 controllers, with all buttons, sticks
   and triggers. Windows only allows that with a driver: the PC needs the free
   [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases), which is not part of LAN Remote. Without it, everything else works.
@@ -291,6 +293,9 @@ What that achieves was measured with a deliberately bad network. See [Numbers](#
   the rights for that, for a moment per session. Whoever has a paired device can answer such prompts, as if sitting at the PC. The
   screen lock of the device can be asked for before each connection (Settings, Safety). The access can be switched off on the
   PC under Security.
+- **Keyboard shortcuts** need one of Android's accessibility services, because no other kind of app gets to see Alt+Tab. It is off until
+  you switch it on, in Android's own settings. It asks for keys only, not for what is on the screen, uses them only while the desktop
+  is in front, and stores nothing.
 - **Privacy:** there are no statistics, no accounts and no crash reports. The only contact with the internet is the question
   for a newer version, which GitHub answers. It contains nothing about you, and it can be switched off.
 - **At any time** the PC shows who is connected, and *End session* ends it at once.

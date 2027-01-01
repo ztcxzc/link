@@ -63,6 +63,9 @@ Only AMD could be [tested](documentation/06-test-results.md) so far; if yours ma
 The grip at the right edge opens a bar with the keyboard, zoom, quality, clipboard, files and more. A mouse,
 keyboard or pen on the tablet works too. If you prefer a trackpad, switch to it there.
 
+**Alt+Tab and the Windows key** of a connected keyboard can go to the PC instead of Android: in the app under Settings,
+Touch, *Keyboard shortcuts go to the PC*. Android asks you to switch it on yourself.
+
 **Game controllers** connected to the tablet work in the PC's games. For that, the PC needs the free driver
 [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases); it is a project of its own and not part of LAN Remote.
 

@@ -25,7 +25,7 @@ fun SettingsPage(activity: MainActivity) {
     var open by remember { mutableStateOf<Section?>(null) }
     var licenses by remember { mutableStateOf(false) }
     if (licenses) return Licenses { licenses = false }
-    @Composable fun content(s: Section) = when (s) { Section.General -> General(); Section.Picture -> Picture(activity); Section.Gaming -> Games(activity); Section.Touch -> Touching(); Section.Safety -> Safety(activity); Section.About -> About(activity) { licenses = true } }
+    @Composable fun content(s: Section) = when (s) { Section.General -> General(); Section.Picture -> Picture(activity); Section.Gaming -> Games(activity); Section.Touch -> Touching(activity); Section.Safety -> Safety(activity); Section.About -> About(activity) { licenses = true } }
     if (!Look.wide) {
         val s = open
         BackHandler(s != null) { open = null }
@@ -146,10 +146,19 @@ private fun Games(activity: MainActivity) {
 }
 
 @Composable
-private fun Touching() {
+private fun Touching(activity: MainActivity) {
     Option("Your finger", Store.touch.text) { Choice(Touch.entries, Store.touch, { it.label }, Modifier.fillMaxWidth()) { Store.touch(it) } }
     Option("Pointer speed", "For the trackpad.") { Choice(listOf(0.75f, 1f, 1.25f, 1.5f), Store.speed, { if (it == 1f) "Normal" else "%.2f ×".format(it) }, Modifier.fillMaxWidth()) { Store.speed(it) } }
     Option("Scrolling", if (Store.naturalScroll) "The page follows your fingers." else "The page moves against your fingers.") { Choice(listOf(true, false), Store.naturalScroll, { if (it) "Natural" else "Reversed" }, Modifier.fillMaxWidth()) { Store.naturalScroll(it) } }
+    val open = { Remote.excursion = true; activity.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+    Toggle("Keyboard shortcuts go to the PC", if (Shortcuts.on) "Alt+Tab and the Windows key work on your PC while its desktop is in front." else "For a connected keyboard: Alt+Tab, the Windows key and others that Android keeps for itself. Switch on LAN Remote in the list that opens. If Android refuses, open its page about this app and allow restricted settings there.", Shortcuts.on, needed = true) { open() }
+    Option("Game controller", when {
+        Pads.names.isEmpty() -> "Connect one to this ${Look.device}. Games on your PC see it as an Xbox controller."
+        Remote.phase != Phase.Live -> "Games on your PC see it as an Xbox controller."
+        Remote.pads == 2 -> "Works with the games on your PC."
+        Remote.pads == 1 -> "Your PC needs the free ViGEmBus driver for it. Install it there, then connect again."
+        else -> "The app on your PC is older and does not know controllers yet."
+    }, true) { Txt(Pads.names.joinToString().ifEmpty { "None connected" }, T.body, C.muted) }
     Txt("What your fingers do", T.panel, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
     Fact("Tap", "Click"); Fact("Tap with two fingers", "Right click"); Fact("Tap with three fingers", "Middle click")
     Fact("Drag two fingers", "Scroll"); Fact("Pinch", "Zoom"); Fact("Pinch, then drag", "Move the enlarged picture")

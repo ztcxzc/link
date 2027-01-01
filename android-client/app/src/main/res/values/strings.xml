@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcuts_name">LAN Remote keyboard shortcuts</string>
+    <string name="shortcuts_summary">Sends Alt+Tab and the Windows key to your PC</string>
+    <string name="shortcuts_description">While your PC\'s desktop is in front, all keys of a connected keyboard go to the PC, also those Android normally keeps, such as Alt+Tab. In every other app your keyboard works as usual. This service only reads keys. It cannot see your screen, and it stores nothing.</string>
+</resources>
