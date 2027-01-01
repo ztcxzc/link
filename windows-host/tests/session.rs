@@ -4,14 +4,14 @@
 
 use lan_remote::agent::host::Host;
 use lan_remote::agent::store::Store;
-use lanremote_client::{connect, Error, Sink};
+use lanremote_client::{connect, Error, Session, Sink};
 use lanremote_proto::control::*;
 use lanremote_proto::input::{Event, HostState};
 use lanremote_proto::secure::Identity;
 use lanremote_proto::video::Frame;
 use lanremote_proto::PROTOCOL_VERSION;
 use std::net::SocketAddr;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 struct Rig {
@@ -169,11 +169,21 @@ struct Got {
     pointer: Mutex<Option<HostState>>,
     messages: Mutex<Vec<ToClient>>,
     closed: Mutex<Option<Option<EndReason>>>,
+    /// Held while a new format starts a new decoder, as the tablet does.
+    decoder: Mutex<Weak<Session>>,
 }
 impl Sink for Got {
     fn frame(&self, f: Frame) { self.frames.lock().unwrap().push((Instant::now(), f)) }
     fn pointer(&self, s: &HostState) { *self.pointer.lock().unwrap() = Some(*s) }
-    fn message(&self, m: ToClient) { self.messages.lock().unwrap().push(m) }
+    fn message(&self, m: ToClient) {
+        if let ToClient::Changed(_) = m {
+            let d = self.decoder.lock().unwrap();
+            std::thread::sleep(Duration::from_millis(50)); // long enough for everyone else to want it
+            if let Some(s) = d.upgrade() { s.decoder_restarted() }
+        }
+        self.messages.lock().unwrap().push(m)
+    }
+    fn late(&self) -> u32 { drop(self.decoder.lock().unwrap()); 0 }
     fn closed(&self, r: Option<EndReason>) { *self.closed.lock().unwrap() = Some(r) }
 }
 
@@ -262,6 +272,7 @@ fn profile_changes_and_comes_back() {
     let got = Arc::new(Got::default());
     let set = StreamSettings { max_width: 1280, max_height: 800, fps: 60, max_bitrate_mbps: 20, ..Default::default() };
     let (s, first) = c.start(set, Screen { width: 1280, height: 800, hz: 60 }, got.clone()).unwrap();
+    *got.decoder.lock().unwrap() = Arc::downgrade(&s);
     let wait = |what: &str, f: &dyn Fn() -> bool| {
         let t = Instant::now();
         while !f() {
@@ -290,7 +301,7 @@ fn profile_changes_and_comes_back() {
         let now = changed().unwrap();
         assert!(allowed.contains(&now.codec), "{now:?} for {codec:?}");
         wait("a game's picture", &|| pictures() > before && s.is_playing());
-        assert!(got.frames.lock().unwrap()[before..].iter().any(|f| f.1.header.keyframe), "begins anew");
+        wait("a new start", &|| got.frames.lock().unwrap()[before..].iter().any(|f| f.1.header.keyframe));
         wait("its numbers", &|| got.messages.lock().unwrap().iter().any(|m| matches!(m, ToClient::Timing(t) if t.target_kbps <= 40_000)));
         assert!(got.messages.lock().unwrap().iter().any(|m| matches!(m, ToClient::Playing(Some(_)))));
         assert_eq!(locked(&rig.host.live).as_ref().map(|l| l.settings), Some(set), "everyday settings stay what they were");

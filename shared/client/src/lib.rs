@@ -385,13 +385,16 @@ impl Session {
     }
     fn game_step(&self, plain: Option<&[u8]>, now: Instant, sink: &dyn Sink) {
         let offset = self.clock.lock().unwrap().offset();
+        // The decoder is asked before `game` is locked: one that restarts holds itself and wants `game`.
+        let mut late = sink.late();
         let mut g = self.game.lock().unwrap();
         if let Some(p) = plain { g.collector.push(p, now) }
         loop {
-            let Some((_, f)) = g.pop(sink.late(), self.most_late.load(Relaxed), offset, clock_at) else { break };
+            let Some((_, f)) = g.pop(late, self.most_late.load(Relaxed), offset, clock_at) else { break };
             drop(g);
             self.count_frame(&f);
             sink.frame(f);
+            late = sink.late();
             g = self.game.lock().unwrap();
         }
         let display = {
