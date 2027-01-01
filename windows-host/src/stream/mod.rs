@@ -12,6 +12,7 @@ pub mod gaming;
 mod input;
 mod mf;
 mod pace;
+pub mod pad;
 mod rate;
 mod road;
 pub mod selftest;

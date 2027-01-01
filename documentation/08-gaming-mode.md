@@ -294,7 +294,7 @@ Games in exclusive or borderless full screen were not compared separately.
 - A camera, for the time from touch to picture
 - A real game. The load on the graphics chip was drawn by a test program
 - NVIDIA, Intel and Qualcomm
-- Game controllers are not supported
+- Controllers in a real game. They work, but were only checked through Windows' own interface for them (XInput), and do not vibrate
 
 ## Repeating the measurements
 

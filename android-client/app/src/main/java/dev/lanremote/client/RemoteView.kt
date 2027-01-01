@@ -6,6 +6,7 @@ package dev.lanremote.client
 import android.annotation.SuppressLint
 import android.content.Context
 import android.text.InputType
+import android.os.Build
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -229,7 +230,7 @@ class RemoteView(c: Context) : ViewGroup(c), SurfaceHolder.Callback, Pad {
     }
     val systemKeyboardShown get() = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
     /** Keys of a connected keyboard, taken before Android's keyboard app: it would type them as well. */
-    override fun dispatchKeyEventPreIme(e: KeyEvent) = Keys.forPc(e) || super.dispatchKeyEventPreIme(e)
+    override fun dispatchKeyEventPreIme(e: KeyEvent) = Pads.key(e) || Keys.forPc(e) || super.dispatchKeyEventPreIme(e)
     override fun onCheckIsTextEditor() = true
     override fun onCreateInputConnection(out: EditorInfo): InputConnection {
         out.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -274,6 +275,8 @@ class RemoteView(c: Context) : ViewGroup(c), SurfaceHolder.Callback, Pad {
     private val period get() = (1e9 / (display?.refreshRate ?: 60f)).toLong()
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // A controller's sticks would otherwise wait for the next refresh of the display.
+        if (Build.VERSION.SDK_INT >= 30) requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK)
         Remote.onPointer = pointerListener
         Panel.radio(context, true)
         beat.start()

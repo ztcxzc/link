@@ -73,7 +73,7 @@ interface TestEvents { fun onSample(number: Int, micros: Int) }
 
 object Key {
     const val MOVE = 0; const val MOVE_BY = 1; const val BUTTON = 2; const val WHEEL = 3
-    const val KEY = 4; const val CHAR = 5; const val RELEASE_ALL = 6
+    const val KEY = 4; const val CHAR = 5; const val RELEASE_ALL = 6; const val PAD = 7
 }
 
 /** One second of measurements. Times are in milliseconds. */

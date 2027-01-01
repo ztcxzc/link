@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -53,11 +54,13 @@ class MainActivity : ComponentActivity() {
         setContent { Root(this) }
     }
     override fun onStart() { super.onStart(); Remote.entered() }
-    override fun onStop() { super.onStop(); Remote.left() }
-    override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) Remote.shareClipboard() }
+    override fun onStop() { super.onStop(); inFront = false; Remote.left() }
+    override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); inFront = has; if (has) Remote.shareClipboard() }
 
     /** While the desktop is shown, a connected keyboard belongs to the PC. */
-    override fun dispatchKeyEvent(e: KeyEvent) = Keys.forPc(e) || super.dispatchKeyEvent(e)
+    override fun dispatchKeyEvent(e: KeyEvent) = Pads.key(e) || Keys.forPc(e) || super.dispatchKeyEvent(e)
+    override fun dispatchGenericMotionEvent(e: MotionEvent) = Pads.motion(e) || super.dispatchGenericMotionEvent(e)
+    companion object { var inFront = false; private set }
 
     @Suppress("DEPRECATION")
     fun connect(t: Target) {

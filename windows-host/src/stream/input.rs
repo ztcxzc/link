@@ -6,6 +6,7 @@ use lanremote_proto::datagram::{Opener, Sealer};
 use lanremote_proto::input::{Event, HostState, Receiver};
 use lanremote_proto::control::MediaKeys;
 use super::gaming::Post;
+use super::pad::Pads;
 use super::road::Road;
 use lanremote_proto::fast::Feedback;
 use std::net::UdpSocket;
@@ -122,7 +123,9 @@ impl Link {
                         Event::MoveBy { dx, dy } if grabbed => send(&[mouse(MOUSEEVENTF_MOVE, dx as i32, dy as i32, 0)]),
                         e => held.apply(e, &rect),
                     };
-                    if let Some((clock, rest)) = rx.read_all(plain, apply) {
+                    let read = rx.read_all(plain, apply);
+                    held.pads.tell();
+                    if let Some((clock, rest)) = read {
                         self.next_input.store(rx.next(), Relaxed);
                         self.heard_us.store(arrived, Relaxed);
                         if gaming {
@@ -144,6 +147,8 @@ impl Link {
                     }
                 }
             }
+            // Also without news from the client: a controller plugged in just now only takes its state a moment later.
+            held.pads.tell();
             let quiet = last.map_or(Duration::MAX, |t| t.elapsed());
             if last.is_some() && quiet > Duration::from_millis(1500) && !self.silent.swap(true, Relaxed) {
                 // A key must not stay pressed because the Wi-Fi dropped.
@@ -162,10 +167,11 @@ impl Link {
 struct Held {
     keys: [bool; 256],
     buttons: [bool; 5],
+    pads: Pads,
 }
 impl Default for Held {
     fn default() -> Self {
-        Self { keys: [false; 256], buttons: [false; 5] }
+        Self { keys: [false; 256], buttons: [false; 5], pads: Pads::default() }
     }
 }
 
@@ -270,7 +276,11 @@ impl Held {
                 for button in 0..5 {
                     self.apply(Event::Button { button, down: false }, rect);
                 }
+                self.pads.let_go();
             }
+            Event::Pad { pad, on } => self.pads.plug(pad as usize, on),
+            Event::PadButtons { pad, buttons, left, right } => self.pads.change(pad as usize, |s| (s.buttons, s.left, s.right) = (buttons, left, right)),
+            Event::PadStick { pad, second, x, y } => self.pads.change(pad as usize, |s| if second { (s.rx, s.ry) = (x, y) } else { (s.lx, s.ly) = (x, y) }),
         }
     }
 }

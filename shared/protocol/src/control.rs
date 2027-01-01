@@ -105,6 +105,8 @@ pub struct HostInfo {
     pub link_mbps: u32,
     /// The PC understands `ToHost::Gaming`.
     pub gaming: bool,
+    /// Game controllers: 0 if the PC does not know about them, 1 if it lacks the driver, 2 if they work.
+    pub pads: u8,
 }
 
 /// The client's own display.
@@ -350,8 +352,8 @@ mod tests {
         let new = Stream { codec: Codec::H264, width: 2560, height: 1600, screen_width: 1920, screen_height: 1200, fps: 120, attention: true, gaming: false };
         assert_eq!(decode::<Stream>(&encode(&old)), Some(new));
         assert_eq!(postcard::from_bytes::<OldStream>(&encode(&new)).unwrap(), old);
-        let (old, new) = (OldInfo { folder: "x".into(), wireless: true, link_mbps: 9 }, HostInfo { folder: "x".into(), wireless: true, link_mbps: 9, gaming: true });
-        assert_eq!(decode::<HostInfo>(&encode(&old)), Some(HostInfo { gaming: false, ..new.clone() }));
+        let (old, new) = (OldInfo { folder: "x".into(), wireless: true, link_mbps: 9 }, HostInfo { folder: "x".into(), wireless: true, link_mbps: 9, gaming: true, pads: 2 });
+        assert_eq!(decode::<HostInfo>(&encode(&old)), Some(HostInfo { gaming: false, pads: 0, ..new.clone() }));
         assert_eq!(postcard::from_bytes::<OldInfo>(&encode(&new)).unwrap(), old);
     }
 

@@ -266,10 +266,10 @@ export! {
         let n = CONNECTIONS.lock().unwrap().map.get(&h).map(|c| c.host.name.clone()).unwrap_or_default();
         jstr(&env, &n)
     }
-    /// "wireless|link Mbps|folder on the PC".
+    /// "wireless|link Mbps|controllers|folder on the PC".
     fn Java_dev_lanremote_client_Native_hostInfo(env, h: jlong) -> jstring {
         let i = CONNECTIONS.lock().unwrap().map.get(&h).map(|c| c.info.clone()).unwrap_or_default();
-        jstr(&env, &format!("{}|{}|{}", i.wireless as u8, i.link_mbps, i.folder))
+        jstr(&env, &format!("{}|{}|{}|{}", i.wireless as u8, i.link_mbps, i.pads, i.folder))
     }
     /// Blocking. Uses up the connection. Calls onSample(number, microseconds) for each answer and
     /// returns sent, lost, average, min, max, jitter, Mbps, interruptions; null if it failed.
@@ -341,6 +341,13 @@ export! {
             4 => Event::Key { vk: e[1] as u8, down: e[2] != 0 },
             5 => Event::Char(char::from_u32(e[1] as u32)?),
             6 => Event::ReleaseAll,
+            // `a` is the controller and what of it, `b` the two or three values.
+            7 => { let (pad, b) = (e[1] as u8 & 3, e[2].to_le_bytes()); match e[1] >> 8 {
+                0 => Event::Pad { pad, on: e[2] != 0 },
+                1 => Event::PadButtons { pad, buttons: u16::from_le_bytes([b[0], b[1]]), left: b[2], right: b[3] },
+                n @ 2..=3 => Event::PadStick { pad, second: n == 3, x: i16::from_le_bytes([b[0], b[1]]), y: i16::from_le_bytes([b[2], b[3]]) },
+                _ => return None,
+            } }
             _ => return None,
         })).collect();
         s.input(&list);

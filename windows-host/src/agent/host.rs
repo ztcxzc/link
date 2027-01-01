@@ -508,6 +508,7 @@ impl Host {
             wireless: a.as_ref().is_some_and(|a| a.wireless),
             link_mbps: a.map_or(0, |a| a.mbps),
             gaming: true,
+            pads: 1 + crate::stream::pad::possible() as u8,
         }
     }
     pub fn answer(&self, a: Answer) {

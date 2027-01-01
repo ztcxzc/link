@@ -67,6 +67,9 @@ If the video of this PC's graphics chip cannot be used, step 1 finds that out an
 
 - Android's own keyboard, with a row for Esc, Tab, Ctrl, Alt, Win, Del, the arrows and F1 to F12.
 - Keyboards, mice and pens connected to the tablet.
+- Up to four game controllers connected to the tablet. Games on the PC see them as Xbox 360 controllers, with all buttons, sticks
+  and triggers. Windows only allows that with a driver: the PC needs the free
+  [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases), which is not part of LAN Remote. Without it, everything else works.
 - Permission prompts, the lock screen and Ctrl+Alt+Del.
 - Clicks and keys arrive exactly once and in order, also when packets get lost. If the connection breaks, everything
   that was held down is let go.
@@ -317,7 +320,8 @@ Measured on one pair of devices, an ASUS ROG Ally by cable and an HONOR Pad 9 ov
 ## Limits
 
 - Windows 10 and 11, 64-bit, on the PC. Android 9 and newer.
-- Gaming Mode has been tried on one tablet with a test window, not with a real game yet. Game controllers are not supported.
+- Gaming Mode has been tried on one tablet with a test window, not with a real game yet. Nor have controllers:
+  they were checked through Windows' own interface for them. They do not vibrate yet.
 - No sound, no printing, no second screen at the same time. The screen to show can be chosen.
 - One device at a time.
 - Only within one network. Guest networks often keep devices apart; then the two cannot see each other.
@@ -355,7 +359,7 @@ piece, number of repair pieces. Blocks have up to 100 pieces of data. Video is a
 builds on is, and the last input that had been applied. The client answers on the input socket with the last picture it could use, what is missing, and whether it needs a picture built around the gap.
 
 **Input** (UDP 52711): the client's clock, the pointer shape it knows, the number of the first event, then all events not yet confirmed: move, move by,
-button, wheel, key, character, release all. Positions run from 0 to 65535 across the screen. The answer carries the PC's clock, the
+button, wheel, key, character, release all, controller on or off, its buttons and triggers, one of its sticks. Positions run from 0 to 65535 across the screen. The answer carries the PC's clock, the
 number of the next event, and position, visibility and shape of the pointer, which the client draws itself.
 
 **Files** use a connection of their own: `Offer`, `Accept` with the position to continue from, `Data` up to 60 KB, `End` with the SHA-256, `Done`.

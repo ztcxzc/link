@@ -23,6 +23,12 @@ pub enum Event {
     Char(char),
     /// Lets go of everything, for example when the client loses focus.
     ReleaseAll,
+    /// A game controller, 0..=3, was connected or taken away. Older hosts ignore this one and the next two.
+    Pad { pad: u8, on: bool },
+    /// Everything on it that is pressed: buttons as XInput numbers them, triggers 0..=255.
+    PadButtons { pad: u8, buttons: u16, left: u8, right: u8 },
+    /// One of its sticks, the left one if `second` is false. Up and right are positive.
+    PadStick { pad: u8, second: bool, x: i16, y: i16 },
 }
 
 const SIZE: usize = 5;
@@ -40,6 +46,9 @@ impl Event {
             Event::Key { vk, down } => [4, vk, down as u8, 0, 0],
             Event::Char(c) => { let b = (c as u32).to_le_bytes(); [5, b[0], b[1], b[2], b[3]] }
             Event::ReleaseAll => [6, 0, 0, 0, 0],
+            Event::Pad { pad, on } => [7, pad, on as u8, 0, 0],
+            Event::PadButtons { pad, buttons, left, right } => two(8 + (pad & 3), buttons.to_le_bytes(), [left, right]),
+            Event::PadStick { pad, second, x, y } => two(12 + (pad & 3) * 2 + second as u8, x.to_le_bytes(), y.to_le_bytes()),
         });
     }
     fn read(b: &[u8]) -> Option<Self> {
@@ -52,6 +61,9 @@ impl Event {
             4 => Event::Key { vk: b[1], down: b[2] != 0 },
             5 => Event::Char(char::from_u32(u32::from_le_bytes([b[1], b[2], b[3], b[4]]))?),
             6 => Event::ReleaseAll,
+            7 if b[1] < 4 => Event::Pad { pad: b[1], on: b[2] != 0 },
+            n @ 8..=11 => Event::PadButtons { pad: n - 8, buttons: u16::from_le_bytes(p), left: b[3], right: b[4] },
+            n @ 12..=19 => Event::PadStick { pad: (n - 12) / 2, second: n % 2 == 1, x: i16::from_le_bytes(p), y: i16::from_le_bytes(q) },
             _ => return None,
         })
     }
@@ -69,8 +81,13 @@ impl Sender {
         // An unsent position is worthless once there is a newer one, but ids must stay contiguous,
         // so only the backlog that forms during an outage is thinned out.
         if self.waiting.len() >= MAX_EVENTS {
-            if let (Some(l @ Event::Move { .. }), Event::Move { .. }) = (self.waiting.back_mut(), &e) {
-                *l = e;
+            let newer = match (self.waiting.back(), &e) {
+                (Some(Event::Move { .. }), Event::Move { .. }) => true,
+                (Some(Event::PadStick { pad: p, second: s, .. }), Event::PadStick { pad, second, .. }) => (p, s) == (pad, second),
+                _ => false,
+            };
+            if newer {
+                *self.waiting.back_mut().unwrap() = e;
                 return;
             }
         }
@@ -171,7 +188,7 @@ mod tests {
     #[test]
     fn events_survive_heavy_loss_exactly_once() {
         let all: Vec<Event> = (0..3000u32)
-            .map(|i| match i % 8 {
+            .map(|i| match i % 11 {
                 0 => Event::Move { x: i as u16, y: 65535 },
                 1 => Event::Button { button: (i % 5) as u8, down: i % 2 == 0 },
                 2 => Event::Wheel { dx: -120, dy: i as i16 },
@@ -179,6 +196,9 @@ mod tests {
                 4 => Event::Char('ع'),
                 5 => Event::Char('😀'),
                 6 => Event::MoveBy { dx: -5, dy: 9 },
+                7 => Event::Pad { pad: (i % 4) as u8, on: i % 2 == 0 },
+                8 => Event::PadButtons { pad: (i % 4) as u8, buttons: i as u16 | 0x8000, left: 1, right: 255 },
+                9 => Event::PadStick { pad: (i % 4) as u8, second: i % 3 == 0, x: i16::MIN, y: i as i16 },
                 _ => Event::ReleaseAll,
             })
             .collect();

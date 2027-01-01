@@ -35,6 +35,7 @@ class App : Application() {
         LastPicture.init(this)
         Discovery.init(this)
         Remote.init(this)
+        Pads.open(this)
         Transfers.init(this)
         Updates.init(this)
     }
@@ -76,6 +77,8 @@ object Remote {
     var played by mutableStateOf<Pair<String, Timing>?>(null); private set
     /** The PC knows Gaming Mode. */
     var canPlay by mutableStateOf(false); private set
+    /** Game controllers on the PC: 0 if it is too old for them, 1 if it lacks the driver, 2 if they work. */
+    var pads by mutableStateOf(0); private set
     var problem by mutableStateOf<Problem?>(null)
     var pairing by mutableStateOf<Pairing?>(null); private set
     /** The desktop fills the screen; otherwise the session runs behind the other pages. */
@@ -206,7 +209,7 @@ object Remote {
             }
             return -11
         }
-        val info = Native.hostInfo(c).split("|", limit = 3)
+        val info = Native.hostInfo(c).split("|", limit = 4)
         step(g)
         val settings = settings(!viewer)
         val s = Native.start(c, settings + screen(), events)
@@ -214,7 +217,8 @@ object Remote {
         step(g)
         main.post {
             if (g != generation) { io.execute { Native.close(s) }; return@post }
-            Store.remember(SavedHost(Base64.encodeToString(key, Base64.NO_WRAP), Native.beaconId(key), name, t.address, t.port, info[0] == "1", info[1].toIntOrNull() ?: 0, info[2]))
+            Store.remember(SavedHost(Base64.encodeToString(key, Base64.NO_WRAP), Native.beaconId(key), name, t.address, t.port, info[0] == "1", info[1].toIntOrNull() ?: 0, info[3]))
+            pads = info[2].toIntOrNull() ?: 0
             target = full
             session = s
             attempt = 0
@@ -244,6 +248,7 @@ object Remote {
             main.removeCallbacks(tick)
             main.postDelayed(tick, 1000)
             shareClipboard()
+            Pads.announce()
             return
         }
         if (SystemClock.elapsedRealtime() - since > 10_000) {
@@ -420,7 +425,7 @@ object Remote {
         if (v) aside = false
         if (viewer == v || (v && phase == Phase.Idle)) return
         viewer = v
-        if (!v) input(Key.RELEASE_ALL, 0, 0)
+        if (!v) input(Key.RELEASE_ALL, 0, 0) else Pads.announce()
         applySettings()
     }
     val sessionSeconds: Int get() = if (startedAt == 0L) 0 else ((System.currentTimeMillis() - startedAt) / 1000).toInt()

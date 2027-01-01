@@ -36,12 +36,12 @@ features = [
   "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Registry", "Win32_Security",
   "Win32_Graphics_DirectWrite", "Win32_Graphics_Dwm", "Win32_Devices_Display", "Win32_Networking_NetworkListManager", "Win32_System_Com",
   "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_UI_Shell_Common", "Win32_System_Variant", "Win32_System_IO", "Win32_System_Time",
-  "Win32_Media", "Win32_Media_MediaFoundation", "Win32_Networking_WinHttp", "Win32_NetworkManagement_QoS", "Win32_System_Services", "Win32_System_Pipes", "Win32_System_RemoteDesktop", "Win32_System_StationsAndDesktops", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx",
+  "Win32_Media", "Win32_Media_MediaFoundation", "Win32_Networking_WinHttp", "Win32_NetworkManagement_QoS", "Win32_System_Services", "Win32_System_Pipes", "Win32_System_RemoteDesktop", "Win32_System_StationsAndDesktops", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx", "Win32_Devices_DeviceAndDriverInstallation",
 ]
 
 [dev-dependencies]
 lanremote-client = { path = "../shared/client" }
-windows = { version = "0.61", features = ["Win32_Graphics_Direct3D_Fxc"] }
+windows = { version = "0.61", features = ["Win32_Graphics_Direct3D_Fxc", "Win32_UI_Input_XboxController"] }
 
 [[example]]
 name = "encoder_lab"
