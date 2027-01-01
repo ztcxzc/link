@@ -3,8 +3,12 @@
 //! The stream worker: capture, encode, send, and apply input. Lives only as long as a session.
 
 mod capture;
+#[cfg(not(feature = "trace"))]
 mod color;
+#[cfg(feature = "trace")]
+pub mod color;
 mod encoder;
+pub mod gaming;
 mod input;
 mod mf;
 mod pace;
