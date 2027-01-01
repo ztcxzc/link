@@ -6,7 +6,7 @@ use crate::agent::discovery::Adapter;
 use crate::agent::host::{Answer, Entry, Tested};
 use crate::agent::store::{Device, Permissions, Settings};
 use crate::update::Newer;
-use lanremote_proto::control::{ClientStats, HostStats, Screen, Stream, StreamSettings};
+use lanremote_proto::control::{ClientStats, ClientTiming, HostStats, HostTiming, Screen, Stream, StreamSettings};
 use lanremote_proto::files::Item;
 use lanremote_proto::secure::PublicKey;
 use serde::{Deserialize, Serialize};
@@ -62,6 +62,12 @@ pub struct LiveView {
     /// Why another codec than the wanted one is in use.
     pub fallback: Option<String>,
     pub encoder: String,
+    /// The game that has Gaming Mode now. Empty if it has no name.
+    pub playing: Option<String>,
+    /// The last second of it.
+    pub timing: Option<(HostTiming, ClientTiming)>,
+    /// What the device decodes the running format with.
+    pub decoder: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

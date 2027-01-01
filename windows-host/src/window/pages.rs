@@ -14,7 +14,7 @@ use crate::agent::store::Settings;
 use crate::{helper, ipc, setup};
 use crate::stream::selftest::Finding;
 use crate::view::*;
-use lanremote_proto::control::{Codec, StreamSettings};
+use lanremote_proto::control::{ClientTiming, Codec, HostTiming, Spread, StreamSettings};
 use lanremote_proto::files::State as Progress;
 use lanremote_proto::secure::{fingerprint, PublicKey};
 use lanremote_proto::{CONTROL_PORT, INPUT_PORT, VIDEO_PORT};
@@ -33,6 +33,8 @@ const PAGES: [(Page, &str); 11] = [
 ];
 const NAV: f32 = 209.0;
 const HEAD: f32 = 61.0;
+/// More of it on the dashboard while Gaming Mode has a line of its own there.
+const HEAD_PLAYING: f32 = 81.0;
 const DASH: &str = "\u{2013}";
 const PROFILES: [&str; 6] = ["Set by the device", "Low latency", "Balanced", "High quality", "Maximum performance", "Custom"];
 
@@ -112,6 +114,30 @@ fn profile(i: u8, custom: StreamSettings) -> StreamSettings {
 }
 fn stages(s: &Sample) -> [(&'static str, u32, Color); 5] {
     [("Capture", s.host.capture_us, col::TEXT), ("Encode", s.host.encode_us, col::MUTED), ("Network", s.client.network_us, col::ACCENT), ("Decode", s.client.decode_us, col::OFF), ("Display", s.client.display_us, col::RAISED)]
+}
+fn playing(what: &str, game: &str) -> String { if game.is_empty() { what.into() } else { format!("{what}, {game}") } }
+fn game_stages(l: &LiveView) -> [(&'static str, Spread); 9] {
+    let (h, c) = l.timing.unwrap_or_default();
+    [("Capture", h.capture), ("Colours", h.colour), ("Encode", h.encode), ("Send", h.send), ("Network", c.network), ("Decode", c.decode), ("Display", c.display), ("Altogether", c.total), ("Input to picture", c.response)]
+}
+fn game_facts(l: &LiveView) -> [(&'static str, String); 12] {
+    let t = l.timing;
+    let v = |f: &dyn Fn(&HostTiming, &ClientTiming) -> String| t.as_ref().map_or(DASH.into(), |(h, c)| f(h, c));
+    [
+        ("Format", l.stream.map_or(DASH.into(), |s| codec(s.codec).into())),
+        // "HEVC, AMD AMF": the format has a row of its own.
+        ("Encoder", l.encoder.split_once(", ").map_or(l.encoder.as_str(), |e| e.1).into()),
+        ("Decoder", l.decoder.clone().unwrap_or(DASH.into())),
+        ("Picture", l.stream.map_or(DASH.into(), |s| format!("{} x {}", s.width, s.height))),
+        ("Frame rate", v(&|h, _| format!("{} fps", h.pictures))),
+        ("Data now", v(&|h, _| format!("{:.0} Mbps of {:.0} Mbps", h.bitrate_kbps as f32 / 1000.0, h.target_kbps as f32 / 1000.0))),
+        ("Repair data", v(&|h, _| format!("{} %", h.repair_percent))),
+        ("Lost", v(&|_, c| format!("{:.1} %", 100.0 * c.lost as f32 / (c.packets + c.lost).max(1) as f32))),
+        ("Sent again", v(&|h, _| h.repeated.to_string())),
+        ("Dropped", v(&|_, c| c.dropped.to_string())),
+        ("Built around a loss", v(&|h, _| h.bridges.to_string())),
+        ("New starts", v(&|h, _| h.starts.to_string())),
+    ]
 }
 fn total(s: &Sample) -> u32 { if s.client.total_us > 0 { s.client.total_us } else { 0 } }
 fn dropped(s: &Sample) -> String {
@@ -258,10 +284,11 @@ impl App {
         ui.begin();
         ui.blocked = s.approval.is_some() || self.wiz.offer;
         let body = rect(NAV, TITLE + 1.0, w - NAV, h - TITLE - 1.0 - 29.0);
-        let room = body.h - HEAD;
+        let head = if self.page == Page::Dashboard && s.live.as_ref().is_some_and(|l| l.playing.is_some()) { HEAD_PLAYING } else { HEAD };
+        let room = body.h - head;
         self.scroll = self.scroll.clamp(0.0, (self.height - room).max(0.0));
         ui.c.fill(body, col::BG);
-        let top = body.y + HEAD;
+        let top = body.y + head;
         let y = top - self.scroll;
         ui.clip = Some(rect(body.x, top, body.w, room));
         let area = rect(body.x, y, body.w, room);
@@ -292,7 +319,7 @@ impl App {
             ui.c.fill(rect(w - 5.0, (top + self.scroll * k).min(top + room - bar), 3.0, bar), col::LINE);
         }
         ui.clip = None;
-        self.head(ui, &s, rect(body.x, body.y, body.w, HEAD));
+        self.head(ui, &s, rect(body.x, body.y, body.w, head));
         self.chrome(ui, &s, w, h);
         if let Some(a) = &s.approval {
             ui.c.shade(70);
@@ -388,7 +415,11 @@ impl App {
                         let x = ui.text(x + 16.0, y, st::MEDIUM, ink, if l.silent.is_some() { "Not answering" } else { &l.name }) + 24.0;
                         let x = ui.text(x, y + 2.0, st::CAPTION, col::MUTED, if l.silent.is_some() { &l.name } else { "Session time" }) + 8.0;
                         ui.text(x, y, st::MONO, col::TEXT, &span(l.silent.unwrap_or(l.seconds)));
-                        if ui.button_right(right, by, "End session", Kind::Fault, true).0 { say(Command::EndSession) }
+                        if let Some(g) = &l.playing {
+                            let x = ui.text(r.x + 24.0, r.y + 49.0, st::CAPTION, col::MUTED, "Profile") + 9.0;
+                            ui.c.text(&playing("Gaming Mode", g), rect(x, r.y + 49.0, right - 130.0 - x, 16.0), st::CAPTION_M, col::ACCENT, Align::Left);
+                        }
+                        if ui.button_right(right, by + if l.playing.is_some() { 10.0 } else { 0.0 }, "End session", Kind::Fault, true).0 { say(Command::EndSession) }
                     }
                     (_, Some((n, t))) => {
                         let x = ui.text(x + 16.0, y, st::MEDIUM, ink, "Waiting for the device") + 24.0;
@@ -1125,8 +1156,41 @@ impl App {
         v.push(("Network", "Listening port".into(), Some(s.blocked.is_none()), format!("TCP {}", s.port), s.blocked.clone().unwrap_or_else(|| "Open for devices on the local network".into())));
         v
     }
-    fn diagnostics(&mut self, ui: &mut Ui, s: &State, a: Rect) -> f32 {
+    /// What the last second of a game took. Nothing while none is shown.
+    fn gaming(&self, ui: &mut Ui, s: &State, a: Rect) -> f32 {
+        let Some((l, g)) = s.live.as_ref().and_then(|l| Some((l, l.playing.as_ref()?))) else { return a.y };
         let (x, w, y) = (a.x + 24.0, a.w - 49.0, a.y);
+        ui.text(x, y + 19.0, st::SECTION, col::TEXT, "Gaming Mode");
+        ui.c.text(&playing("Active", g), rect(x + 200.0, y + 19.0, w - 200.0, 16.0), st::CAPTION_M, col::ACCENT, Align::Right);
+        let (y, row, facts) = (y + 44.0, 25.0, game_facts(l));
+        let (h, lw) = (row * facts.len() as f32, (w * 0.574).round());
+        ui.c.panel(rect(x, y, w, h), col::SURFACE, col::LINE);
+        ui.c.vline(x + lw, y, h, col::LINE);
+        let put = |ui: &mut Ui, n: usize, t: &[String; 5], name: Style, first: Style, c: [Color; 3]| {
+            let ry = y + n as f32 * row;
+            if n > 0 { ui.c.hline(x + 1.0, ry, lw - 1.0, col::LINE) }
+            ui.c.text(&t[0], rect(x + 16.0, ry, 150.0, row), name, c[0], Align::Left);
+            for i in 1..5 {
+                let to = x + 16.0 + (lw - 32.0) * (0.245 + 0.1835 * i as f32).min(1.0);
+                ui.c.text(&t[i], rect(to - 110.0, ry, 110.0, row), first, if i == 1 { c[1] } else { c[2] }, Align::Right);
+            }
+        };
+        put(ui, 0, &["Stage", "Half", "95 %", "99 %", "Slowest"].map(String::from), st::CAPTION_M, st::CAPTION_M, [col::MUTED; 3]);
+        for (i, (n, v)) in game_stages(l).into_iter().enumerate() {
+            put(ui, i + 1, &[n.into(), ms(v[0]), ms(v[2]), ms(v[3]), ms(v[4])], st::CAPTION_M, st::MONO_S, [col::TEXT, col::TEXT, col::MUTED]);
+        }
+        for (i, (n, v)) in facts.iter().enumerate() {
+            let ry = y + i as f32 * row;
+            if i > 0 { ui.c.hline(x + lw, ry, w - lw - 1.0, col::LINE) }
+            ui.c.text(n, rect(x + lw + 16.0, ry, 120.0, row), st::CAPTION, col::MUTED, Align::Left);
+            ui.c.text(v, rect(x + lw + 130.0, ry, w - lw - 146.0, row), st::MONO_S, col::TEXT, Align::Right);
+        }
+        ui.text(x, y + h + 10.0, st::CAPTION, col::MUTED, "Times that involve both devices compare their clocks and are estimates.");
+        ui.c.hline(a.x, y + h + 41.0, a.w, col::LINE);
+        y + h + 42.0
+    }
+    fn diagnostics(&mut self, ui: &mut Ui, s: &State, a: Rect) -> f32 {
+        let (x, w, y) = (a.x + 24.0, a.w - 49.0, self.gaming(ui, s, a));
         ui.text(x, y + 25.0, st::SECTION, col::TEXT, "Self-tests");
         let checks = self.checks(s);
         let rows: Vec<Vec<_>> = checks.iter().map(|(g, n, r, m, d)| {
@@ -1161,6 +1225,12 @@ impl App {
         for a in &s.adapters { o += &format!("Adapter: {} {} {}/{}\r\n", a.description, link(a.mbps), a.address, a.prefix) }
         o += "\r\nChecks\r\n";
         for (g, n, r, m, d) in self.checks(s) { o += &format!("{:<9}{n}: {} {m} {d}\r\n", g, match r { Some(true) => "pass", Some(false) => "FAIL", None => "not run" }) }
+        if let Some((l, g)) = s.live.as_ref().and_then(|l| Some((l, l.playing.as_ref()?))) {
+            o += &format!("\r\n{}\r\n", playing("Gaming Mode", g));
+            for (n, v) in game_stages(l) { o += &format!("{n}: half {}, 90 % {}, 95 % {}, 99 % {}, slowest {}\r\n", ms(v[0]), ms(v[1]), ms(v[2]), ms(v[3]), ms(v[4])) }
+            for (n, v) in game_facts(l) { o += &format!("{n}: {v}\r\n") }
+            o += "Times that involve both devices compare their clocks and are estimates.\r\n";
+        }
         o += "\r\nLog\r\n";
         for e in &self.log { o += &format!("{} {:?} {}: {}\r\n", date(e.time_ms) + &clock(e.time_ms)[5..], e.level, e.event, e.detail) }
         o
@@ -1376,7 +1446,12 @@ mod tests {
             paused: false, settings: Settings { profile: if busy { 5 } else { 0 }, ..Settings::default() }, devices: if busy { vec![device(1, "HONOR Pad 9", true), device(2, "Living room tablet", false)] } else { vec![] },
             code: busy.then(|| ("123456".into(), 252)), burned: false, asking: None, fresh: None, update: UpdateView::default(),
             approval: (state == 2).then(|| ApprovalView { name: "HONOR Pad 9".into(), address: "192.168.1.20".into(), fingerprint: "0F1E 2D3C 4B5A 6978 8796 A5B4 C3D2 E1F0".into(), seconds_left: 24 }),
-            live: (state == 1).then(|| LiveView { key: [1; 32], name: "HONOR Pad 9".into(), address: "192.168.1.20".into(), seconds: 6138, stream: Some(stream), settings: StreamSettings::default(), screen: Screen { width: 2560, height: 1600, hz: 60 }, host: numbers(0).host, client: numbers(0).client, silent: None, encoder: "HEVC, AMD AMF".into(), fallback: None }),
+            live: (state == 1 || state == 4).then(|| LiveView { key: [1; 32], name: "HONOR Pad 9".into(), address: "192.168.1.20".into(), seconds: 6138, stream: Some(stream), settings: StreamSettings::default(), screen: Screen { width: 2560, height: 1600, hz: 60 }, host: numbers(0).host, client: numbers(0).client, silent: None, encoder: "HEVC, AMD AMF".into(), fallback: None, decoder: Some("c2.qti.hevc.decoder".into()),
+                playing: (state == 4).then(|| "Example Game".into()),
+                timing: (state == 4).then(|| (
+                    HostTiming { pictures: 119, skipped: 1, bitrate_kbps: 92_000, peak_kbps: 110_000, target_kbps: 128_000, repair_percent: 7, repeated: 3, bridges: 1, starts: 0, capture: [420, 600, 680, 850, 1200], colour: [180, 240, 260, 340, 510], encode: [1840, 2300, 2450, 2920, 3600], send: [120, 190, 210, 300, 480], interval: [8300; 5], input: [90; 5] },
+                    ClientTiming { pictures: 119, packets: 9000, lost: 18, network: [1900, 2500, 2800, 3950, 6400], decode: [1450, 1900, 2100, 2650, 3400], display: [820, 1000, 1150, 1400, 1850], total: [6730, 8100, 8900, 10_850, 14_200], response: [11_200, 13_900, 14_600, 17_400, 22_100], ..Default::default() },
+                )) }),
             missing: (state == 3).then(|| ("HONOR Pad 9".into(), 12)),
             transfers: if busy { vec![item(1, "Holiday/photo 1.jpg", true, 24_000_000, Progress::Active), item(2, "report.pdf", false, 48_000_000, Progress::Verified), item(3, "film.mkv", true, 9_000_000, Progress::Paused), item(4, "notes.txt", false, 0, Progress::Failed("The disk is full".into()))] } else { vec![] },
             files_connected: busy,
@@ -1420,7 +1495,7 @@ mod tests {
     /// Draws every page in every state. With OUT set to a folder, the pictures are kept there.
     #[test]
     fn every_page_draws_in_every_state() {
-        std::thread::scope(|t| for (state, name, scale) in [(0, "empty", 1.0), (1, "live", 1.0), (2, "asking", 1.0), (3, "fault", 1.0), (1, "large", 1.75)] {
+        std::thread::scope(|t| for (state, name, scale) in [(0, "empty", 1.0), (1, "live", 1.0), (2, "asking", 1.0), (3, "fault", 1.0), (1, "large", 1.75), (4, "gaming", 1.0)] {
             t.spawn(move || {
                 let (w, h) = ((1280.0 * scale) as i32, (800.0 * scale) as i32);
                 let mut ui = Ui::new(Canvas::new(w, h, scale).unwrap());

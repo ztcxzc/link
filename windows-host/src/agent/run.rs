@@ -435,6 +435,7 @@ fn state(a: &Agent) -> State {
     let live = locked(&h.live).as_ref().map(|l| LiveView {
         key: l.key, name: l.name.clone(), address: l.address.to_string(), seconds: l.since.elapsed().as_secs() as u32, stream: l.stream, settings: l.settings, screen: l.screen,
         host: l.host, client: l.client, silent: l.silent_since.map(|t| t.elapsed().as_secs() as u32), fallback: l.fallback.clone(), encoder: l.encoder.clone(),
+        playing: l.playing.clone(), timing: l.timing, decoder: l.stream.and_then(|s| l.gaming.as_ref()?.decoders.iter().find(|d| d.codec == s.codec).map(|d| d.name.clone())),
     });
     let approval = locked(&h.approval).as_ref().map(|p| ApprovalView {
         name: p.name.clone(), address: p.address.clone(), fingerprint: fingerprint(&p.key),
