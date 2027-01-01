@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 
-private enum class Menu { Touch, Zoom, Quality, More }
+private enum class Menu { Touch, Zoom, Quality, Gaming, More }
 
 @Composable
 fun Viewer(go: (Page) -> Unit) {
@@ -101,7 +101,9 @@ fun Viewer(go: (Page) -> Unit) {
                         when (m) {
                             Menu.Touch -> { Head("Touch"); Touch.entries.forEach { t -> Pick(t.label, t.text, t == Store.touch) { Store.touch(t) } } }
                             Menu.Zoom -> { Head("Zoom"); Scale.entries.forEach { s -> Pick(s.label, s.text, s == Store.scale) { Store.scale(s) } } }
-                            Menu.Quality -> {
+                            // While a game is shown, everyday quality has nothing to say.
+                            Menu.Gaming -> GamingMenu()
+                            Menu.Quality -> if (Remote.playing != null) GamingMenu() else {
                                 Head("Quality")
                                 Profile.entries.forEach { p -> Pick(p.label, p.text, p == Store.profile) { Store.profile(p); Remote.applySettings() } }
                                 LiveNumbers()
@@ -110,6 +112,7 @@ fun Viewer(go: (Page) -> Unit) {
                                 Item(Icons.lock, "Ctrl Alt Del", if (stream?.attention == true) null else "Needs lock screen access. Switch it on in the PC app under Security.", stream?.attention == true) { Remote.secureAttention(); close() }
                                 val pad = Store.touch == Touch.Trackpad
                                 Item(Icons.trackpad, "Trackpad mode", on = pad) { Store.touch(if (pad) Touch.Direct else Touch.Trackpad) }
+                                Item(Icons.quality, "Gaming Mode", Store.gaming.label) { menu = Menu.Gaming }
                                 Item(Icons.rotate, "Turn with the ${Look.device}", on = Store.rotate) { Store.rotate(!Store.rotate) }
                                 Item(Icons.numbers, "Show live numbers", on = Store.overlay) { Store.overlay(!Store.overlay) }
                                 Item(Icons.settings, "Settings") { go(Page.Settings) }
@@ -182,6 +185,15 @@ private fun Tool(i: ImageVector, label: String, on: Boolean, onClick: () -> Unit
 @Composable private fun Head(t: String) = Txt(t, T.panel, modifier = Modifier.padding(bottom = 8.dp))
 
 @Composable
+private fun GamingMenu() {
+    Txt("Gaming Mode", T.panel)
+    val p = Remote.playing
+    Txt(when { !Remote.canPlay -> "Update the app on your PC to use it"; p == null -> "Waiting for a game"; p.isEmpty() -> "On"; else -> "On for $p" }, T.small, C.muted, Modifier.padding(bottom = 8.dp), 1)
+    Gaming.entries.forEach { g -> Pick(g.label, g.text, g == Store.gaming) { Store.gaming(g); Remote.applyGaming() } }
+    LiveNumbers()
+}
+
+@Composable
 private fun LiveNumbers() = Row(Modifier.fillMaxWidth().height(56.dp).press(Role.Switch) { Store.overlay(!Store.overlay) }, Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt("Show live numbers"); Switch(Store.overlay) }
 
 @Composable
@@ -195,15 +207,25 @@ private fun Item(i: ImageVector, name: String, text: String? = null, enabled: Bo
 @Composable
 private fun Numbers(modifier: Modifier) {
     val s = Remote.stats
+    val t = Remote.timing.takeIf { Remote.playing != null }
     Column(modifier.width(264.dp).clip(panel).background(C.raised).padding(20.dp, 16.dp)) {
+        if (Remote.playing != null) Txt("Gaming Mode", T.small, C.accent, Modifier.padding(bottom = 4.dp))
         Row(Modifier.fillMaxWidth()) {
             @Composable fun big(v: String, n: String) = Column(Modifier.weight(1f)) { Txt(v, T.panel, lines = 1); Txt(n, T.small, C.muted, lines = 1) }
-            big(s?.takeIf { it.total > 0 }?.let { ms(it.total) } ?: "–", "Delay")
+            big((t?.total?.half ?: s?.total)?.takeIf { it > 0 }?.let(::ms) ?: "–", "Delay")
             // Windows sends nothing new while the desktop stands still, so a low number is no fault by itself.
-            big(s?.let { "%.0f".format(it.hostFps) } ?: "–", "Pictures / s")
+            big(t?.pictures?.toString() ?: s?.let { "%.0f".format(it.hostFps) } ?: "–", "Pictures / s")
         }
         Spacer(Modifier.height(12.dp))
         @Composable fun row(n: String, v: String?, c: Color = C.text) = Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), Arrangement.SpaceBetween) { Txt(n, T.small, C.muted); Txt(v ?: "–", T.small, c) }
+        if (t != null) {
+            Remote.stream?.let { row("Format", it.codec); row("Size", "${it.width} × ${it.height}") }
+            row("On the PC", ms(t.capture.half + t.colour.half + t.encode.half + t.send.half))
+            row("On the way", ms(t.network.half)); row("Unpacking", ms(t.decode.half)); row("Showing", ms(t.display.half))
+            row("Touch to picture", t.response.half.takeIf { it > 0 }?.let(::ms))
+            row("Data", mbps(t.mbps)); row("Lost", percent(t.loss), if (t.loss >= 3) C.bad else C.text); row("Dropped", "${t.dropped}")
+            return@Column
+        }
         row("On the PC", s?.let { ms(it.capture + it.encode) })
         row("On the way", s?.let { ms(it.network) })
         row("Unpacking", s?.let { ms(it.decode) })

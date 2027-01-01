@@ -17,7 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-enum class Section { General, Picture, Touch, Safety, About }
+enum class Section { General, Picture, Gaming, Touch, Safety, About }
 
 @Composable
 fun SettingsPage(activity: MainActivity) {
@@ -25,7 +25,7 @@ fun SettingsPage(activity: MainActivity) {
     var open by remember { mutableStateOf<Section?>(null) }
     var licenses by remember { mutableStateOf(false) }
     if (licenses) return Licenses { licenses = false }
-    @Composable fun content(s: Section) = when (s) { Section.General -> General(); Section.Picture -> Picture(activity); Section.Touch -> Touching(); Section.Safety -> Safety(activity); Section.About -> About(activity) { licenses = true } }
+    @Composable fun content(s: Section) = when (s) { Section.General -> General(); Section.Picture -> Picture(activity); Section.Gaming -> Games(activity); Section.Touch -> Touching(); Section.Safety -> Safety(activity); Section.About -> About(activity) { licenses = true } }
     if (!Look.wide) {
         val s = open
         BackHandler(s != null) { open = null }
@@ -71,6 +71,7 @@ fun SettingsPage(activity: MainActivity) {
 private fun summary(s: Section) = when (s) {
     Section.General -> if (Store.auto) "Connects by itself" else "Connects when you ask"
     Section.Picture -> "${Store.profile?.label ?: "Your own mix"}, ${Panel.fps()} per second"
+    Section.Gaming -> Store.gaming.text.removeSuffix(".")
     Section.Touch -> Store.touch.text.removeSuffix(".")
     Section.Safety -> when (val n = Store.hosts.size) { 0 -> "No PC paired yet"; 1 -> "One PC paired"; else -> "$n PCs paired" }
     Section.About -> "Version ${BuildConfig.VERSION_NAME}"
@@ -123,6 +124,25 @@ private fun Picture(activity: MainActivity) {
     Option("Video format", if (Decoders.hasHevc) "HEVC looks better at the same speed." else "This ${Look.device} has no HEVC decoder.", !Decoders.hasHevc) { Choice(listOf(false, true), Store.h264 || !Decoders.hasHevc, { if (it) "H.264" else "HEVC" }, Modifier.fillMaxWidth(), off = { !it && !Decoders.hasHevc }) { changed { Store.h264(it) } } }
     Option("Most data", "Mbit per second. Lower it if others need the Wi-Fi.", true) { Choice(listOf(35, 50, 80, 120), Store.mbps, { "$it" }, Modifier.fillMaxWidth()) { changed { Store.mbps(it) } } }
     Toggle("Cool down when hot", "Sends less data if the ${Look.device} gets very warm.", Store.coolDown) { Store.coolDown(it); Remote.reportThermal() }
+}
+
+/** None of this changes anything about everyday use. */
+@Composable
+private fun Games(activity: MainActivity) {
+    fun changed(f: () -> Unit) { f(); Remote.applyGaming() }
+    val hz = Panel.hz(Panel.of(activity))
+    val (long, short) = Panel.size(activity)
+    Option("Gaming Mode", Store.gaming.text, true) { Choice(Gaming.entries, Store.gaming, { it.label }, Modifier.fillMaxWidth()) { changed { Store.gaming(it) } } }
+    Option("Quality", listOf("The PC spends the least time on each picture.", "Clear pictures with little delay.", "The PC spends more time on each picture.")[Store.gamePreset]) { Choice(listOf(0, 1, 2), Store.gamePreset, { Profile.entries[it].label }, Modifier.fillMaxWidth()) { changed { Store.gamePreset(it) } } }
+    val sizes = listOf(1280, 1920, 2560).distinctBy { Decoders.size(long, short, it, it * 5 / 8) }
+    val size = sizes.firstOrNull { it >= Store.gameSize } ?: sizes.last()
+    if (sizes.size > 1) Option("Largest picture", "Smaller ones arrive sooner.") { Choice(sizes, size, { n -> Decoders.size(long, short, n, n * 5 / 8).let { "${it.first} × ${it.second}" } }, Modifier.fillMaxWidth()) { changed { Store.gameSize(it) } } }
+    val most = if (hz < 85) 120 else hz.coerceAtMost(120)
+    Option("Pictures per second", if (hz < 85) "This ${Look.device}'s screen shows $hz." else "More means less delay.", hz < 85) { Choice(listOf(60, most), if (Store.gameFps > 60 && hz >= 85) most else 60, { "$it" }, Modifier.fillMaxWidth(), off = { it > 60 && hz < 85 }) { changed { Store.gameFps(if (it > 60) 120 else 60) } } }
+    Option("Most data", "Mbit per second. It stays inside your own network.", true) { Choice(listOf(60, 100, 150, 250), Store.gameMbps, { "$it" }, Modifier.fillMaxWidth()) { changed { Store.gameMbps(it) } } }
+    Option("Video format", "Best takes what is quickest on both devices.", true) { Choice(listOf(-1, 0, 2, 1), Store.gameCodec.takeIf { it < 0 || Decoders.has(it) } ?: -1, { if (it < 0) "Best" else CODECS[it] }, Modifier.fillMaxWidth(), off = { it >= 0 && !Decoders.has(it) }) { changed { Store.gameCodec(it) } } }
+    Option("Skip late pictures", "Newer ones come first when this ${Look.device} falls behind by this much.") { Choice(listOf(8, 16, 33), Store.gameWait, { "$it ms" }, Modifier.fillMaxWidth()) { changed { Store.gameWait(it) } } }
+    if (Remote.phase == Phase.Live && !Remote.canPlay) Txt("The app on your PC is older and does not know Gaming Mode yet.", T.small, C.muted, Modifier.padding(top = 16.dp))
 }
 
 @Composable
