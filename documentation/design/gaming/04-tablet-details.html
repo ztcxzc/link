@@ -1,0 +1,220 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>14. Tablet Connection - Details - LAN Remote</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0E0F11',
+        'surface-raised': '#1A1C20',
+        'surface-elevated': '#24272C',
+        'surface-selected': '#32363D',
+        'on-surface': '#F4F5F6',
+        'on-surface-muted': '#A3A8B0',
+        'accent': '#5EB1FF',
+        'on-accent': '#0E0F11',
+        'status-on': '#5BD08B',
+        'status-leave': '#FF6B61',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'button': '12px',
+        'panel': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Schibsted Grotesk"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-lg-medium': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex items-start justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="w-[1280px] min-h-[800px] bg-surface flex flex-col">
+
+    <!-- 72dp Top Bar -->
+    <header class="h-[72px] px-lg flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-lg">
+        <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">LAN Remote</span>
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="h-12 px-base bg-accent text-on-accent rounded-button inline-flex items-center justify-center gap-sm transition-opacity duration-state-change ease-state-change hover:opacity-90">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium">Back to desktop</span>
+        </button>
+      </div>
+
+      <nav data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" aria-label="Main navigation">
+        <div role="tablist" class="flex items-center gap-lg">
+          <button role="tab" aria-selected="false" class="relative py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">PC</span>
+          </button>
+          <button role="tab" aria-selected="false" class="relative py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Files</span>
+          </button>
+          <button role="tab" aria-selected="true" class="relative py-sm text-accent flex flex-col items-center">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Connection</span>
+            <span class="absolute bottom-0 w-6 h-xs bg-accent rounded-full" aria-hidden="true"></span>
+          </button>
+          <button role="tab" aria-selected="false" class="relative py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-lg pt-lg pb-xl flex flex-col">
+      <div class="flex items-center gap-md">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to Connection" class="w-12 h-12 -ml-md rounded-full bg-transparent text-on-surface inline-flex items-center justify-center hover:bg-surface-raised transition-colors duration-state-change ease-state-change">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface">Details</h1>
+      </div>
+
+      <!-- Wide Gaming Mode Panel -->
+      <section class="mt-lg bg-surface-raised rounded-panel p-lg flex flex-col" aria-labelledby="gaming-mode-details-title">
+        <h2 id="gaming-mode-details-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Gaming Mode</h2>
+
+        <!-- Timing Breakdown Table (no divider lines) -->
+        <table class="mt-lg w-full border-collapse text-left">
+          <thead>
+            <tr>
+              <th class="pb-md font-normal"></th>
+              <th class="pb-md text-right font-normal">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Half</span>
+              </th>
+              <th class="pb-md text-right font-normal">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">95 of 100</span>
+              </th>
+              <th class="pb-md text-right font-normal">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Slowest</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="py-sm"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Taking the picture</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">1.8 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">3.1 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">5.4 ms</span></td>
+            </tr>
+            <tr>
+              <td class="py-sm"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Packing it</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">3.3 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">5.2 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">7.9 ms</span></td>
+            </tr>
+            <tr>
+              <td class="py-sm"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">On the way</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">3.0 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">4.8 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">9.2 ms</span></td>
+            </tr>
+            <tr>
+              <td class="py-sm"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Unpacking it</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">7.8 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">10.4 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">14.1 ms</span></td>
+            </tr>
+            <tr>
+              <td class="py-sm"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Showing it</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">4.2 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">5.6 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">8.0 ms</span></td>
+            </tr>
+            <tr>
+              <td class="py-sm"><span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium text-on-surface">Altogether</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium text-on-surface tabular-nums">18.0 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium text-on-surface tabular-nums">24.5 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium text-on-surface tabular-nums">33.2 ms</span></td>
+            </tr>
+            <tr>
+              <td class="py-sm"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Touch to picture</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">31.0 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">38.2 ms</span></td>
+              <td class="py-sm text-right"><span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">47.5 ms</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Four Facts in a Row -->
+        <dl class="mt-lg grid grid-cols-4 gap-lg">
+          <div class="flex flex-col gap-xs">
+            <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Format</dt>
+            <dd data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">HEVC</dd>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Data now</dt>
+            <dd data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">92 Mbps</dd>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">At most</dt>
+            <dd data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">104 Mbps</dd>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">This hour</dt>
+            <dd data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">38 GB</dd>
+          </div>
+        </dl>
+
+        <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted mt-lg">Times across both devices are estimates.</p>
+      </section>
+    </main>
+
+  </div>
+
+
+</body></html>

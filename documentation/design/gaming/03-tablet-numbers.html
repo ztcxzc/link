@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>13. Tablet Desktop - Live Numbers - LAN Remote</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0E0F11',
+        'surface-raised': '#1A1C20',
+        'surface-elevated': '#24272C',
+        'surface-selected': '#32363D',
+        'on-surface': '#F4F5F6',
+        'on-surface-muted': '#A3A8B0',
+        'accent': '#5EB1FF',
+        'on-accent': '#0E0F11',
+        'status-on': '#5BD08B',
+        'status-leave': '#FF6B61',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'button': '12px',
+        'panel': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Schibsted Grotesk"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-lg-medium': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex items-start justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="w-[1280px] h-[800px] relative overflow-hidden bg-surface">
+
+    <!-- Dark Placeholder for Running Game (no toolbar) -->
+    <div class="w-full h-full bg-surface flex items-center justify-center" aria-label="Example Game running on remote desktop">
+      <div class="w-[1120px] h-[640px] rounded-panel bg-surface-raised/30 flex items-center justify-center">
+        <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface-muted">Example Game</span>
+      </div>
+    </div>
+
+    <!-- Top-Left Live Numbers Panel (264px wide) -->
+    <aside aria-label="Live streaming numbers" class="absolute top-margin left-margin w-[264px] bg-surface-raised rounded-panel p-base flex flex-col">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-accent">Gaming Mode</span>
+
+      <!-- Two Large Figures Side by Side -->
+      <div class="mt-md grid grid-cols-2 gap-md">
+        <div class="flex flex-col">
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">18 ms</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Delay</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">120</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Pictures / s</span>
+        </div>
+      </div>
+
+      <!-- Small Rows: Name Left, Value Right -->
+      <dl class="mt-base flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Format</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface">HEVC</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Size</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">2560 x 1600</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">On the PC</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">5.1 ms</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">On the way</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">3.0 ms</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Unpacking</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">7.8 ms</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Showing</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">4.2 ms</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Touch to picture</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">31 ms</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Data</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">92 Mbps</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Lost</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">0.2 %</dd>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Dropped</dt>
+          <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">0</dd>
+        </div>
+      </dl>
+    </aside>
+
+  </div>
+
+
+</body></html>
+

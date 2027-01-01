@@ -1,0 +1,272 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>11. Tablet Settings - Gaming - LAN Remote</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0E0F11',
+        'surface-raised': '#1A1C20',
+        'surface-elevated': '#24272C',
+        'surface-selected': '#32363D',
+        'on-surface': '#F4F5F6',
+        'on-surface-muted': '#A3A8B0',
+        'accent': '#5EB1FF',
+        'on-accent': '#0E0F11',
+        'status-on': '#5BD08B',
+        'status-leave': '#FF6B61',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'button': '12px',
+        'panel': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'margin': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Schibsted Grotesk"', 'sans-serif'],
+        'label': ['"Schibsted Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-lg-medium': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex items-start justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="w-[1280px] min-h-[800px] bg-surface flex flex-col">
+
+    <!-- 72dp Top Bar -->
+    <header class="h-[72px] px-lg flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-lg">
+        <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">LAN Remote</span>
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="h-12 px-base bg-accent text-on-accent rounded-button inline-flex items-center justify-center gap-sm transition-opacity duration-state-change ease-state-change hover:opacity-90">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium">Back to desktop</span>
+        </button>
+      </div>
+
+      <nav data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" aria-label="Main navigation">
+        <div role="tablist" class="flex items-center gap-lg">
+          <button role="tab" aria-selected="false" class="relative py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">PC</span>
+          </button>
+          <button role="tab" aria-selected="false" class="relative py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Files</span>
+          </button>
+          <button role="tab" aria-selected="false" class="relative py-sm text-on-surface-muted hover:text-on-surface">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Connection</span>
+          </button>
+          <button role="tab" aria-selected="true" class="relative py-sm text-accent flex flex-col items-center">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+            <span class="absolute bottom-0 w-6 h-xs bg-accent rounded-full" aria-hidden="true"></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-lg pt-lg pb-xl flex flex-col">
+      <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface">Settings</h1>
+
+      <div class="mt-lg flex-1 grid grid-cols-[280px_1fr] gap-2xl items-start">
+        <!-- 280dp Left Category List -->
+        <nav aria-label="Settings sections" class="w-[280px]">
+          <ul class="flex flex-col gap-xs">
+            <li>
+              <a href="#general" class="h-14 px-base rounded-button text-on-surface-muted hover:text-on-surface flex items-center">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg">General</span>
+              </a>
+            </li>
+            <li>
+              <a href="#picture" class="h-14 px-base rounded-button text-on-surface-muted hover:text-on-surface flex items-center">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg">Picture</span>
+              </a>
+            </li>
+            <li>
+              <a href="#gaming" aria-current="page" class="h-14 px-base rounded-button bg-surface-raised text-accent flex items-center">
+                <span data-design-text-token="body-lg-medium" class="font-body text-body-lg-medium">Gaming</span>
+              </a>
+            </li>
+            <li>
+              <a href="#touch" class="h-14 px-base rounded-button text-on-surface-muted hover:text-on-surface flex items-center">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg">Touch</span>
+              </a>
+            </li>
+            <li>
+              <a href="#safety" class="h-14 px-base rounded-button text-on-surface-muted hover:text-on-surface flex items-center">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg">Safety</span>
+              </a>
+            </li>
+            <li>
+              <a href="#about" class="h-14 px-base rounded-button text-on-surface-muted hover:text-on-surface flex items-center">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg">About</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Right Side: Segmented Controls (360px) -->
+        <section class="flex flex-col gap-lg" aria-label="Gaming settings">
+
+          <!-- 1. Gaming Mode -->
+          <div class="min-h-[64px] flex items-center justify-between gap-lg">
+            <div class="flex flex-col">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Gaming Mode</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Starts with a game and ends with it.</span>
+            </div>
+            <div class="w-[360px] h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-3 gap-xs shrink-0" role="radiogroup" aria-label="Gaming Mode">
+              <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Automatic</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Always</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Off</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Quality -->
+          <div class="min-h-[64px] flex items-center justify-between gap-lg">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Quality</span>
+            <div class="w-[360px] h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-3 gap-xs shrink-0" role="radiogroup" aria-label="Quality">
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Fast</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Balanced</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Sharp</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Largest picture -->
+          <div class="min-h-[64px] flex items-center justify-between gap-lg">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Largest picture</span>
+            <div class="w-[360px] h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-3 gap-xs shrink-0" role="radiogroup" aria-label="Largest picture">
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">1280 x 800</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">1920 x 1200</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">2560 x 1600</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Pictures per second -->
+          <div class="min-h-[64px] flex items-center justify-between gap-lg">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Pictures per second</span>
+            <div class="w-[360px] h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-2 gap-xs shrink-0" role="radiogroup" aria-label="Pictures per second">
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">60</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">120</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5. Most data, Mbit per second -->
+          <div class="min-h-[64px] flex items-center justify-between gap-lg">
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Most data, Mbit per second</span>
+            <div class="w-[360px] h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-4 gap-xs shrink-0" role="radiogroup" aria-label="Most data, Mbit per second">
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">60</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">100</span>
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">150</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">250</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 6. Video format -->
+          <div class="min-h-[64px] flex items-center justify-between gap-lg">
+            <div class="flex flex-col">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Video format</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Best tries what is quickest on both devices.</span>
+            </div>
+            <div class="w-[360px] h-2xl p-xs bg-surface-raised rounded-button grid grid-cols-4 gap-xs shrink-0" role="radiogroup" aria-label="Video format">
+              <button type="button" role="radio" aria-checked="true" class="h-full rounded-button bg-surface-selected flex items-center justify-center text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Best</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">HEVC</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" disabled aria-disabled="true" class="h-full rounded-button flex items-center justify-center text-on-surface-muted opacity-40 cursor-not-allowed">
+                <span data-design-text-token="label-md" class="font-label text-label-md">AV1</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="h-full rounded-button flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">H.264</span>
+              </button>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>
+

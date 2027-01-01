@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280, initial-scale=1.0">
+  <title>LAN Remote Host - Dashboard (Gaming Mode)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'window-bg': '#141617',
+        'panel-surface': '#1B1E20',
+        'raised-surface': '#24282B',
+        'hairline': '#30353A',
+        'text-primary': '#E6E8E9',
+        'text-secondary': '#9BA3A9',
+        'text-disabled': '#5F676D',
+        'accent': '#7DB3D9',
+        'on-accent': '#141617',
+        'status-ok': '#6FB58A',
+        'status-caution': '#D9A94E',
+        'status-fault': '#D9675F',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '3px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'title': ['"Barlow"', 'sans-serif'],
+        'body': ['"Barlow"', 'sans-serif'],
+        'caption': ['"Barlow"', 'sans-serif'],
+        'readout': ['"IBM Plex Mono"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'page-title': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+        'section-title': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'body-explanatory': ['14px', { lineHeight: '1.55', fontWeight: '400' }],
+        'caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'caption-medium': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'readout-lg': ['28px', { lineHeight: '32px', fontWeight: '500' }],
+        'readout-md': ['18px', { lineHeight: '24px', fontWeight: '500' }],
+        'mono-body': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'mono-caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '80ms',
+        'modal-toggle': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'modal-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'linear',
+        'modal-toggle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-window-bg text-text-primary font-body antialiased selection:bg-accent selection:text-on-accent">
+  <div class="min-h-[1024px] w-full flex flex-col bg-window-bg border border-hairline" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 36px Native Windows 11 Title Bar -->
+    <header class="h-[36px] shrink-0 bg-panel-surface border-b border-hairline flex items-center justify-between pl-md select-none">
+      <div class="flex items-center gap-sm">
+        <span data-design-text-token="body-medium" class="font-body text-body-medium text-text-primary">LAN Remote Host</span>
+      </div>
+      <div class="flex items-center h-[36px]">
+        <button type="button" aria-label="Minimise" class="w-12 h-[36px] inline-flex items-center justify-center text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">
+          <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M2 6h8" stroke-linecap="square"></path>
+          </svg>
+        </button>
+        <button type="button" aria-label="Maximise" class="w-12 h-[36px] inline-flex items-center justify-center text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">
+          <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="2" y="2" width="8" height="8"></rect>
+          </svg>
+        </button>
+        <button type="button" aria-label="Close" class="w-12 h-[36px] inline-flex items-center justify-center text-text-secondary hover:bg-status-fault hover:text-on-accent transition-colors duration-state-change">
+          <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke-linecap="square"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: 208px Left Nav + Content Area -->
+    <div class="flex-1 flex min-h-0">
+
+      <!-- 208px Left Navigation List -->
+      <aside class="w-[208px] shrink-0 bg-panel-surface border-r border-hairline flex flex-col py-sm">
+        <nav aria-label="Primary navigation" class="flex flex-col">
+          <a href="#" aria-current="page" class="px-md py-sm font-body text-body-medium bg-raised-surface text-accent transition-colors duration-state-change">Dashboard</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Connection</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Network</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Streaming</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Encoder</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Performance</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Devices</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Security</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">File transfer</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Diagnostics</a>
+          <a href="#" class="px-md py-sm font-body text-body text-text-secondary hover:bg-raised-surface hover:text-text-primary transition-colors duration-state-change">Settings</a>
+        </nav>
+      </aside>
+
+      <!-- Content Area -->
+      <main class="flex-1 min-w-0 bg-window-bg flex flex-col overflow-y-auto">
+
+        <!-- Session Strip -->
+        <section class="px-lg py-md border-b border-hairline flex items-center justify-between gap-md bg-window-bg">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-lg">
+              <h1 data-design-text-token="page-title" class="font-title text-page-title text-text-primary">Dashboard</h1>
+              <div class="h-5 w-px bg-hairline" aria-hidden="true"></div>
+              <div class="flex items-center gap-sm">
+                <span class="w-2 h-2 rounded-sm bg-status-ok inline-block" aria-hidden="true"></span>
+                <span data-design-text-token="body-medium" class="font-body text-body-medium text-text-primary">HONOR Pad 9</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Session time</span>
+                <span data-design-text-token="mono-body" class="font-mono text-mono-body text-text-primary tabular-nums">01:42:18</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-sm">
+              <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Profile</span>
+              <span data-design-text-token="caption-medium" class="font-caption text-caption-medium text-accent">Gaming Mode, Example Game</span>
+              <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">� High quality</span>
+            </div>
+          </div>
+          <!-- COMPONENT: button-destructive -->
+          <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="bg-transparent text-status-fault font-body text-body-medium px-md py-xs rounded border border-status-fault hover:bg-raised-surface focus-visible:outline focus-visible:outline-1 focus-visible:outline-status-fault transition-colors duration-state-change">
+            <span data-design-text-token="body-medium">End session</span>
+          </button>
+        </section>
+
+        <!-- Dense Readout Row (6 aligned values separated by hairlines) -->
+        <section aria-label="Live stream telemetry" class="grid grid-cols-6 border-b border-hairline bg-panel-surface">
+          <div class="px-md py-md border-r border-hairline flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Resolution</span>
+            <span data-design-text-token="readout-md" class="font-readout text-readout-md text-text-primary tabular-nums">2560 x 1440</span>
+          </div>
+          <div class="px-md py-md border-r border-hairline flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Frame rate</span>
+            <span data-design-text-token="readout-md" class="font-readout text-readout-md text-text-primary tabular-nums">120 fps</span>
+          </div>
+          <div class="px-md py-md border-r border-hairline flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Encoder</span>
+            <span data-design-text-token="readout-md" class="font-readout text-readout-md text-text-primary tabular-nums">HEVC AMF</span>
+          </div>
+          <div class="px-md py-md border-r border-hairline flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Round trip</span>
+            <span data-design-text-token="readout-md" class="font-readout text-readout-md text-text-primary tabular-nums">3.1 ms</span>
+          </div>
+          <div class="px-md py-md border-r border-hairline flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Bitrate</span>
+            <span data-design-text-token="readout-md" class="font-readout text-readout-md text-text-primary tabular-nums">58 Mbps</span>
+          </div>
+          <div class="px-md py-md flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Dropped frames</span>
+            <span data-design-text-token="readout-md" class="font-readout text-readout-md text-text-primary tabular-nums">0.1 %</span>
+          </div>
+        </section>
+
+        <!-- Middle Two-Column Split: Latency Breakdown & 60s Frame Time Chart -->
+        <section class="grid grid-cols-2 border-b border-hairline">
+
+          <!-- Below Left: Stacked Horizontal Latency Breakdown -->
+          <div class="p-lg border-r border-hairline flex flex-col gap-md">
+            <div class="flex items-baseline justify-between gap-sm">
+              <h2 data-design-text-token="section-title" class="font-title text-section-title text-text-primary">Pipeline latency</h2>
+              <div class="flex items-baseline gap-sm">
+                <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Estimated end to end</span>
+                <span data-design-text-token="readout-md" class="font-readout text-readout-md text-text-primary tabular-nums">11.4 ms</span>
+              </div>
+            </div>
+
+            <!-- Stacked Horizontal Bar (11.4 ms total) -->
+            <div class="w-full flex flex-col gap-xs">
+              <div class="w-full h-5 flex border border-hairline bg-window-bg overflow-hidden">
+                <div style="width: 18.4%" class="bg-text-primary border-r border-window-bg" title="Capture: 2.1 ms"></div>
+                <div style="width: 29.8%" class="bg-text-secondary border-r border-window-bg" title="Encode: 3.4 ms"></div>
+                <div style="width: 27.2%" class="bg-accent border-r border-window-bg" title="Network: 3.1 ms"></div>
+                <div style="width: 15.8%" class="bg-text-disabled border-r border-window-bg" title="Decode: 1.8 ms"></div>
+                <div style="width: 8.8%" class="bg-raised-surface" title="Render: 1.0 ms"></div>
+              </div>
+              <div class="flex justify-between font-mono text-mono-caption text-text-secondary tabular-nums">
+                <span>0 ms</span>
+                <span>5 ms</span>
+                <span>10 ms</span>
+                <span>11.4 ms</span>
+              </div>
+            </div>
+
+            <!-- Small Table Under Bar -->
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full border border-hairline bg-panel-surface">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="border-b border-hairline bg-window-bg">
+                    <th scope="col" class="py-xs px-sm font-caption text-caption-medium text-text-secondary font-medium">
+                      <span data-design-text-token="caption-medium">Stage</span>
+                    </th>
+                    <th scope="col" class="py-xs px-sm font-caption text-caption-medium text-text-secondary font-medium text-right">
+                      <span data-design-text-token="caption-medium">Time (ms)</span>
+                    </th>
+                    <th scope="col" class="py-xs px-sm font-caption text-caption-medium text-text-secondary font-medium text-right">
+                      <span data-design-text-token="caption-medium">Share</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-hairline">
+                  <tr>
+                    <td class="py-xs px-sm font-body text-caption text-text-primary flex items-center gap-sm">
+                      <span class="w-2 h-2 bg-text-primary inline-block" aria-hidden="true"></span>
+                      <span>Capture</span>
+                    </td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-primary text-right tabular-nums">2.1</td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-secondary text-right tabular-nums">18.4 %</td>
+                  </tr>
+                  <tr>
+                    <td class="py-xs px-sm font-body text-caption text-text-primary flex items-center gap-sm">
+                      <span class="w-2 h-2 bg-text-secondary inline-block" aria-hidden="true"></span>
+                      <span>Encode</span>
+                    </td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-primary text-right tabular-nums">3.4</td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-secondary text-right tabular-nums">29.8 %</td>
+                  </tr>
+                  <tr>
+                    <td class="py-xs px-sm font-body text-caption text-text-primary flex items-center gap-sm">
+                      <span class="w-2 h-2 bg-accent inline-block" aria-hidden="true"></span>
+                      <span>Network</span>
+                    </td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-primary text-right tabular-nums">3.1</td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-secondary text-right tabular-nums">27.2 %</td>
+                  </tr>
+                  <tr>
+                    <td class="py-xs px-sm font-body text-caption text-text-primary flex items-center gap-sm">
+                      <span class="w-2 h-2 bg-text-disabled inline-block" aria-hidden="true"></span>
+                      <span>Decode</span>
+                    </td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-primary text-right tabular-nums">1.8</td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-secondary text-right tabular-nums">15.8 %</td>
+                  </tr>
+                  <tr>
+                    <td class="py-xs px-sm font-body text-caption text-text-primary flex items-center gap-sm">
+                      <span class="w-2 h-2 bg-raised-surface border border-hairline inline-block" aria-hidden="true"></span>
+                      <span>Render</span>
+                    </td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-primary text-right tabular-nums">1.0</td>
+                    <td class="py-xs px-sm font-mono text-mono-caption text-text-secondary text-right tabular-nums">8.8 %</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Below Right: 60 Second Line Chart of Frame Time -->
+          <div class="p-lg flex flex-col gap-md">
+            <div class="flex items-baseline justify-between gap-sm">
+              <h2 data-design-text-token="section-title" class="font-title text-section-title text-text-primary">Frame time (60 s)</h2>
+              <span data-design-text-token="mono-caption" class="font-mono text-mono-caption text-text-secondary tabular-nums">Target 8.3 ms (120 fps)</span>
+            </div>
+
+            <div class="flex-1 flex flex-col justify-between bg-panel-surface border border-hairline p-md">
+              <svg viewBox="0 0 460 190" class="w-full h-[190px] overflow-visible" role="img" aria-label="60 second frame time line chart in milliseconds">
+                <!-- Horizontal Grid Lines (0, 4, 8, 12, 16 ms) -->
+                <line x1="36" y1="16" x2="452" y2="16" stroke="#30353A" stroke-width="1"></line>
+                <line x1="36" y1="54" x2="452" y2="54" stroke="#30353A" stroke-width="1"></line>
+                <line x1="36" y1="92" x2="452" y2="92" stroke="#30353A" stroke-width="1"></line>
+                <line x1="36" y1="130" x2="452" y2="130" stroke="#30353A" stroke-width="1"></line>
+                <line x1="36" y1="168" x2="452" y2="168" stroke="#30353A" stroke-width="1"></line>
+
+                <!-- Vertical Grid Lines (-60s, -45s, -30s, -15s, 0s) -->
+                <line x1="36" y1="16" x2="36" y2="168" stroke="#30353A" stroke-width="1"></line>
+                <line x1="140" y1="16" x2="140" y2="168" stroke="#30353A" stroke-width="1"></line>
+                <line x1="244" y1="16" x2="244" y2="168" stroke="#30353A" stroke-width="1"></line>
+                <line x1="348" y1="16" x2="348" y2="168" stroke="#30353A" stroke-width="1"></line>
+                <line x1="452" y1="16" x2="452" y2="168" stroke="#30353A" stroke-width="1"></line>
+
+                <!-- Y Axis Labels (ms) -->
+                <text x="30" y="20" text-anchor="end" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">16</text>
+                <text x="30" y="58" text-anchor="end" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">12</text>
+                <text x="30" y="96" text-anchor="end" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">8</text>
+                <text x="30" y="134" text-anchor="end" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">4</text>
+                <text x="30" y="172" text-anchor="end" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">0</text>
+
+                <!-- X Axis Labels (s) -->
+                <text x="36" y="184" text-anchor="start" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">-60s</text>
+                <text x="140" y="184" text-anchor="middle" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">-45s</text>
+                <text x="244" y="184" text-anchor="middle" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">-30s</text>
+                <text x="348" y="184" text-anchor="middle" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">-15s</text>
+                <text x="452" y="184" text-anchor="end" fill="#9BA3A9" font-family="IBM Plex Mono, monospace" font-size="11">0s</text>
+
+                <!-- Target 8.3ms Reference Line -->
+                <line x1="36" y1="89" x2="452" y2="89" stroke="#5F676D" stroke-width="1" stroke-dasharray="3 3"></line>
+
+                <!-- 1.5px Frame Time Line (Accent #7DB3D9) -->
+                <polyline fill="none" stroke="#7DB3D9" stroke-width="1.5" points="36,92 50,90 64,93 78,89 92,91 106,88 120,90 134,87 148,91 162,94 176,89 190,88 204,90 218,86 232,91 246,92 260,89 274,87 288,89 302,93 316,90 330,88 344,91 358,89 372,87 386,90 400,88 414,91 428,89 442,90 452,89"></polyline>
+              </svg>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Bottom: Short Recent Events Table -->
+        <section class="p-lg flex-1 flex flex-col gap-sm">
+          <h2 data-design-text-token="section-title" class="font-title text-section-title text-text-primary">Recent events</h2>
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full border border-hairline bg-panel-surface">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-hairline bg-window-bg">
+                  <th scope="col" class="py-xs px-md font-caption text-caption-medium text-text-secondary font-medium w-32">
+                    <span data-design-text-token="caption-medium">Time</span>
+                  </th>
+                  <th scope="col" class="py-xs px-md font-caption text-caption-medium text-text-secondary font-medium w-48">
+                    <span data-design-text-token="caption-medium">Event</span>
+                  </th>
+                  <th scope="col" class="py-xs px-md font-caption text-caption-medium text-text-secondary font-medium">
+                    <span data-design-text-token="caption-medium">Detail</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline">
+                <tr>
+                  <td class="py-xs px-md font-mono text-mono-caption text-text-secondary tabular-nums">01:51:12</td>
+                  <td class="py-xs px-md font-body text-body text-text-primary">Bitrate adjusted</td>
+                  <td class="py-xs px-md font-body text-body text-text-secondary">Target set to 58 Mbps on Wi-Fi 5 GHz link</td>
+                </tr>
+                <tr>
+                  <td class="py-xs px-md font-mono text-mono-caption text-text-secondary tabular-nums">01:44:05</td>
+                  <td class="py-xs px-md font-body text-body text-text-primary">Key frame requested</td>
+                  <td class="py-xs px-md font-body text-body text-text-secondary">IDR frame sent in 1.2 ms</td>
+                </tr>
+                <tr>
+                  <td class="py-xs px-md font-mono text-mono-caption text-text-secondary tabular-nums">00:09:24</td>
+                  <td class="py-xs px-md font-body text-body text-text-primary">Session started</td>
+                  <td class="py-xs px-md font-body text-body text-text-secondary">HONOR Pad 9 connected from 192.168.1.30</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- 28px Bottom Status Bar -->
+    <footer class="h-[28px] shrink-0 bg-panel-surface border-t border-hairline px-md flex items-center justify-between text-caption">
+      <div class="flex items-center gap-lg">
+        <div class="flex items-center gap-xs">
+          <span class="w-2 h-2 rounded-sm bg-status-ok inline-block" aria-hidden="true"></span>
+          <span data-design-text-token="caption-medium" class="font-caption text-caption-medium text-text-primary">Streaming</span>
+        </div>
+        <div class="h-3 w-px bg-hairline" aria-hidden="true"></div>
+        <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">HONOR Pad 9</span>
+        <div class="h-3 w-px bg-hairline" aria-hidden="true"></div>
+        <span data-design-text-token="mono-caption" class="font-mono text-mono-caption text-text-primary tabular-nums">192.168.1.20</span>
+      </div>
+      <div>
+        <button type="button" class="bg-transparent text-status-fault font-caption text-caption-medium px-sm py-0 rounded border border-status-fault hover:bg-raised-surface transition-colors duration-state-change">
+          End session
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>
