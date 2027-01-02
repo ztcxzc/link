@@ -3,8 +3,8 @@
 What is plugged into the Android device can appear in Windows as if it were plugged in there. This page says how that works, what
 keeps it safe, what Android and Windows do not allow, and what has really been tried.
 
-**State on 2 January 2027: the software is complete on both sides, but no physical USB device has been used with it yet, and
-Windows has not yet loaded the driver it needs.** Nothing below may be read as "works with an iPhone" or "works with a flash drive".
+**State on 2 January 2027: the software is complete on both sides, and the driver has been installed on one PC, but no physical USB device
+has been used with it yet.** Nothing below may be read as "works with an iPhone" or "works with a flash drive".
 See [what was tried](#what-was-tried).
 
 ## How it works
@@ -93,6 +93,8 @@ cancelling, unplugging. That is **not a security audit of the driver**, and we d
 
 - It runs in the kernel, so a fault in it can crash Windows. Its author describes version 0.9.8.1 as the result of a code review with
   AI, and warns of possible new faults.
+- Its setup also puts a filter driver on the USB hubs the PC really has, and adds a scheduled task that unplugs all lent devices when Windows
+  shuts down. So it touches the PC's own USB ports too, even while nothing is lent. Seen in the setup's log of version 0.9.8.1.
 - By itself it would connect to any USB/IP server, without encryption. LAN Remote only ever points it to this PC.
 - Starting `usbip.exe` by hand with another address is possible for anyone who may use the PC. Whoever does not use the feature should not
   install the driver, or should remove it.
