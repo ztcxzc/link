@@ -95,6 +95,8 @@ cancelling, unplugging. That is **not a security audit of the driver**, and we d
   AI, and warns of possible new faults.
 - Its setup also puts a filter driver on the USB hubs the PC really has, and adds a scheduled task that unplugs all lent devices when Windows
   shuts down. So it touches the PC's own USB ports too, even while nothing is lent. Seen in the setup's log of version 0.9.8.1.
+- An upgrade of Windows to a new version can remove the driver, although it still appears under Apps. LAN Remote then says that one driver is
+  missing. Installing it again and restarting brings it back. Seen once, with the upgrade to Windows 11 26H2.
 - By itself it would connect to any USB/IP server, without encryption. LAN Remote only ever points it to this PC.
 - Starting `usbip.exe` by hand with another address is possible for anyone who may use the PC. Whoever does not use the feature should not
   install the driver, or should remove it.
